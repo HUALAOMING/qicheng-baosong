@@ -1,7 +1,7 @@
 import { uid } from './utils/helpers.js';
 // 启程 · js/constants.js
 
-const VERSION = '5.4.2';
+const VERSION = '6.0.0';
 
 const THEMES = {
   pudding : '布丁奶油', obsidian : '黑橙质感', blue : '墨蓝学院', jade : '深海翡翠', berry : '莓果银白'
@@ -100,7 +100,7 @@ const blanks = {
 const NAV3 = [ {
   id : 'start', zh : '首页', en : 'Home', icon : 'home', standalone : true, items : [['home', '首页', 'Home']]
 }, {
-  id : 'learning-center', zh : '学习中心', en : 'Learning center', icon : 'bulb', items : [['explore', '学习中心首页', 'Learning home'], ['quiz', '练习中心', 'Practice center'], ['learning-review','错题与收藏','Review & collections'],['question-bank','题库管理','Question banks'],['quiz-history','答题历史','Practice history'], ['reading', '阅读扩展', 'Reading'], ['reading-progress', '每日阅读进度', 'Reading progress'], ['calendar', '学习日历', 'Learning calendar'], ['self-introductions','自我介绍汇总','Self introductions']]
+  id : 'learning-center', zh : '学习中心', en : 'Learning center', icon : 'bulb', items : [['explore', '学习中心首页', 'Learning home'], ['quiz', '练习中心', 'Practice center'], ['question-bank','题库管理','Question banks'],['quiz-history','答题历史','Practice history'],['planning60','学习规划','Study plan'], ['reading', '阅读扩展', 'Reading'], ['reading-progress', '每日阅读进度', 'Reading progress'], ['calendar', '学习日历', 'Learning calendar'], ['self-introductions','自我介绍汇总','Self introductions']]
 }, {
   id : 'entry', zh : '信息录入', en : 'Information', icon : 'edit', items : [['profile', '个人基本信息', 'Basic information'],
   ['education', '教育经历', 'Education'], ['statement', '个人陈述', 'Personal statement'], ['academics', '语言能力', 'Languages'], ['scores', '成绩录入', 'Examination results'],
@@ -129,6 +129,9 @@ const ACHIEVEMENT_FIELDS = [['title', '成果名称'], ['category', '成果类�
 const ROUTE22 = ['profile', 'education', 'statement', 'academics', 'awards', 'sort-awards', 'experiences', 'sort-experiences',
 'custom', 'studio'];
 
-const UI_THEMES3 = [['pudding', '浅色', 'Light', 'Pudding'], ['obsidian', '深色', 'Dark', 'Obsidian']];
+const UI_THEMES3 = [
+  ['pudding', '浅色', 'Light', '天体星图', 'Celestial Atlas'],
+  ['obsidian', '深色', 'Dark', '银河深夜', 'Galactic Night']
+];
 
 export { VERSION, THEMES, PALETTES, AWARD_CATS, EXP_CATS, PRIORITIES, SCOPES, EXAM_TYPES, PROFILE, AWARD_FIELDS, EXP_FIELDS, EXAM_FIELDS, BOOK_FIELDS, EDU_FIELDS, EDU_STAGES, blankEducation, LOGO, BULB, STAR, blankAward, blankExp, blankSubject, blankExam, blankBook, MODULES, MODULE_NAMES, GEAR, draftKeys, blanks, NAV3, ACHIEVEMENT_FIELDS, ROUTE22, UI_THEMES3 };

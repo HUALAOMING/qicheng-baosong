@@ -8,10 +8,18 @@ const pageHelpContent52 = {
     title: ['首页', 'Home'],
     sections: [
       ['梦想院校', 'Dream universities', '先在“目标院校与地图”收藏学校，再选择首页主要展示院校。点击右侧的小院校卡片，即可把它切换到主位置；原来的主院校会回到侧边。', 'Favorite universities in Universities & map, then choose your featured university. Click a smaller university card to bring it to the main position; the previous one moves to the side.'],
-      ['每天的起点', 'Your daily starting point', '点击每日一句可阅读原文并安排本周七句。倒计时日期可以在学习日历中设置；有未完成练习时，可以从首页继续答题。', 'Open the daily quote to read its source or arrange seven quotes for this week. Set your countdown date in the Learning calendar. Unfinished practice can be resumed from Home.'],
+      ['每天的起点', 'Your daily starting point', '点击每日一句可阅读原文并安排本周七句。多事件倒计时可以在学习规划中设置；有未完成练习时，可以从首页继续答题。', 'Open the daily quote to read its source or arrange seven quotes for this week. Manage countdowns in Study plan. Unfinished practice can be resumed from Home.'],
       ['保存记录', 'Keep your records', '修改后请点击菜单底部“保存进度”，或按 Ctrl / ⌘ + S。外部备份请前往设置的“导入与导出”，分别选择个人资料、学习数据和附件。', 'Click Save progress or press Ctrl / Command + S after editing. Use Settings > Import & export for separate personal, learning and attachment backups.']
     ]
   },
+  planning60:{title:['学习规划','Study plan'],sections:[
+    ['规划阶段','Plan stages','先建总目标，再设定阶段、完成条件和阶段目标。目标可统计已完成任务、实际答题或专注时间。','Create a plan, a stage and measurable objectives. Choose tasks, submitted answers, focus time or manual progress.'],
+    ['主倒计时','Main countdown','为阶段添加重要日期，选择一个显示在首页。到期事件仍可在历史中查看。','Add milestones to a stage and choose one for Home. Past milestones remain in history.']
+  ]},
+  tasks60:{title:['每日任务','Daily tasks'],sections:[['任务详情','Task details','快速添加后打开详情，可设定周期、优先级、备注和关联目标。勾选只改变当天的实例。','Open a task to set recurrence, priority, notes and a linked goal. Checking a recurring task completes that occurrence.']]},
+  focus60:{title:['专注计时','Focus timer'],sections:[['记录时长','Record time','开始前可选任务。暂停不累计时间，提前结束记录实际时长，任务仍可手动勾选。','Choose an optional task before starting. Pauses are excluded. Ending early records elapsed time.']]},
+  training60:{title:['专项训练','Targeted practice'],sections:[['组卷与成绩','Practice and results','选择训练范围并交卷查看统计。可把实际答题数或正确率关联阶段目标。','Choose a question pool and submit your answers. Link question counts or accuracy to a stage objective.']]},
+  safety60:{title:['数据与存储','Data and storage'],sections:[['恢复','Restore','选择已有目录或完整 JSON，先比较差异再确认写入。开始前请保存工作区编辑。','Select a folder or complete JSON file, review differences and confirm recovery. Save workspace edits first.']]},
   quiz: {
     title: ['练习中心', 'Practice center'],
     sections: [
@@ -51,8 +59,7 @@ const pageHelpContent52 = {
   calendar: {
     title: ['学习日历', 'Learning calendar'],
     sections: [
-      ['记录一天', 'Reflect on a day', '切换周视图或月视图，点击日期填写当天状态与简单回顾。“今天”可回到当前日期，左右箭头用于切换日期范围。', 'Switch between week and month views, then choose a date to record your daily state and reflection. Today returns to the current date; arrows move to the previous or next period.'],
-      ['倒计时与鼓励', 'Countdown and encouragement', '日期菜单中可以把某一天设为首页倒计时目标日。日历上方的“自定义鼓励”可以修改自己的日历标语。考试安排请在信息栏的“考试信息”管理。', 'The date menu can set your Home countdown target. Customize your calendar message above the grid. Manage examination arrangements in Examination calendar under Universities.']
+      ['查看历史', 'Review history', '选择日期查看以前保存的状态。每日待办在「每日任务」中勾选；首页主倒计时在「学习规划」中设置。', 'Choose a date to view an earlier reflection. Complete tasks in Daily tasks and choose the Home countdown in Study plan.']
     ]
   },
   'self-introductions': {

@@ -1,0 +1,98 @@
+:root {
+  --celestial-theme-duration: 680ms;
+  --celestial-ease: cubic-bezier(.24,.72,.28,1);
+}
+:root:has(> body[data-theme="obsidian"]) { color-scheme: dark; }
+
+body { isolation: isolate; }
+#celestialAtlas {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 460ms var(--celestial-ease);
+}
+body[data-celestial-scene="full"] #celestialAtlas[data-ready] { opacity: 1; }
+body[data-celestial-scene="quiet"] #celestialAtlas[data-ready] { opacity: .37; }
+body[data-theme="obsidian"][data-celestial-scene="quiet"] #celestialAtlas[data-ready] { opacity: .31; }
+
+.celestial-camera, .celestial-parallax, .celestial-drift { position: absolute; inset: 0; }
+.celestial-camera {
+  inset: -5%;
+  transform-origin: 77% 35%;
+  transform: translate3d(var(--celestial-view-x,0),var(--celestial-view-y,0),0) scale(var(--celestial-view-scale,1));
+  transition: transform 1350ms var(--celestial-ease);
+}
+body[data-celestial-view="explore"] {
+  --celestial-view-x: -2.2%;
+  --celestial-view-y: 3.5%;
+  --celestial-view-scale: 1.055;
+}
+body[data-celestial-view="dashboard"] {
+  --celestial-view-x: 1.6%;
+  --celestial-view-y: -2.8%;
+  --celestial-view-scale: 1.08;
+}
+body[data-celestial-view="planning60"], body[data-celestial-view="tasks60"] {
+  --celestial-view-x: 2%;
+  --celestial-view-y: 2%;
+  --celestial-view-scale: 1.05;
+}
+body[data-celestial-view="practice-dashboard"], body[data-celestial-view="calendar"] {
+  --celestial-view-y: -2.5%;
+  --celestial-view-scale: 1.08;
+}
+.celestial-parallax {
+  transform: translate3d(var(--celestial-pointer-x,0),var(--celestial-pointer-y,0),0);
+  transition: transform 680ms cubic-bezier(.16,.8,.3,1);
+}
+.celestial-drift {
+  transform-origin: 77% 35%;
+  animation: celestial-orbit-drift 134s ease-in-out infinite alternate;
+}
+@keyframes celestial-orbit-drift {
+  from { transform: translate3d(0,0,0) rotate(-1.6deg); }
+  to { transform: translate3d(-.8%,.6%,0) rotate(1.6deg); }
+}
+body[data-celestial-scene="focus"] .celestial-drift,
+body[data-celestial-paused] .celestial-drift,
+body[data-celestial-low-power] .celestial-drift {
+  animation-play-state: paused;
+}
+body[data-celestial-paused] .celestial-camera,
+body[data-celestial-low-power] .celestial-camera { transition: none; }
+
+/* The sky and the app shell stay live as the workspace surface crossfades. */
+:root[data-celestial-transition] { view-transition-name: none; }
+:root[data-celestial-transition] #workspaceContent { view-transition-name: celestial-workspace; }
+::view-transition { pointer-events: none; }
+::view-transition-group(celestial-workspace) { animation: none; }
+::view-transition-old(celestial-workspace) {
+  animation: celestial-page-out 150ms ease-out both;
+  mix-blend-mode: normal;
+}
+::view-transition-new(celestial-workspace) {
+  animation: celestial-page-in 250ms var(--celestial-ease) 40ms both;
+  mix-blend-mode: normal;
+}
+@keyframes celestial-page-out {
+  to { opacity: 0; }
+}
+@keyframes celestial-page-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --celestial-theme-duration: 0ms; }
+  #celestialAtlas, .celestial-camera, .celestial-parallax { transition: none; }
+  .celestial-drift { animation-play-state: paused; }
+  ::view-transition-old(celestial-workspace), ::view-transition-new(celestial-workspace) { animation: none; }
+}
+
+@media print, (forced-colors: active) {
+  #celestialAtlas { display: none; }
+}

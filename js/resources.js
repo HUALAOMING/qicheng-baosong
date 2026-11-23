@@ -1,3 +1,4 @@
+import {createSnapshot60} from './safety60.js';
 import { storage } from './storage.js';
 import { APP_BASE, CLASSICS, resourceFetch } from './data.js';
 import {tasks} from './tasks.js';
@@ -93,6 +94,7 @@ function validateQuizBank(input) {
       clean.answer = q.answer;
     } else throw new Error('不支持的题型：' + q.type);
     if (q.source !== undefined) clean.source = resourceString(q.source, '题目来源', 2000, true);
+    if(q.difficulty!==undefined){if(!['easy','medium','hard'].includes(q.difficulty))throw new Error('题目难度应为 easy、medium 或 hard。');clean.difficulty=q.difficulty;}
     if(q.category!==undefined)clean.category=resourceString(q.category,'题目分类',200,true);
     if(q.tags!==undefined){if(!Array.isArray(q.tags)||q.tags.length>30||q.tags.some(t=>typeof t!=='string'||!t.trim()||t.length>100)||new Set(q.tags).size!==q.tags.length)throw new Error('题目标签需为最多30个不重复文本。');clean.tags=[...q.tags];}
     return clean;
@@ -293,7 +295,7 @@ function validateQuizLibrary(input) {
 function listPracticeSubjects(){
  const subjects=new Map([['english','英语'],['chinese','语文']]);
  for(const subject of quizLibrary.subjects||[])subjects.set(subject.id,subject.name);
- for(const bank of quizLibrary.banks)if(!subjects.has(bank.subject))subjects.set(bank.subject,bank.subject==='custom'?'其他':bank.subject);
+ for(const bank of quizLibrary.banks)if(!subjects.has(bank.subject))subjects.set(bank.subject,bank.subject==='custom'?'其他':bank.subject==='math'?'数学':bank.subject);
  return [...subjects].map(([id,name])=>({id,name}));
 }
 function practiceBankMetadata531({name,subject='custom',subjectName,section},library){
@@ -342,9 +344,10 @@ function deleteImportedQuizPack(id) {
   return resourceEnqueue(async () => {
     await initializeResources({metadataOnly:true});
     if (!resourceBanks.some(item => item.origin === 'custom' && item.bank.id === id)) throw new Error('未找到这个导入题目包。');
+    const protection=await createSnapshot60('删除题包');
     const next = structuredClone(quizLibrary); delete next.assignments[id];
     const record=resourceBanks.find(item=>item.bank.id===id&&item.origin==='custom');
-    await storage.setMany({[QUIZ_LIBRARY_KEY]:next},record?await bankRemoveKeys521(record):[]);
+    await storage.setMany({[QUIZ_LIBRARY_KEY]:next},record?await bankRemoveKeys521(record):[],{expectedClock:protection.clock});
     quizLibrary = next; resourceBanks = resourceBanks.filter(item => !(item.origin === 'custom' && item.bank.id === id));
   });
 }
@@ -363,10 +366,11 @@ function deletePracticeBank(id) {
   return resourceEnqueue(async () => {
     await initializeResources({metadataOnly:true});
     if (!quizLibrary.banks.some(bank => bank.id === id)) throw new Error('默认题库不能删除。');
+    const protection=await createSnapshot60('删除题库');
     const removed = listImportedQuizPacks().filter(item => item.targetBankId === id).map(item => item.bank.id);
     const next = validateQuizLibrary({...quizLibrary,banks:quizLibrary.banks.filter(bank => bank.id !== id),assignments:Object.fromEntries(Object.entries(quizLibrary.assignments).filter(([source,target]) => target !== id && !removed.includes(source)))});
     const removeKeys=(await Promise.all(resourceBanks.filter(item=>removed.includes(item.bank.id)).map(bankRemoveKeys521))).flat();
-    await storage.setMany({[QUIZ_LIBRARY_KEY]:next},removeKeys);
+    await storage.setMany({[QUIZ_LIBRARY_KEY]:next},removeKeys,{expectedClock:protection.clock});
     quizLibrary = next; resourceBanks = resourceBanks.filter(item => !removed.includes(item.bank.id));
   });
 }
@@ -430,7 +434,7 @@ async function prepareResourceImport(input,options={}){
         const entry=resourceObject(patch.questions[index],'题目补丁'),qid=resourceID(entry.id,'题目 ID');
         if(Object.keys(entry).some(key=>!['id','set'].includes(key))||seen.has(qid))throw new Error('重复或无效的题目补丁：'+qid);seen.add(qid);
         if(!questionMap.has(qid))throw new Error('补丁不能隐式新增题目：'+qid);
-        const fields=resourceObject(entry.set,'set');if(!Object.keys(fields).length||Object.keys(fields).some(key=>!['question','explanation','answer','options','source','category','tags'].includes(key)))throw new Error('补丁仅允许修改 question/explanation/answer/options/source 字段。');
+        const fields=resourceObject(entry.set,'set');if(!Object.keys(fields).length||Object.keys(fields).some(key=>!['question','explanation','answer','options','source','category','tags','difficulty'].includes(key)))throw new Error('补丁仅允许修改 question/explanation/answer/options/source 字段。');
         questionMap.set(qid,{...questionMap.get(qid),...structuredClone(fields)});
         if(index%200===0){task.stage('验证补丁字段',{done:index,total:patch.questions.length});await resourceYield521();}
       }
@@ -486,6 +490,7 @@ function applyPreparedResourceImport(plan){
       Object.assign(writes,localWrites521);removals.push(...(localRemovals53||[]));
       task.stage('写入数据库 · 等待事务提交',{done:0,total:Object.keys(writes).length+removals.length});
       // The metadata guard covers even updates to different question rows.
+      if(plan.summary?.removed>0)await createSnapshot60('题包更新移除题目前');
       if(Object.keys(writes).length||removals.length)await storage.setMany(writes,removals,{bankDelta:!!clean.bank,expected:revision===undefined?{}:{[metaKey]:revision}});
       else if(revision!==undefined){await storage.get(metaKey);if(storage.revision(metaKey)!==revision)throw new Error('题库已被其他窗口修改，请重新预检。');}
       if(clean.bank){quizLibrary=library;const item={...record,bankRevision521:storage.revision?.(metaKey),questionCount:record.questions.length,questionIDs521:new Set(record.questions.map(q=>q.id)),loaded521:true};resourceBanks=existing?resourceBanks.map(old=>old.bank.id===clean.bank.id?item:old):[...resourceBanks,item];}
@@ -666,7 +671,7 @@ function mutateQuestion521(bankId,id,fields,mode,options={}){return resourceEnqu
  if(options.expectedRevision!==undefined&&options.expectedRevision!==h.revision)throw new Error('题库已变化，拒绝覆盖旧编辑。');
  const key=bankQuestionKey521(h.origin,bankId,id),editKey=questionEditKey521(h.origin,bankId,id),old=await storage.get(key),edit=await storage.get(editKey);
  if(mode==='create'&&(old||edit))throw new Error('题目ID已存在或已被保留，请使用新ID。');if(mode!=='create'&&!old)throw new Error('题目已删除或不存在。');
- if(mode==='update'&&(Object.keys(fields).some(k=>!['question','type','options','answer','explanation','source','category','tags'].includes(k))))throw new Error('单题修改包含不允许的字段。');
+ if(mode==='update'&&(Object.keys(fields).some(k=>!['question','type','options','answer','explanation','source','category','tags','difficulty'].includes(k))))throw new Error('单题修改包含不允许的字段。');
  const next=mode==='delete'?null:questionClean521(h.header.bank,mode==='create'?{...fields,id}:{...old,...fields,id});
  if(next&&JSON.stringify(next)===JSON.stringify(old))return {bankId,questionId:id,question:next,revision:h.revision,unchanged:true};
  const local={schemaVersion:1,origin:h.origin,bankId,questionId:id,kind:mode==='delete'?'deleted':edit?.kind==='created'||mode==='create'?'created':'modified',base:edit?edit.base:old??null,baseVersion:edit?.baseVersion??h.header.bank.version,updatedAt:new Date().toISOString()};
@@ -711,7 +716,7 @@ async function saveQuestionNote(bankId,id,text,{expectedRevision}={}){
  if(expectedRevision===undefined)throw new Error('保存批注必须提供读取时的revision。');
  const value={schemaVersion:1,bankId,questionId:id,text,updatedAt:new Date().toISOString()};await storage.setMany({[key]:value},[],{expected:{[key]:expectedRevision}});return {note:value,revision:storage.revision(key)};
 }
-async function getQuestionLearning(bankId,id){resourceID(bankId,'来源题包ID');resourceID(id,'题目ID');const key=questionNoteKey521(bankId,id),note=await storage.get(key),revision=storage.revision(key),mark=await storage.get('quiz:mark:'+encodeURIComponent(bankId)+'/'+encodeURIComponent(id));return {note:note??null,noteRevision:revision,mark:mark??{bankId,questionId:id,wrong:false,favorite:false}};}
+async function getQuestionLearning(bankId,id){resourceID(bankId,'来源题包ID');resourceID(id,'题目ID');const key=questionNoteKey521(bankId,id),note=await storage.get(key),revision=storage.revision(key),mark=await storage.get('quiz:mark:'+encodeURIComponent(bankId)+'/'+encodeURIComponent(id));return {note:note??null,noteRevision:revision,markRevision:storage.revision('quiz:mark:'+encodeURIComponent(bankId)+'/'+encodeURIComponent(id)),mark:mark??{bankId,questionId:id,wrong:false,favorite:false}};}
 async function exportQuestionBank(bankId){const h=await questionHeader521(bankId);const data=await bankRead521(h.origin,bankId);return {schemaVersion:1,bank:data.bank,questions:data.questions};}
 async function ensureManualQuestionPack(practiceBankId){await initializeResources({metadataOnly:true});const bank=listPracticeBankSummaries().find(b=>b.bank.id===practiceBankId);if(!bank)throw new Error('展示题库不存在。');const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(practiceBankId)),id='manual-'+[...new Uint8Array(hash)].map(v=>v.toString(16).padStart(2,'0')).join('');const disk=await storage.get(bankMetaKey521('custom',id));if(disk){await reloadResources({metadataOnly:true});return id;}await importResourceJSON({schemaVersion:1,bank:{id,name:'手动题目 · '+bank.bank.name,subject:'custom',section:'custom',version:'1.0.0'},questions:[]},{targetBankId:practiceBankId});return id;}
 async function appendQuestions(bankId,questions){const h=await questionHeader521(bankId);return importResourceJSON({schemaVersion:1,bank:h.header.bank,questions},{mode:'append'});}

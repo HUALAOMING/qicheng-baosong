@@ -2,6 +2,7 @@ import { $, $$, esc, tr, icon3, download } from '../utils/helpers.js';
 import { getClassicBooks } from '../resources.js';
 import { go3 } from '../app.js';
 import { ctx } from '../state.js';
+import {stageHomeMarkup60} from './stage-home60.js';
 
 let exploreBookID = '', exploreQuery = '', exploreChapter = '';
 const exploreParsedBooks = new Map();
@@ -69,7 +70,7 @@ function exploreParseBook(book) {
 function explorePage() {
   return '<div class="explore-center"><header class="explore-heading"><p class="eyebrow">QICHENG / LEARNING</p><h1>'+tr('学习中心','Learning center')+'</h1><p>'+tr('练习语言，读懂经典。把知识积累，融入每一天。','Practice languages and explore Chinese classics at your own pace.')+'</p></header>'+
     '<section class="explore-quiz"><div><p class="eyebrow">01 / '+tr('答题训练','QUIZ PRACTICE')+'</p><h2>'+tr('用一组练习，巩固所学。','Put your knowledge into practice.')+'</h2><p>'+tr('英语与中文 · 自定题数与计时 · 错题与收藏复练','English & Chinese · Custom size & timing · Mistakes & favorites')+'</p></div><button class="primary" data-go3="quiz">'+tr('进入答题训练','Open quiz practice')+' ↗</button></section>'+
-    learningUtilitiesMarkup()+classicLibraryMarkup()+'</div>';
+    learningUtilitiesMarkup()+stageHomeMarkup60()+classicLibraryMarkup()+'</div>';
 }
 function learningUtilitiesMarkup(){
   return '<nav class="learning-utilities" aria-label="'+tr('学习工具','Learning tools')+'"><button data-go3="reading-progress">'+icon3('book')+'<strong>'+tr('每日阅读进度','Reading progress')+'</strong><small>'+tr('记录书目与页码，让阅读有迹可循。','Record a book and pages, one day at a time.')+'</small></button><button data-go3="calendar">'+icon3('calendar')+'<strong>'+tr('学习日历','Learning calendar')+'</strong><small>'+tr('今日事，今日毕。留下一次简单的自我评估。','A simple check-in for your day.')+'</small></button></nav>';

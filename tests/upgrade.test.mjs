@@ -65,7 +65,11 @@ test('v2 full backup covers independent user keys and official resources, omits 
   assert.ok(Object.keys(file.data).some(key=>key.startsWith('resource:official:')));
   assert.ok(file.data['resource:custom:upgrade-custom']);assert.ok(file.data['settings:countdown']);assert.ok(file.data['future-user-note']);
   assert.ok(Object.keys(file.data).some(key=>key.startsWith('quiz:record:')));
-  const mark53=file.data[quiz.quizMarkKey('upgrade-custom','TF1')];assert.deepEqual({...mark53,lastWrongAt:undefined},{bankId:'upgrade-custom',questionId:'TF1',wrong:true,favorite:true,mastered:false,reviewPending:true,lastWrongAt:undefined});assert.ok(Number.isFinite(Date.parse(mark53.lastWrongAt)));
+  const mark53=file.data[quiz.quizMarkKey('upgrade-custom','TF1')];const {firstWrongAt,lastWrongAt,lastPracticedAt,nextReviewAt,lastSessionId,errorCount,reviewStep,...oldMark}=mark53;
+  assert.deepEqual(oldMark,{bankId:'upgrade-custom',questionId:'TF1',wrong:true,favorite:true,mastered:false,reviewPending:true});
+  assert.ok(Number.isFinite(Date.parse(lastWrongAt)));assert.equal(firstWrongAt,lastWrongAt);assert.equal(lastPracticedAt,lastWrongAt);
+  assert.equal(nextReviewAt,lastWrongAt);assert.equal(errorCount,1);assert.equal(reviewStep,0);
+  assert.ok(file.data['quiz:record:'+lastSessionId]);
   const installed=await storage.get('resource:official:english-grammar');installed.bank.version='8.0.0';await storage.set('resource:official:english-grammar',installed);assert.equal((await storage.get('resource:official:english-grammar')).bank.version,'8.0.0');
   ctx.state.profile.name='Changed';await save();await backup.commitBackup(file);
   assert.equal(ctx.state.profile.name,'Backup fixture');assert.equal(ctx.state.theme,'pudding');assert.equal(ctx.state.route,'home');

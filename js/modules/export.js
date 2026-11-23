@@ -708,7 +708,7 @@ async function exportFile (type,options={}) {
   const context53=captureDocument53(options),check = context53.modules?preflightResolved53(context53):preflight3 ();
   if (check.errors.length && ! await confirmAction (tr ('导出前检查发现错误', 'Preflight found errors'), check.errors.map (x =>
   x.message).join ('\n') + tr ('\n建议返回修正，也可以确认后继续导出。', '\nConsider fixing them, or confirm to export anyway.'), tr ('仍然导出',
-  'Export anyway'))) return;
+  'Export anyway'), {danger:false})) return;
   if (! context53.rows.length) return toast (tr ('请先选择要导出的内容', 'Select content first'));
   ctx.busy = true;
   $$ ('[data-export]').forEach (b => b.disabled = true);

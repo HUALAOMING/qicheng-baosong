@@ -8,7 +8,7 @@ import { draftFor3, textRows } from './resume.js';
 import { currentVersion, fieldVisible, moduleStyle, synchronizeEditing } from '../model.js';
 import { $, $$, clone, download, icon3, toast, tr, uid } from '../utils/helpers.js';
 import { validateDraft } from '../utils/validation.js';
-import { render } from '../app.js';
+import { confirmAction, render } from '../app.js';
 // 启程 · js/modules/markdown.js
 
 
@@ -438,6 +438,15 @@ async function importMarkdownFile31 (file, d = $ ('#mdImport31')) {
     setProgress (45, '识别字段', 'Matching fields');
     await new Promise (r => setTimeout (r, 90));
     const parsed = parseMarkdown31 (text);
+    if(d && !await confirmAction(tr('导入 Markdown 资料？','Import Markdown materials?'),
+      tr('文档内与现有资料匹配的字段会被替换。','Fields matching the imported document will be replaced.'),
+      tr('确认导入','Import'),{danger:true})){
+      $('#mdProgress31').hidden=true;
+      $('.md-upload31').hidden=false;
+      $('#mdClose31').disabled=false;
+      $('#mdFile31').value='';
+      return;
+    }
     setProgress (75, '写入资料', 'Updating materials');
     await new Promise (r => setTimeout (r, 90));
     const result = applyMarkdown31 (parsed);

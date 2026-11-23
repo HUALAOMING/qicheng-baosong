@@ -20,14 +20,14 @@ try{
   const schools=await page.evaluate(async()=>{const {SCHOOL_DETAILS3}=await import('/js/data.js'),home=await import('/js/modules/home.js'),s=ResumeStudio.fresh();s.onboarded=true;s.profile.targetSchool=SCHOOL_DETAILS3[0].name;s.dreamSchools=SCHOOL_DETAILS3.slice(0,4).map(row=>row.name);ResumeStudio.setState(s);await home.initializeHome({});await ResumeStudio.save();ResumeStudio.go3('home');return s.dreamSchools;});
   await check('dream cards swap locally, remain interruptible and preserve an unfinished home form',async()=>{
     assert.equal(await page.locator('[data-home-dream-school52]').count(),4);
-    await page.locator('.home-countdown-editor').evaluate(el=>el.open=true);await page.locator('#homeCountdownForm [name="name"]').fill('还未保存的倒计时');
+    await page.locator('[data-home-add-event60]').click();await page.locator('#planEditor60 [name="title"]').fill('还未保存的倒计时');
     await page.evaluate(()=>window.__originalHome=document.querySelector('.home-dashboard'));
     await page.locator('.home-dream-others52 [data-home-dream-school52]').nth(0).evaluate(el=>el.click());
     await page.waitForTimeout(50);
     await page.locator('.home-dream-others52 [data-home-dream-school52]').nth(1).evaluate(el=>el.click());
     await page.evaluate(async()=>{await(await import('/js/modules/home.js')).waitForHomeWrites();});await page.waitForTimeout(850);
     assert.equal(await page.evaluate(()=>window.__originalHome===document.querySelector('.home-dashboard')),true);
-    assert.equal(await page.locator('#homeCountdownForm [name="name"]').inputValue(),'还未保存的倒计时');
+    assert.equal(await page.locator('#planEditor60 [name="title"]').inputValue(),'还未保存的倒计时');await page.locator('#planEditor60 [data-plan-close60]').click();
     assert.equal(await page.locator('[data-home-dream-stage52]').getAttribute('data-featured'),schools[2]);
     const sizes=await page.evaluate(()=>({main:document.querySelector('.home-dream-main52 .home-university-seal').getBoundingClientRect().width,side:document.querySelector('.home-dream-others52 .home-university-seal').getBoundingClientRect().width}));assert.ok(sizes.main>=90);assert.ok(sizes.main>sizes.side*2);
   });

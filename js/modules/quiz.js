@@ -1,4 +1,5 @@
 import { $, $$, esc, tr, toast, uid } from '../utils/helpers.js';
+import {sourceId60} from '../workbench-data60.js';
 import { storage } from '../storage.js';
 import { listPracticeBankSummaries, getPracticeBank, loadPracticeSample, countPracticeMarks, listPracticeSubjects, listImportedQuizPackSummaries } from '../resources.js';
 import { render, confirmAction, go3 } from '../app.js';
@@ -65,7 +66,7 @@ function flushQuizDraft() {
     // A newer flush can already have committed this revision while this one was queued.
     if (generation !== quizDraftGeneration || (!quizDraftDirty && quizDraftRevision === revision)) return;
     try {
-      const next={schemaVersion:1,id:session.id,bankId:session.bankId,bankTitle:session.bankTitle,section:session.section,mode:session.mode,requestedSize:session.requestedSize,questions:session.questions,startedAt:session.startedAt,limitSeconds:session.limitSeconds,answers,updatedAt};
+      const next={schemaVersion:1,id:session.id,bankId:session.bankId,bankTitle:session.bankTitle,section:session.section,mode:session.mode,requestedSize:session.requestedSize,questions:session.questions,startedAt:session.startedAt,limitSeconds:session.limitSeconds,...quizContext60(session),answers,updatedAt};
       await storage.setMany({[QUIZ_DRAFT_KEY]:next,[QUIZ_OVERVIEW_KEY521]:quizOverview521(next)},[],{expected:quizExpectedDraftRevision521===undefined?{}:{[QUIZ_DRAFT_KEY]:quizExpectedDraftRevision521}});
       quizExpectedDraftRevision521=storage.revision?.(QUIZ_DRAFT_KEY);
       if (generation === quizDraftGeneration && quizDraft === session) {
@@ -89,7 +90,7 @@ function getUnfinishedQuiz() {
 function getQuizDraftRecord() {
   if (!quizDraft) return null;
   const {id,bankId,bankTitle,section,mode,requestedSize,questions,startedAt,limitSeconds,answers} = quizDraft;
-  return quizClone({schemaVersion:1,id,bankId,bankTitle,section,mode,requestedSize,questions,startedAt,limitSeconds,answers,updatedAt:quizDraftEditedAt});
+  return quizClone({schemaVersion:1,id,bankId,bankTitle,section,mode,requestedSize,questions,startedAt,limitSeconds,...quizContext60(quizDraft),answers,updatedAt:quizDraftEditedAt});
 }
 function hasPendingQuizWrites() { return quizDraftDirty || quizPendingWrites.size > 0; }
 function quizResume() {
@@ -144,14 +145,16 @@ function quizTickClock(){
   quizStopClock();
   if(ctx.state?.route!=='quiz'||quizView!=='session'||!quizSession||quizSession.record||(typeof document!=='undefined'&&document.visibilityState==='hidden'))return;
   const time=quizTimeState(),clock=$('#quizClock'),notice=$('#quizTimeNotice');
+  if(quizSession.exam && time.expired)for(const option of $$('[data-quiz-option]'))option.disabled=true;
   if(clock)clock.textContent=quizFormatTime(time.remainingSeconds??time.elapsedSeconds);
   const used=$('#quizElapsed');if(used)used.textContent=quizFormatTime(time.elapsedSeconds);
-  if(notice){const text=time.expired?tr('时间到。答案已保留，可继续完成后提交本组。','Time is up. Your answers are kept; finish and submit when ready.') : '';if(notice.textContent!==text)notice.textContent=text;notice.hidden=!time.expired;}
+  if(notice){const text=time.expired&&quizSession.exam?tr('考试时间到，请交卷。未答题计为错误。','Time is up. Submit your exam. Unanswered questions score zero.'):time.expired?tr('时间到。答案已保留，可继续完成后提交本组。','Time is up. Your answers are kept; finish and submit when ready.') : '';if(notice.textContent!==text)notice.textContent=text;notice.hidden=!time.expired;}
   quizClockTimer=setTimeout(quizTickClock,1000);quizClockTimer?.unref?.();
 }
 function refreshQuizClock() { quizTickClock(); }
+function validQuizContext60(value){return (value.goalId===undefined||(typeof value.goalId==='string'&&value.goalId.length<=256)) && (value.exam===undefined||typeof value.exam==='boolean');}
 function quizValidDraft(value) {
-  return quizIsObject(value) && value.schemaVersion === 1 && typeof value.id === 'string' && !!value.id && typeof value.bankId === 'string' && !!value.bankId && typeof value.bankTitle === 'string' && quizSections.some(section=>section[0]===value.section) && ['random','wrong','favorites'].includes(value.mode) && Number.isInteger(value.requestedSize) && value.requestedSize>=1 && value.requestedSize<=QUIZ_MAX_SIZE && Number.isInteger(value.startedAt) && value.startedAt>=0 && value.startedAt<=8640000000000000 && Number.isInteger(value.limitSeconds) && value.limitSeconds>=0 && value.limitSeconds<=10800 && typeof value.updatedAt==='string' && Number.isFinite(Date.parse(value.updatedAt)) && Array.isArray(value.questions) && value.questions.length>0 && value.questions.length<=value.requestedSize && value.questions.every(quizValidQuestion) && new Set(value.questions.map(question=>question.id)).size===value.questions.length && Array.isArray(value.answers) && value.answers.length===value.questions.length && value.questions.every((question,index)=>value.answers[index]===null||quizValidAnswer(question,value.answers[index])) && !('record' in value) && !('correct' in value) && !('submittedAt' in value);
+  return quizIsObject(value) && validQuizContext60(value) && value.schemaVersion === 1 && typeof value.id === 'string' && !!value.id && typeof value.bankId === 'string' && !!value.bankId && typeof value.bankTitle === 'string' && quizSections.some(section=>section[0]===value.section) && ['random','wrong','favorites'].includes(value.mode) && Number.isInteger(value.requestedSize) && value.requestedSize>=1 && value.requestedSize<=QUIZ_MAX_SIZE && Number.isInteger(value.startedAt) && value.startedAt>=0 && value.startedAt<=8640000000000000 && Number.isInteger(value.limitSeconds) && value.limitSeconds>=0 && value.limitSeconds<=10800 && typeof value.updatedAt==='string' && Number.isFinite(Date.parse(value.updatedAt)) && Array.isArray(value.questions) && value.questions.length>0 && value.questions.length<=value.requestedSize && value.questions.every(quizValidQuestion) && new Set(value.questions.map(question=>question.id)).size===value.questions.length && Array.isArray(value.answers) && value.answers.length===value.questions.length && value.questions.every((question,index)=>value.answers[index]===null||quizValidAnswer(question,value.answers[index])) && !('record' in value) && !('correct' in value) && !('submittedAt' in value);
 }
 function validateQuizRecords(records) {
   if (!quizIsObject(records)) throw new Error('练习备份格式无效。');
@@ -165,7 +168,7 @@ function validateQuizRecords(records) {
     } else if (key.startsWith('quiz:mark:')) {
       valid = quizIsObject(value) && typeof value.bankId === 'string' && !!value.bankId && typeof value.questionId === 'string' && !!value.questionId && typeof value.wrong === 'boolean' && typeof value.favorite === 'boolean' && key === quizMarkKey(value.bankId, value.questionId) && (value.mastered===undefined||typeof value.mastered==='boolean') && (value.reviewPending===undefined||typeof value.reviewPending==='boolean') && (value.lastWrongAt===undefined||Number.isFinite(Date.parse(value.lastWrongAt)));
     } else if (key.startsWith('quiz:record:') && quizIsObject(value)) {
-      valid = typeof value.id === 'string' && !!value.id && key === 'quiz:record:' + value.id && typeof value.bankId === 'string' && !!value.bankId && typeof value.bankTitle === 'string' && quizSections.some(section => section[0] === value.section) && ['random', 'wrong', 'favorites'].includes(value.mode) && Number.isInteger(value.requestedSize) && value.requestedSize >= 1 && value.requestedSize <= QUIZ_MAX_SIZE && quizValidTiming(value.timing) && Array.isArray(value.questions) && value.questions.length > 0 && value.questions.length <= value.requestedSize && value.questions.every(quizValidQuestion) && new Set(value.questions.map(question => question.id)).size === value.questions.length && Array.isArray(value.answers) && value.answers.length === value.questions.length && value.questions.every((question, index) => quizValidAnswer(question, value.answers[index])) && value.total === value.questions.length && Number.isInteger(value.correct) && value.correct === value.questions.filter((question, index) => question.answer === value.answers[index]).length && typeof value.submittedAt === 'string' && Number.isFinite(Date.parse(value.submittedAt));
+      valid = validQuizContext60(value) && typeof value.id === 'string' && !!value.id && key === 'quiz:record:' + value.id && typeof value.bankId === 'string' && !!value.bankId && typeof value.bankTitle === 'string' && quizSections.some(section => section[0] === value.section) && ['random', 'wrong', 'favorites'].includes(value.mode) && Number.isInteger(value.requestedSize) && value.requestedSize >= 1 && value.requestedSize <= QUIZ_MAX_SIZE && quizValidTiming(value.timing) && Array.isArray(value.questions) && value.questions.length > 0 && value.questions.length <= value.requestedSize && value.questions.every(quizValidQuestion) && new Set(value.questions.map(question => question.id)).size === value.questions.length && Array.isArray(value.answers) && value.answers.length === value.questions.length && value.questions.every((question, index) => (quizValidAnswer(question, value.answers[index]) || (value.exam === true && value.timing?.limitSeconds>0 && value.timing.elapsedSeconds>=value.timing.limitSeconds && value.answers[index]===null))) && value.total === value.questions.length && Number.isInteger(value.correct) && value.correct === value.questions.filter((question, index) => question.answer === value.answers[index]).length && typeof value.submittedAt === 'string' && Number.isFinite(Date.parse(value.submittedAt));
     }
     if (!valid) throw new Error('练习备份记录无效：' + key);
   }
@@ -206,9 +209,12 @@ async function initializeQuiz(records) {
   quizReady = true;
 }
 function getRecentQuiz() { return quizHistory.length ? quizClone(quizHistory[0]) : null; }
+function quizAttemptCount60(record) {
+  return record.answers?record.answers.filter(answer=>answer!==null).length:record.attempted??record.total;
+}
 function quizRecordSummary(record) {
   const {id,bankId,bankTitle,section,mode,total,correct,submittedAt,timing} = record;
-  return quizClone({id,bankId,bankTitle,section,mode,total,correct,submittedAt,...(timing?{timing}:{})});
+  return quizClone({id,bankId,bankTitle,section,mode,total,correct,submittedAt,...(quizAttemptCount60(record)!==total?{attempted:quizAttemptCount60(record)}:{}),...(timing?{timing}:{})});
 }
 function getRecentQuizSummary() { return quizHistory.length ? quizRecordSummary(quizHistory[0]) : null; }
 // Read only: unfinished drafts never enter this aggregation, nor trigger storage writes.
@@ -217,10 +223,10 @@ function getQuizDashboard(section = '') {
   for(const record of quizHistory)if(record.section==='custom'&&!names.has(record.bankId))names.set(record.bankId,record.bankTitle);
   const matches=(record,id)=>id.startsWith('bank:')?record.bankId===id.slice(5):record.section===id&&!names.has(record.bankId);
   const records=quizHistory.filter(record=>!section||matches(record,section));
-  const total=records.reduce((sum,record)=>sum+record.total,0),correct=records.reduce((sum,record)=>sum+record.correct,0),timed=records.filter(record=>record.timing);
+  const total=records.reduce((sum,record)=>sum+quizAttemptCount60(record),0),correct=records.reduce((sum,record)=>sum+record.correct,0),timed=records.filter(record=>record.timing);
   const definitions=[...quizSections.filter(([id])=>id!=='custom'),...[...names].map(([id,name])=>['bank:'+id,name,name])];
   const sections=definitions.map(([id,zh,en])=>{
-    const groups=records.filter(record=>matches(record,id));return {id,zh,en,groups:groups.length,total:groups.reduce((sum,record)=>sum+record.total,0),correct:groups.reduce((sum,record)=>sum+record.correct,0)};
+    const groups=records.filter(record=>matches(record,id));return {id,zh,en,groups:groups.length,total:groups.reduce((sum,record)=>sum+quizAttemptCount60(record),0),correct:groups.reduce((sum,record)=>sum+record.correct,0)};
   });
   const sectionBanks=section?new Set(banks.filter(item=>section.startsWith('bank:')?item.bank.id===section.slice(5):item.origin!=='custom'&&item.bank.section===section).flatMap(item=>item.sourceBankIds||[item.bank.id])):null;
   const marks=[...quizMarks.values()].filter(mark=>!sectionBanks||sectionBanks.has(mark.bankId));
@@ -230,7 +236,7 @@ function getQuizDashboard(section = '') {
     sections,recent:records.slice(0,7).map(quizRecordSummary)};
 }
 
-export { getQuizDashboard, getRecentQuizSummary };
+export { getQuizDashboard, getRecentQuizSummary, quizAttemptCount60 };
 function quizGetMark(bankId, questionId, suppliedQuestion) {
   const question = suppliedQuestion || (quizSession?.bankId === bankId && quizSession.questions.find(q => q.id === questionId)) || getPracticeBank(bankId)?.questions.find(q => q.id === questionId);
   if (question?.learningBankId) { bankId = question.learningBankId; questionId = question.learningQuestionId; }
@@ -239,7 +245,7 @@ function quizGetMark(bankId, questionId, suppliedQuestion) {
 function quizPool(resource, mode) {
   return resource.questions.filter(question => mode === 'random' || (mode==='wrong'?(quizGetMark(resource.bank.id,question.id,question).reviewPending??quizGetMark(resource.bank.id,question.id,question).wrong):quizGetMark(resource.bank.id,question.id,question).favorite));
 }
-function quizStart(bankId, mode = 'random', requestedSize = 10, random = Math.random, {limitSeconds=0,sampleResource521} = {}) {
+function quizStart(bankId, mode = 'random', requestedSize = 10, random = Math.random, {limitSeconds=0,sampleResource521,goalId="",exam=false} = {}) {
   if (!quizReady || quizSubmitting || quizMarkBusy || ctx.persistencePaused) throw new Error('请等待本地数据准备完成。');
   if (!Number.isInteger(requestedSize) || requestedSize<1 || requestedSize>QUIZ_MAX_SIZE || !['random', 'wrong', 'favorites'].includes(mode)) throw new Error('每组题数请输入 1–200 的整数。');
   if(!Number.isInteger(limitSeconds)||limitSeconds<0||limitSeconds>10800)throw new Error('倒计时应为 1–180 分钟，关闭时为 0。');
@@ -253,12 +259,13 @@ function quizStart(bankId, mode = 'random', requestedSize = 10, random = Math.ra
   }
   const questions = quizClone(pool.slice(0, requestedSize));
   for (const question of questions) {
+    if(!question.trainingSubject && resource.bank.subject)question.trainingSubject=resource.bank.subject;
     question.options?.forEach(Object.freeze);
     if (question.options) Object.freeze(question.options);
     Object.freeze(question);
   }
   Object.freeze(questions);
-  quizSession = {id: uid(), bankId, bankTitle: resource.bank.name, section: resource.origin==='custom'?'custom':resource.bank.section, mode, requestedSize, questions, answers: questions.map(() => null), index: 0, record: null, startedAt:Date.now(), limitSeconds};
+  quizSession = {id: uid(), bankId, bankTitle: resource.bank.name, section: resource.origin==='custom'?'custom':resource.bank.section, mode, requestedSize, questions, answers: questions.map(() => null), index: 0, record: null, startedAt:Date.now(), limitSeconds,goalId,exam};
   quizDraft = quizSession; quizScheduleDraft();
   quizSelectedBank = bankId; quizMode = mode; quizSize = requestedSize;quizCountdown=limitSeconds>0;if(quizCountdown)quizMinutes=limitSeconds/60; quizView = 'session';
   return quizClone(quizSession);
@@ -266,7 +273,7 @@ function quizStart(bankId, mode = 'random', requestedSize = 10, random = Math.ra
 function quizAnswer(index, answer) {
   if (!quizSession || quizSession.record || quizSubmitting || ctx.persistencePaused) return false;
   const question = quizSession.questions[index];
-  if (!question || !quizValidAnswer(question, answer)) return false;
+  if ((quizSession.exam && quizTimeState().expired) || !question || !quizValidAnswer(question, answer)) return false;
   if (quizSession.answers[index] === answer) return true;
   quizSession.answers[index] = answer;
   quizScheduleDraft();
@@ -289,22 +296,32 @@ async function quizSubmit() {
   if (!quizSession || quizSession.record || quizSubmitting || ctx.persistencePaused) return null;
   if (quizMarkBusy) throw new Error('收藏正在保存，请稍后提交。');
   const missing = quizSession.answers.findIndex(answer => answer === null);
-  if (missing !== -1) { quizSession.index = missing; throw new Error('请完成全部题目后交卷，第 ' + (missing + 1) + ' 题尚未作答。'); }
+  if (missing !== -1 && !(quizSession.exam && quizTimeState().expired)) { quizSession.index = missing; throw new Error('请完成全部题目后交卷，第 ' + (missing + 1) + ' 题尚未作答。'); }
   quizSubmitting = true;
   const session = quizSession;
   try {
     clearTimeout(quizDraftTimer); quizDraftTimer = null;
     await quizDraftChain;
-    const record = {id: session.id, bankId: session.bankId, bankTitle: session.bankTitle, section: session.section, mode: session.mode, requestedSize: session.requestedSize, questions: quizClone(session.questions), answers: [...session.answers], correct: session.questions.filter((question, index) => question.answer === session.answers[index]).length, total: session.questions.length, submittedAt: new Date().toISOString(),timing:{startedAt:new Date(session.startedAt).toISOString(),elapsedSeconds:quizTimeState(session).elapsedSeconds,limitSeconds:session.limitSeconds}};
+    const record = {id: session.id, bankId: session.bankId, bankTitle: session.bankTitle, section: session.section, mode: session.mode, requestedSize: session.requestedSize, questions: quizClone(session.questions), answers: [...session.answers], correct: session.questions.filter((question, index) => question.answer === session.answers[index]).length, total: session.questions.length, submittedAt: new Date().toISOString(),...quizContext60(session),timing:{startedAt:new Date(session.startedAt).toISOString(),elapsedSeconds:session.exam?Math.min(session.limitSeconds,quizTimeState(session).elapsedSeconds):quizTimeState(session).elapsedSeconds,limitSeconds:session.limitSeconds}};
     const writes = {['quiz:record:' + record.id]: record,[QUIZ_OVERVIEW_KEY521]:{schemaVersion:1,recent:quizRecordSummary(record),unfinished:null}};
     for (let index = 0; index < session.questions.length; index++) {
       const question = session.questions[index], previous = quizGetMark(session.bankId, question.id, question), wrong = question.answer !== session.answers[index];
-      if (previous.wrong !== wrong || wrong) writes[quizMarkKey(previous.bankId, previous.questionId)] = {...previous, wrong,...(wrong?{lastWrongAt:record.submittedAt,mastered:false,reviewPending:true}:previous.reviewPending!==undefined?{reviewPending:previous.reviewPending}:previous.wrong?{reviewPending:true,mastered:false}:{})};
+      if (wrong || previous.firstWrongAt || previous.lastWrongAt || previous.wrong || previous.reviewPending) {
+        writes[quizMarkKey(previous.bankId,previous.questionId)] = advanceReview60(previous,wrong,record.submittedAt,record.id);
+      }
     }
+    const activityKey='v60:activities:'+record.id;
+    const subjectTotals=Object.create(null);
+    record.questions.forEach((q,i)=>{
+      if(record.answers[i]===null)return;
+      const name=q.trainingSubject||'custom',counts=subjectTotals[name]||{total:0,correct:0};
+      counts.total++;counts.correct+=Number(q.answer===record.answers[i]);subjectTotals[name]=counts;
+    });
+    writes[activityKey]={subjectTotals,id:record.id,rev:1,sourceDevice:sourceId60(),kind:'quiz',goalId:record.goalId||'',submittedAt:record.submittedAt,updatedAt:record.submittedAt,total:record.answers.filter(a=>a!==null).length,correct:record.correct};
     const nextMarks53=new Map(quizMarks);for(const [key,value]of Object.entries(writes))if(key.startsWith('quiz:mark:'))nextMarks53.set(key,value);
     writes['settings:learning-overview53']=quizHomeSummary53([record,...quizHistory],[...nextMarks53.values()]);
     const expectedMarks521=Object.fromEntries(Object.keys(writes).filter(key=>key.startsWith('quiz:mark:')).map(key=>[key,quizExpectedMarkRevisions521.get(key)||0]));
-    await quizTrackWrite(storage.setMany(writes,[QUIZ_DRAFT_KEY],{expected:{...expectedMarks521,...(quizExpectedDraftRevision521===undefined?{}:{[QUIZ_DRAFT_KEY]:quizExpectedDraftRevision521})}}));
+    await quizTrackWrite(storage.setMany(writes,[QUIZ_DRAFT_KEY],{expected:{...expectedMarks521,[activityKey]:0,['quiz:record:'+record.id]:0,...(quizExpectedDraftRevision521===undefined?{}:{[QUIZ_DRAFT_KEY]:quizExpectedDraftRevision521})}}));
     quizExpectedDraftRevision521=storage.revision?.(QUIZ_DRAFT_KEY);
     // Statistics and review become visible only after the complete transaction commits.
     for (const [key, value] of Object.entries(writes)) if (key.startsWith('quiz:mark:')) {quizMarks.set(key,value);quizExpectedMarkRevisions521.set(key,storage.revision?.(key)||0);}
@@ -314,7 +331,35 @@ async function quizSubmit() {
     return quizClone(record);
   } finally { quizSubmitting = false; if (quizDraft && quizDraftDirty) quizScheduleDraft(); }
 }
+function quizContext60(session) {
+  return {...(session.goalId ? {goalId:session.goalId} : {}), ...(session.exam ? {exam:true} : {})};
+}
+function advanceReview60(previous, wrong, submittedAt, sessionId) {
+  if(previous.lastSessionId===sessionId)return previous;
+  const next={...previous,wrong,lastPracticedAt:submittedAt,lastSessionId:sessionId};
+  if(wrong){
+    next.firstWrongAt=previous.firstWrongAt||previous.lastWrongAt||submittedAt;
+    next.lastWrongAt=submittedAt;
+    next.errorCount=(previous.errorCount??(previous.lastWrongAt||previous.wrong?1:0))+1;
+    next.reviewStep=0;
+    next.mastered=false;
+    next.reviewPending=true;
+    next.nextReviewAt=submittedAt;
+  }else if(!previous.mastered){
+    next.mastered=false;
+    if(previous.wrong || previous.lastWrongAt)next.errorCount=previous.errorCount||1;
+    const intervals=[1,3,7,14];
+    const step=Math.min(previous.reviewStep||0,intervals.length-1);
+    const due=new Date(submittedAt);
+    due.setDate(due.getDate()+intervals[step]);
+    next.nextReviewAt=due.toISOString();
+    next.reviewStep=Math.min(step+1,intervals.length-1);
+    next.reviewPending=true;
+  }
+  return next;
+}
 function quizChoiceLabel(question, answer) {
+  if(answer===null)return tr('未作答','Unanswered');
   if (question.type === 'true-false') return answer ? tr('正确', 'True') : tr('错误', 'False');
   const option = question.options.find(item => item.id === answer);
   return option ? esc(option.id) + '. ' + quizText(option.text) : '';
@@ -340,10 +385,10 @@ function quizSessionPage() {
   const time=quizTimeState(),limit=session.record?.timing?.limitSeconds??session.limitSeconds??0;
   const clock=reviewed?(session.record.timing?'<p class="quiz-time-summary">'+tr('本组用时 ','Time spent ')+quizFormatTime(time.elapsedSeconds)+(limit?' · '+tr('限时 ','Limit ')+quizFormatTime(limit):'')+'</p>':''):'<section class="quiz-clock-bar" aria-label="'+tr('本组计时','Session timer')+'"><div><span>'+tr(limit?'剩余时间':'已用时间',limit?'Time left':'Time spent')+'</span><strong id="quizClock" role="timer" aria-live="off">'+quizFormatTime(time.remainingSeconds??time.elapsedSeconds)+'</strong></div>'+(limit?'<small>'+tr('已用时 ','Elapsed ')+ '<span id="quizElapsed">'+quizFormatTime(time.elapsedSeconds)+'</span></small>':'')+'<p id="quizTimeNotice" role="status" '+(time.expired?'':'hidden')+'>'+ (time.expired?tr('时间到。答案已保留，可继续完成后提交本组。','Time is up. Finish and submit when ready.'):'')+'</p></section>';
   const result = reviewed ? '<section class="quiz-result card" role="status"><h2>' + tr('本组已交卷', 'Group submitted') + '</h2><dl class="quiz-result-stats">' + [[tr('总题数', 'Questions'), session.record.total], [tr('正确题数', 'Correct'), session.record.correct], [tr('错误题数', 'Incorrect'), session.record.total - session.record.correct], [tr('正确率', 'Accuracy'), Math.round(session.record.correct / session.record.total * 100) + '%']].map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl><p>' + tr('可逐题查看答案与解析，错题已更新。', 'Review answers and explanations. Wrong answers have been updated.') + '</p></section>' : '';
-  return '<div class="quiz-session">' + clock + result + '<div class="quiz-actions"><button type="button" data-quiz-back>' + tr('返回题库', 'Back to banks') + '</button><strong>' + esc(session.bankTitle) + '</strong><span class="quiz-progress" role="status">' + tr('已答 ', 'Answered ') + answered + ' / ' + session.questions.length + '</span></div>' + (session.questions.length < session.requestedSize ? '<p class="quiz-notice">' + tr('当前范围不足所选题数，本组共 ', 'Fewer questions were available. This group has ') + session.questions.length + tr(' 题。', ' questions.') + '</p>' : '') + '<nav class="quiz-jumps" aria-label="' + tr('题目导航', 'Question navigation') + '">' + session.questions.map((item, index) => '<button type="button" class="quiz-jump' + (index === session.index ? ' active' : '') + (session.answers[index] !== null ? ' answered' : '') + (reviewed ? item.answer === session.answers[index] ? ' correct' : ' incorrect' : '') + '" data-quiz-jump="' + index + '" aria-label="' + tr('第 ', 'Question ') + (index + 1) + (session.answers[index] !== null ? tr(' 题，已答', ', answered') : tr(' 题，未答', ', unanswered')) + (reviewed ? item.answer === session.answers[index] ? tr('，正确', ', correct') : tr('，错误', ', incorrect') : '') + '"' + (index === session.index ? ' aria-current="step"' : '') + '>' + (index + 1) + '</button>').join('') + '</nav><section class="quiz-question card" aria-labelledby="quizQuestion"><div class="quiz-actions"><span>' + (session.index + 1) + ' / ' + session.questions.length + ' · ' + esc(question.learningQuestionId || question.id) + '</span><button type="button" data-quiz-favorite aria-pressed="' + favorite + '"' + (quizSubmitting || quizMarkBusy ? ' disabled' : '') + '>' + (favorite ? tr('★ 已收藏', '★ Saved') : tr('☆ 收藏此题', '☆ Save question')) + '</button></div><h2 id="quizQuestion">' + quizText(question.question) + '</h2><div class="quiz-options" role="group" aria-label="' + tr('选择答案', 'Choose an answer') + '">' + choices.map((option, index) => '<button type="button" class="quiz-option' + (answer === option.id ? ' selected' : '') + (reviewed && option.id === question.answer ? ' correct' : reviewed && answer === option.id ? ' incorrect' : '') + '" data-quiz-option="' + index + '" aria-pressed="' + (answer === option.id) + '"' + (reviewed || quizSubmitting ? ' disabled' : '') + '>' + (question.type === 'single-choice' ? '<b>' + esc(option.id) + '</b> ' : '') + '<span>' + quizText(option.text) + '</span></button>').join('') + '</div>' + (reviewed ? '<div class="quiz-explanation"><p><strong>' + tr('你的答案：', 'Your answer: ') + '</strong>' + quizChoiceLabel(question, answer) + '</p><p><strong>' + tr('正确答案：', 'Correct answer: ') + '</strong>' + quizChoiceLabel(question, question.answer) + '</p><p><strong>' + tr('解析：', 'Explanation: ') + '</strong>' + quizText(question.explanation || tr('此题暂未提供解析。', 'No explanation provided.')) + '</p><section class="question-note53" data-note53-bank="'+esc(question.learningBankId||session.bankId)+'" data-note53-question="'+esc(question.learningQuestionId||question.id)+'"><h3>我的笔记</h3><p>正在读取个人笔记…</p></section></div>' : '<p class="quiz-notice">' + tr('交卷前可自由修改答案，交卷后统一查看结果与解析。', 'You can change answers until submission. Results and explanations appear afterwards.') + '</p><p class="quiz-notice" id="quizDraftStatus" role="status"></p>') + '<div class="quiz-actions"><button type="button" data-quiz-prev' + (session.index === 0 ? ' disabled' : '') + '>' + tr('上一题', 'Previous') + '</button><button type="button" data-quiz-next' + (session.index === session.questions.length - 1 ? ' disabled' : '') + '>' + tr('下一题', 'Next') + '</button>' + (!reviewed ? '<button type="button" class="primary" data-quiz-submit' + (quizSubmitting || quizMarkBusy ? ' disabled' : '') + '>' + (quizSubmitting ? tr('正在保存…', 'Saving…') : tr('提交本组', 'Submit group')) + '</button>' : '') + '</div></section></div>';
+  return '<div class="quiz-session">' + clock + result + '<div class="quiz-actions"><button type="button" data-quiz-back>' + tr('返回题库', 'Back to banks') + '</button><strong>' + esc(session.bankTitle) + '</strong><span class="quiz-progress" role="status">' + tr('已答 ', 'Answered ') + answered + ' / ' + session.questions.length + '</span></div>' + (session.questions.length < session.requestedSize ? '<p class="quiz-notice">' + tr('当前范围不足所选题数，本组共 ', 'Fewer questions were available. This group has ') + session.questions.length + tr(' 题。', ' questions.') + '</p>' : '') + '<nav class="quiz-jumps" aria-label="' + tr('题目导航', 'Question navigation') + '">' + session.questions.map((item, index) => '<button type="button" class="quiz-jump' + (index === session.index ? ' active' : '') + (session.answers[index] !== null ? ' answered' : '') + (reviewed ? item.answer === session.answers[index] ? ' correct' : ' incorrect' : '') + '" data-quiz-jump="' + index + '" aria-label="' + tr('第 ', 'Question ') + (index + 1) + (session.answers[index] !== null ? tr(' 题，已答', ', answered') : tr(' 题，未答', ', unanswered')) + (reviewed ? item.answer === session.answers[index] ? tr('，正确', ', correct') : tr('，错误', ', incorrect') : '') + '"' + (index === session.index ? ' aria-current="step"' : '') + '>' + (index + 1) + '</button>').join('') + '</nav><section class="quiz-question card" aria-labelledby="quizQuestion"><div class="quiz-actions"><span>' + (session.index + 1) + ' / ' + session.questions.length + ' · ' + esc(question.learningQuestionId || question.id) + '</span><button type="button" data-quiz-favorite aria-pressed="' + favorite + '"' + (quizSubmitting || quizMarkBusy ? ' disabled' : '') + '>' + (favorite ? tr('★ 已收藏', '★ Saved') : tr('☆ 收藏此题', '☆ Save question')) + '</button></div><h2 id="quizQuestion">' + quizText(question.question) + '</h2><div class="quiz-options" role="group" aria-label="' + tr('选择答案', 'Choose an answer') + '">' + choices.map((option, index) => '<button type="button" class="quiz-option' + (answer === option.id ? ' selected' : '') + (reviewed && option.id === question.answer ? ' correct' : reviewed && answer === option.id ? ' incorrect' : '') + '" data-quiz-option="' + index + '" aria-pressed="' + (answer === option.id) + '"' + (reviewed || quizSubmitting || (session.exam && time.expired) ? ' disabled' : '') + '>' + (question.type === 'single-choice' ? '<b>' + esc(option.id) + '</b> ' : '') + '<span>' + quizText(option.text) + '</span></button>').join('') + '</div>' + (reviewed ? '<div class="quiz-explanation"><p><strong>' + tr('你的答案：', 'Your answer: ') + '</strong>' + quizChoiceLabel(question, answer) + '</p><p><strong>' + tr('正确答案：', 'Correct answer: ') + '</strong>' + quizChoiceLabel(question, question.answer) + '</p><p><strong>' + tr('解析：', 'Explanation: ') + '</strong>' + quizText(question.explanation || tr('此题暂未提供解析。', 'No explanation provided.')) + '</p><section class="question-note53" data-note53-bank="'+esc(question.learningBankId||session.bankId)+'" data-note53-question="'+esc(question.learningQuestionId||question.id)+'"><h3>我的笔记</h3><p>正在读取个人笔记…</p></section></div>' : '<p class="quiz-notice">' + tr('交卷前可自由修改答案，交卷后统一查看结果与解析。', 'You can change answers until submission. Results and explanations appear afterwards.') + '</p><p class="quiz-notice" id="quizDraftStatus" role="status"></p>') + '<div class="quiz-actions"><button type="button" data-quiz-prev' + (session.index === 0 ? ' disabled' : '') + '>' + tr('上一题', 'Previous') + '</button><button type="button" data-quiz-next' + (session.index === session.questions.length - 1 ? ' disabled' : '') + '>' + tr('下一题', 'Next') + '</button>' + (!reviewed ? '<button type="button" class="primary" data-quiz-submit' + (quizSubmitting || quizMarkBusy ? ' disabled' : '') + '>' + (quizSubmitting ? tr('正在保存…', 'Saving…') : tr('提交本组', 'Submit group')) + '</button>' : '') + '</div></section></div>';
 }
 function quizPage() {
-  return '<button class="home-text-button" data-go3="explore">← ' + tr('返回学习中心','Back to learning center') + '</button><div class="page-head"><div><div class="eyebrow">LEARNING / PRACTICE</div><h1>' + tr('练习中心', 'Practice center') + '</h1><p>' + tr('选择题库，完成一组练习，再统一复盘。', 'Choose a bank, complete a group, then review it together.') + '</p></div></div>' + (quizView === 'session' && quizSession ? quizSessionPage() : quizSetupPage());
+  return '<button type="button" class="home-text-button" data-go3="explore">← ' + tr('返回学习中心','Back to learning center') + '</button><div class="page-head"><div><div class="eyebrow">LEARNING / PRACTICE</div><h1>' + tr('练习中心', 'Practice center') + '</h1><p>' + tr('选择题库，完成一组练习，再统一复盘。', 'Choose a bank, complete a group, then review it together.') + '</p></div></div>' + (quizView === 'session' && quizSession ? quizSessionPage() : quizSetupPage());
 }
 function quizRender() { if (ctx.state?.route === 'quiz') render(); }
 function bindQuizControls() {
@@ -417,14 +462,14 @@ function updateExternalProtected53(ids){externalProtected53=new Set(ids);}
 export {updateExternalProtected53};
 function questionProtected53(bankId,questionId){const ids=protectedQuestionIds53();return ids.has('*')||ids.has(JSON.stringify([bankId,questionId]));}
 async function openQuizHistory53(id){const record=await storage.get('quiz:record:'+id);if(!record)throw new Error('练习记录不存在。');validateQuizRecords({['quiz:record:'+id]:record});quizSession={...quizClone(record),index:0,record:quizClone(record)};quizView='session';await go3('quiz');quizRender();}
-async function startReview53(questions,title,{size=10,limitSeconds=0}={}){
- await initializeQuiz();if(quizDraft&&!await confirmAction('开始新一组复习？','当前未完成练习将被替换，不计入成绩。'))return false;
+async function startReview53(questions,title,{size=10,limitSeconds=0,goalId='',exam=false}={}){
+ await flushQuizDraft();await initializeQuiz();if(quizDraft&&!await confirmAction('开始新一组复习？','当前未完成练习将被替换，不计入成绩。'))return false;
  const resource={origin:'custom',bank:{id:'review53',name:title,section:'custom'},questions:questions.map(q=>({...q,id:JSON.stringify([q.learningBankId,q.learningQuestionId])}))};
- quizStart('review53','random',size,Math.random,{limitSeconds,sampleResource521:resource});await flushQuizDraft();await go3('quiz');quizRender();return true;
+ quizStart('review53','random',size,Math.random,{limitSeconds,sampleResource521:resource,goalId,exam});await flushQuizDraft();await go3('quiz');quizResume();return true;
 }
 export {protectedQuestionIds53,questionProtected53,openQuizHistory53,startReview53};
 
-function quizHomeSummary53(records,marks){const today=new Date(),week=new Date(today.getFullYear(),today.getMonth(),today.getDate());week.setDate(week.getDate()-(week.getDay()+6)%7);const weekStart=[week.getFullYear(),String(week.getMonth()+1).padStart(2,'0'),String(week.getDate()).padStart(2,'0')].join('-');return {schemaVersion:1,weekStart,weekAnswers:records.filter(r=>new Date(r.submittedAt)>=week).reduce((n,r)=>n+r.total,0),pendingWrong:marks.filter(m=>m.reviewPending??m.wrong).length,recent:records[0]?quizRecordSummary(records[0]):null,lastBankId:records[0]?.bankId||'',updatedAt:new Date().toISOString()};}
+function quizHomeSummary53(records,marks){const today=new Date(),week=new Date(today.getFullYear(),today.getMonth(),today.getDate());week.setDate(week.getDate()-(week.getDay()+6)%7);const weekStart=[week.getFullYear(),String(week.getMonth()+1).padStart(2,'0'),String(week.getDate()).padStart(2,'0')].join('-');return {schemaVersion:1,weekStart,weekAnswers:records.filter(r=>new Date(r.submittedAt)>=week).reduce((n,r)=>n+quizAttemptCount60(r),0),pendingWrong:marks.filter(m=>m.reviewPending??m.wrong).length,recent:records[0]?quizRecordSummary(records[0]):null,lastBankId:records[0]?.bankId||'',updatedAt:new Date().toISOString()};}
 export {quizHomeSummary53};
 
 async function refreshQuizMarks53(){const rows=await storage.getPrefix('quiz:mark:');validateQuizRecords(rows);quizMarks=new Map(Object.entries(rows));quizExpectedMarkRevisions521=new Map(Object.keys(rows).map(key=>[key,storage.revision?.(key)||0]));}

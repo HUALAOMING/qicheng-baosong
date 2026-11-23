@@ -1,3 +1,4 @@
+import {go3} from './app.js';
 import {inspectStorage521} from './storage-status.js';
 import {ctx} from './state.js';
 import {$,toast,tr} from './utils/helpers.js';
@@ -33,6 +34,7 @@ function showStartupChoice52(){
   const dialog=$('#startupChoice52');if(!dialog)return;
   const input=$('#startupFile52');
   $('#startupContinue52').onclick=()=>{dialog.close();inspectStorage521(true).catch(()=>{});};
+  $('#startupRecover60').onclick=()=>{dialog.close();go3('safety60');};
   $('#startupLoad52').onclick=()=>input.click();
   input.onchange=async event=>{
     if(!event.target.files?.length)return;

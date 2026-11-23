@@ -11,9 +11,15 @@ try{
  await page.evaluate(async schools=>{const s=ResumeStudio.fresh();s.onboarded=true;s.profile.targetSchool=schools[0];s.dreamSchools=schools;ResumeStudio.setState(s);await ResumeStudio.save();await ResumeStudio.go3('home');},schools);
  assert.equal(await page.locator('[data-home-dream-school52]').count(),5);
  await page.locator('.home-edit-button53').click();await page.locator('[data-home-card-choice53="timer"]').check();await page.locator('[data-home-card-choice53="quote"]').uncheck();await page.locator('.home-edit-button53').click();
- await page.locator('[data-timer-config53]').click();await page.locator('#timerConfig53 [name="minutes"]').fill('0');await page.locator('#timerConfig53 [name="seconds"]').fill('1');await page.locator('#timerConfig53 button[type="submit"]').click();await page.locator('#timerConfig53').waitFor({state:'hidden'});await page.locator('[data-home-timer53] [data-timer-toggle53]').click();await page.waitForFunction(()=>document.querySelector('[data-home-timer53]')?.classList.contains('timer-over53'));
- await page.locator('[data-timer-open53]').click();assert.equal(await page.locator('#timerDialog53').evaluate(el=>el.open),true);await page.locator('[data-timer-close53]').click();await page.waitForFunction(()=>!document.querySelector('#timerDialog53')?.open);
+ await page.locator('[data-home-timer53] [data-go3="focus60"]').click();
+ await page.locator('[data-focus-form60] [name=mode][value=countdown]').check();
+ await page.locator('[data-focus-form60] [name=focus]').fill('0.02');
+ await page.locator('[data-focus-action60=start]').click();
+ await page.locator('[data-focus-action60=pause]').waitFor();
+ await page.locator('[data-focus-action60=start]').waitFor();
+ await page.evaluate(()=>ResumeStudio.go3('home'));
  await page.locator('.home-destination').click({button:'right'});await page.locator('#homeSchoolDisplay53 input[name="school"]').first().uncheck();await page.locator('#homeSchoolDisplay53 input[name="school"]').nth(5).check();await page.locator('#homeSchoolDisplay53 select[name="featured"]').selectOption(schools[5]);await page.locator('#homeSchoolDisplay53 button[type="submit"]').click();await page.locator('#homeSchoolDisplay53').waitFor({state:'hidden'});assert.equal(await page.locator('[data-home-dream-stage52]').getAttribute('data-featured'),schools[5]);
- await page.reload();await page.waitForFunction(()=>window.ResumeStudio);if(await page.locator('#startupChoice52[open]').count())await page.locator('#startupContinue52').click();await page.waitForSelector('[data-home-timer53]');assert.equal(await page.locator('[data-home-card53="quote"]').isVisible(),false);assert.equal(await page.locator('[data-home-dream-stage52]').getAttribute('data-featured'),schools[5]);await page.waitForFunction(()=>document.querySelector('[data-home-timer53]')?.classList.contains('timer-over53'));
- assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);console.log('PASS portable file:// home card, five-school selection, timer overtime and reload; no network requests');
+ await page.reload();await page.waitForFunction(()=>window.ResumeStudio);if(await page.locator('#startupChoice52[open]').count())await page.locator('#startupContinue52').click();await page.waitForSelector('[data-home-timer53]');assert.equal(await page.locator('[data-home-card53="quote"]').isVisible(),false);assert.equal(await page.locator('[data-home-dream-stage52]').getAttribute('data-featured'),schools[5]);await page.waitForFunction(()=>document.querySelector('[data-focus-home-clock60]')?.textContent==='00:02');
+ assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);console.log('PASS portable file:// home card, five-school selection, unified focus timer and reload; no network requests');
 }finally{await browser.close();}
+

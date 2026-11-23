@@ -20,7 +20,7 @@ async function quizHarness() {
   await storageModule.evaluate();
   let nextId = 0;
   const modules = {
-    '../storage.js':{storage:storageModule.namespace.storage},
+    '../workbench-data60.js':{sourceId60:()=>'test-device'},'../storage.js':{storage:storageModule.namespace.storage},
     '../resources.js':{listPracticeSubjects:()=>[{id:'english',name:'英语'},{id:'chinese',name:'语文'}],listImportedQuizPackSummaries:()=>[],listPracticeBankSummaries:()=>banks.map(b=>({...b,questionCount:b.questions.length,sourceBankIds:[b.bank.id]})),getPracticeBank:id=>banks.find(b=>b.bank.id===id),loadPracticeSample:async id=>banks.find(b=>b.bank.id===id),countPracticeMarks:(id,field,marks)=>marks.filter(mark=>mark.bankId===id&&mark[field]&&banks.find(b=>b.bank.id===id)?.questions.some(q=>q.id===mark.questionId)).length},
     '../state.js':{ctx},
     '../app.js':{render(){},confirmAction:async()=>true,go3:route=>{ctx.state.route=route;}},
@@ -96,7 +96,9 @@ test('atomic failure midway preserves every old mark and leaves the active group
   assert.equal(quiz.quizAnswer(0,'B'),true);
   const record=await quiz.quizSubmit();
   assert.equal(record.correct,9);
-  assert.equal(Object.keys(await storage.getAll()).length,3);assert.ok(await storage.get('settings:learning-overview53'));
+  assert.equal(Object.keys(await storage.getAll()).length,4);
+  assert.equal((await storage.get('v60:activities:'+record.id)).correct,9);
+  assert.ok(await storage.get('settings:learning-overview53'));
   assert.equal(await storage.get(quiz.QUIZ_DRAFT_KEY),undefined);
 });
 

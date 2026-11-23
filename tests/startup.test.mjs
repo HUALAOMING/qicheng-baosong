@@ -7,11 +7,12 @@ import {makeDocument,root,FakeFactory} from './support.mjs';
 const source=await readFile(path.join(root,'js/bootstrap.js'),'utf8');
 async function failureHarness(store) {
   const document=makeDocument();let reloaded=0;const answers=[];
-  const context=vm.createContext({document,console,Blob,URL,setTimeout:()=>0,confirm:()=>answers.shift()||false,location:{reload:()=>{reloaded++;}}});
+  const context=vm.createContext({document,console,Blob,URL,setTimeout:()=>0,location:{reload:()=>{reloaded++;}}});
   const app=new vm.SyntheticModule(['boot'],function(){this.setExport('boot',async()=>{throw new Error('数据库无法打开');});},{context});
   const storage=new vm.SyntheticModule(['storage'],function(){this.setExport('storage',store);},{context});
-  for(const mod of [app,storage]){await mod.link(()=>{});await mod.evaluate();}
-  await new vm.Script(source,{importModuleDynamically:specifier=>specifier==='./app.js'?app:storage}).runInContext(context);
+  const dialogs=new vm.SyntheticModule(['confirmDialog60'],function(){this.setExport('confirmDialog60',async()=>answers.shift()||false);},{context});
+  for(const mod of [app,storage,dialogs]){await mod.link(()=>{});await mod.evaluate();}
+  await new vm.Script(source,{importModuleDynamically:specifier=>specifier==='./app.js'?app:specifier==='./storage.js'?storage:dialogs}).runInContext(context);
   return {document,answers,reloaded:()=>reloaded};
 }
 test('startup module failure shows reload, emergency export and double-confirmed clear controls',async()=>{

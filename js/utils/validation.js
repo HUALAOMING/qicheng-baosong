@@ -126,7 +126,7 @@ function validateDraft (input, {trustedLocal = false} = {}) {
   stringList (s.menuOpen, 'menuOpen', NAV3.length);
   s.menuOpen.forEach (k => choice (k, NAV3.map (g => g.id), 'menuOpen'));
   text (s.route, 'route');
-  const routes = ['studio','resumes','export-center','learning-review','question-bank','quiz-history','learning-stats',...NAV3.flatMap (g => g.items.map (i => i [0])), 'backup', 'settings', 'daily-quote', 'quiz', 'explore', ...CLASSICS.books.map (book => 'classic:' + book.id)];
+  const routes = ['safety60','tasks60','focus60','training60','studio','resumes','export-center','learning-review','question-bank','quiz-history','learning-stats',...NAV3.flatMap (g => g.items.map (i => i [0])), 'backup', 'settings', 'daily-quote', 'quiz', 'explore', ...CLASSICS.books.map (book => 'classic:' + book.id)];
   if (! routes.includes (s.route) && !/^(?:resume-editor|resume-review):[A-Za-z0-9_-]{1,100}$/.test(s.route) && !/^question:[A-Za-z0-9][A-Za-z0-9._-]{0,119}\/[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/.test(s.route) && !/^classic:[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/.test(s.route)) {
     try {
       if (! s.route.startsWith ('school:') || ! SCHOOLS.some (x => x.name === decodeURIComponent (s.route.slice (7)))) fail ('route');

@@ -22,7 +22,10 @@ test('old imported packs join the default four without migration writes and pres
   assert.equal(r.listPracticeBanks().length,4);assert.equal(r.listPracticeBanks()[0].questions.length,119);
   const session=quiz.quizStart('english-grammar','wrong',10);assert.equal(session.questions.length,1);assert.equal(session.questions[0].learningBankId,'legacy');
   assert.doesNotMatch(quiz.quizPage(),/Private answer/);quiz.quizAnswer(0,false);await quiz.quizSubmit();
-  assert.deepEqual(await storage.get(key),{bankId:'legacy',questionId:'Q1',wrong:false,favorite:true,reviewPending:true,mastered:false});
+  const {lastPracticedAt,lastSessionId,nextReviewAt,reviewStep,errorCount,...oldMark}=await storage.get(key);
+  assert.deepEqual(oldMark,{bankId:'legacy',questionId:'Q1',wrong:false,favorite:true,reviewPending:true,mastered:false});
+  assert.equal(lastSessionId,session.id);assert.equal(reviewStep,1);assert.equal(errorCount,1);
+  assert.ok(Date.parse(nextReviewAt)>Date.parse(lastPracticedAt));
   assert.equal(quiz.quizStart('english-grammar','favorites',10).questions.length,1);
 });
 test('multiple JSON packs with the same question ID merge safely into one chosen bank',async()=>{

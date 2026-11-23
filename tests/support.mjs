@@ -26,7 +26,7 @@ class Element {
   close() { this.open=false; this.listeners.get('close')?.(); }
 }
 function makeDocument() {
-  const fixed=new Map(['app','confirmDialog','confirmTitle','confirmMessage','confirmAccept','downloadDialog','downloadLink','downloadDescription','openGeneratedFile','shareFile','closeDownload','offlineSnapshot'].map(k=>[k,new Element(k)]));
+  const fixed=new Map(['app','confirmDialog','confirmTitle','confirmMessage','confirmCancel','confirmAccept','downloadDialog','downloadLink','downloadDescription','openGeneratedFile','shareFile','closeDownload','offlineSnapshot'].map(k=>[k,new Element(k)]));
   fixed.get('offlineSnapshot').textContent='{"id":"blank-v11","draft":null}';
   const document={baseURI:'https://qicheng.test/',fonts:{add(){},ready:Promise.resolve()},documentElement:{lang:'zh-CN',outerHTML:'<html></html>'},body:new Element(),visibilityState:'visible',listeners:new Map()};
   const generated=new Map();

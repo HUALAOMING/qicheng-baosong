@@ -1,3 +1,11 @@
+import {confirmDialog60} from './utils/confirm-dialog60.js';
+import {applyCelestialTheme, updateCelestialScene, switchCelestialView} from './celestial-motion.js';
+import {preparePlanning60,planningPage60,bindPlanning60,refreshPlannerHome60,bindPlanClock60, planningNav60} from './modules/planning60.js';
+import {prepareTasks60,tasksPage60,bindTasks60} from './modules/tasks60.js';
+import {prepareFocus60,focusPage60,bindFocus60,startFocusRuntime60} from './modules/focus60.js';
+import {prepareTraining60,trainingPage60,bindTraining60, practiceNav60} from './modules/training60.js';
+import {renderSafety60,bindSafety60} from './modules/safety60.js';
+import {prepareUpgrade60,startSafety60} from './safety60.js';
 import {loadFeature53,loadedFeature53,flushLoadedFeatures53,hasPendingFeatures53} from './features53.js';
 import {deviceSettings53,isLite53,canEditWorkspace53,initializeRuntime53,saveDeviceSettings53,workspaceHint53} from './runtime53.js';
 import {initializeResumeVersions53} from './resume-model53.js';
@@ -9,7 +17,7 @@ import { chartValue3, selectedExams3, dashboardPage3, drawDashboard3,practiceDas
 import { exportArchive3, importAssets3, assetUsage3, archivePage3, materialsPage3, outputsPage3 } from './modules/materials.js';
 import { normalizeAssets3, fresh, snapshot3, synchronizeEditing, cats, currentVersion, newVersion } from './model.js';
 import { selectedAttachments3, ensureFonts, exportFile, documentPlan, pdfBytes, pptBlob, wordBlob, canvasPages, exportHTML3, refreshPreview } from './modules/export.js';
-import { $$, $, clone, download, esc, icon3, options, toast, tr, translateUI, uid, flip } from './utils/helpers.js';
+import { $$, $, clone, download, esc, icon3, options, toast, tr, translateLabel, translateUI, uid, flip } from './utils/helpers.js';
 import { storage } from './storage.js';
 import { loadBuiltinData, SCHOOL_DETAILS3 } from './data.js';
 import { validateDraft } from './utils/validation.js';
@@ -30,24 +38,15 @@ import { homePage, dailyQuotePage, dailyQuoteMarkup, initializeHome, getHomePref
 import { explorePage, readingPage, classicPage, exploreBook } from './modules/explore.js';
 import { academicsPage, scoresPage, educationPage, profilePage, statementPage } from './modules/profile.js';
 import { bind } from './events.js';
-import {initializeJournalSummary,initializeJournal,validateJournalRecords,calendarPage,progressPage} from './modules/journal.js';
+import {initializeJournalSummary,initializeJournal,validateJournalRecords,calendarPage,progressPage,prepareJournalCalendar} from './modules/journal.js';
 import {examCalendarPage,initializeExamCalendar,validateExamCalendarRecords} from './modules/exam-calendar.js';
 import {introductionsPage52} from './modules/introductions.js';
 import {showStartupChoice52} from './local-files52.js';
 import {getPageHelp52} from './modules/page-help52.js';
 // 启程 · js/app.js
 
-function confirmAction (title, message, label = '确认') {
-  const d = $ ('#confirmDialog');
-  $ ('#confirmTitle').textContent = title;
-  $ ('#confirmMessage').textContent = message;
-  $ ('#confirmAccept').textContent = label;
-  d.returnValue = 'cancel';
-  d.showModal ();
-  translateUI ();
-  return new Promise (r => d.addEventListener ('close', () => r (d.returnValue === 'confirm'), {
-    once : true
-  }));
+function confirmAction(title, message, label=tr('确认','Confirm'), {danger=true}={}) {
+  return confirmDialog60(translateLabel(title),translateLabel(message),translateLabel(label),{danger,cancelLabel:tr('取消','Cancel')});
 }
 
 async function v2Action (a) {
@@ -108,6 +107,10 @@ function routeName3 (route = ctx.state.route) {
   if(route.startsWith('resume-editor:'))return '简历编辑工作区';
   if(route.startsWith('resume-review:'))return '简历只读审阅';
   if(route.startsWith('question:'))return '题目与个人笔记';
+  if (route === 'safety60') return tr('数据与存储','Data and storage');
+  if(route==='tasks60'||route==='focus60')return tr('学习规划','Study plan');
+  if(route==='training60')return tr('练习中心','Practice center');
+  if(route==='learning-review')return tr('题库管理','Question banks');
   if (route === 'quiz') return tr ('练习中心', 'Practice center');
   if (route === 'explore') return tr ('学习中心', 'Learning center');
   if (route.startsWith ('classic:')) return '《' + (exploreBook (route.slice (8))?.title || tr ('典籍', 'Classic')) + '》';
@@ -121,10 +124,19 @@ function routeName3 (route = ctx.state.route) {
   return tr ('个人工作台', 'Workspace')
 }
 
+function learningParent60(route) {
+  if (['tasks60','focus60'].includes(route)) return 'planning60';
+  if (route==='training60') return 'quiz';
+  if (route==='learning-review'||route.startsWith('question:')) return 'question-bank';
+  if (route.startsWith('classic:')) return 'reading';
+  return route;
+}
+
 function routeGroup3 (route = ctx.state.route) {
+  route=learningParent60(route);
   if(route.startsWith('resume-')||['resumes','export-center','studio'].includes(route))return NAV3.find(g=>g.id==='export');
   if(route.startsWith('question:'))return NAV3.find(g=>g.id==='learning-center');
-  if (['settings','backup','daily-quote'].includes(route)) return undefined;
+  if (['settings','backup','daily-quote','safety60'].includes(route)) return undefined;
   if (['quiz', 'reading', 'explore','calendar','reading-progress','self-introductions'].includes(route) || route.startsWith ('classic:')) return NAV3.find (g => g.id === 'learning-center');
   return NAV3.find (g => g.items.some (x => x [0] === route)) || NAV3.find (g => g.id === 'info')
 }
@@ -144,37 +156,48 @@ async function go3 (route) {
   try {
     task.stage('准备页面所需资料');
     await loadRouteData(route);
+    if(route==='planning60')await preparePlanning60();
+    if(route==='tasks60')await prepareTasks60();
+    if(route==='focus60')await prepareFocus60();
+    if(route==='training60')await prepareTraining60();
     if(['resumes','export-center'].includes(route)||route.startsWith('resume-')){const resume=await loadFeature53('resume');await resume.prepareResume53(route);if(legacyOrder53)resume.showResumeOrder53();}
     if(route==='export-center'){const exporting=await loadFeature53('export');await exporting.prepareExport53(route);}
     if(['quiz','learning-review','question-bank','quiz-history','practice-dashboard'].includes(route)||route.startsWith('question:')){const learning=await loadFeature53('learning');await learning.prepareLearning53(route);}
     if(['calendar','reading-progress','learning'].includes(route)&&!journalInitialized521){await initializeJournal();journalInitialized521=true;}
+    if(route==='calendar')await prepareJournalCalendar();
     if(['exam-calendar','exams'].includes(route)&&!calendarInitialized521){await initializeExamCalendar();calendarInitialized521=true;}
     if(['quiz','settings','reading','explore','daily-quote','calendar','practice-dashboard'].includes(route)||route.startsWith('classic:'))await initializeResources({metadataOnly:true});
     if(['quiz','practice-dashboard'].includes(route)&&!quizInitialized521){await initializeQuiz();quizInitialized521=true;}
     task.succeed('页面资料已就绪');
   }catch(error){task.fail(error);toast(error.message);return;}
   if(sequence!==routeSequence521)return;
-  ctx.modeHint53=blockedEditor53;
-  ctx.state.route = route;
-  ctx.state.section = route === 'schools' || route.startsWith ('school:') ? 'schools' : route === 'learning' ? 'learning' : 'resume';
-  const i = ROUTE22.indexOf (route);
-  ctx.state.step = i >= 0 ? i : 0;
-  const g = routeGroup3 (route);
-  if (g && ! ctx.state.menuOpen.includes (g.id)) ctx.state.menuOpen.push (g.id);
-  if (innerWidth <= 900) document.body.classList.remove ('nav-mobile-open');
-  render ();
+  const previous = ctx.state.route === route ? null : document.querySelector('#workspaceContent');
+  await switchCelestialView(previous, () => {
+    if(sequence!==routeSequence521)return false;
+    ctx.modeHint53=blockedEditor53;
+    ctx.state.route = route;
+    ctx.state.section = route === 'schools' || route.startsWith ('school:') ? 'schools' : route === 'learning' ? 'learning' : 'resume';
+    const i = ROUTE22.indexOf (route);
+    ctx.state.step = i >= 0 ? i : 0;
+    const g = routeGroup3 (route);
+    if (g && ! ctx.state.menuOpen.includes (g.id)) ctx.state.menuOpen.push (g.id);
+    if (innerWidth <= 900) document.body.classList.remove ('nav-mobile-open');
+    render ();
+    return true;
+  });
 }
 
 async function navigate (section, step) {
   return go3 (section === 'schools' ? 'schools' : section === 'learning' ? 'learning' : ROUTE22 [step] || 'profile')
 }
 
+const simpleToolbarRoutes60=new Set(['settings','backup','safety60','planning60','tasks60','training60','focus60','calendar','explore']);
 function shell (content) {
-  const active = routeGroup3 (), isMobile = innerWidth <= 900, isHome = ctx.state.route === 'home', isSettings = ['settings','backup'].includes(ctx.state.route);
+  const active = routeGroup3 (), isMobile = innerWidth <= 900, isHome = ctx.state.route === 'home', simpleToolbar = simpleToolbarRoutes60.has(ctx.state.route);
   const navVisible = isMobile ? document.body.classList.contains ('nav-mobile-open') : ! ctx.state.sidebarHidden;
-  const breadcrumb = isHome ? '<strong>'+tr('首页','Home')+'</strong>' : tr(active?.zh||'工作台',active?.en||'Workspace')+' <em>/</em> <strong>'+esc(routeName3())+'</strong>';
-  const navigation = NAV3.filter(g=>!isLite53()||!['organize','personal','dashboard'].includes(g.id)).map (g => g.standalone ? '<button data-go3="home" class="nav-home ' + (isHome ? 'active' : '') + '" ' + (isHome ? 'aria-current="page"' : '') + '>' + icon3('home') + '<span>' + tr(g.zh,g.en) + '</span></button>' : '<section class="nav-group ' + (ctx.state.menuOpen.includes (g.id) ? 'is-open' : '') + '"><button class="nav-group-toggle ' + (g.id === active?.id ? 'active-group' : '') + '" data-nav-group="' + g.id + '" aria-expanded="' + ctx.state.menuOpen.includes (g.id) + '">' + icon3 (g.icon) + '<span>' + tr (g.zh, g.en) + '</span><i>' + icon3 ('chevron') + '</i></button><div class="nav-sub" ' + (ctx.state.menuOpen.includes (g.id) ? '' : 'inert') + '><div>' + g.items.map (x => '<button data-go3="' + x[0] + '" class="nav-item ' + ((ctx.state.route === x[0] || (x[0] === 'reading' && ctx.state.route.startsWith('classic:'))) ? 'active' : '') + '" ' + ((ctx.state.route === x[0] || (x[0] === 'reading' && ctx.state.route.startsWith('classic:'))) ? 'aria-current="page"' : '') + '>' + tr (x[1], x[2]) + '</button>').join ('') + '</div></div></section>').join ('');
-  return '<div class="shell3 '+(ctx.state.sidebarHidden?'nav-hidden':'')+'"><button class="nav-backdrop" data-action3="toggleNav" aria-label="'+tr('收起菜单','Close menu')+'"></button><aside class="sidebar3" id="sidebar3" '+(navVisible?'':'inert')+'><a class="brand3" href="#" data-go3="home"><span class="brand-mark">'+LOGO+'</span><span><strong>启程</strong><small>PERSONAL STUDIO</small></span></a><button class="sidebar-close50" data-action3="toggleNav" aria-label="'+tr('收起菜单','Close menu')+'">'+icon3('close')+'</button><div class="nav-caption">'+tr('我的成长档案','YOUR PERSONAL WORKSPACE')+'</div><nav aria-label="'+tr('工作台导航','Workspace navigation')+'">'+navigation+'</nav><div class="sidebar-tools"><div class="sidebar-save52" data-save-state="saved"><div class="sidebar-save-copy52"><span class="sidebar-save-eyebrow52">'+tr('工作进度','WORKSPACE')+'</span><div id="savedStatus" class="save-status" role="status" aria-live="polite">'+tr('已保存','Saved')+'</div></div><button class="sidebar-save-button52" data-action="save" aria-label="'+tr('保存当前工作进度到本机','Save current progress on this device')+'">'+icon3('download')+'<span>'+tr('保存进度','Save progress')+'</span></button></div><button class="sidebar-bottom-link" data-go3="settings">'+GEAR+'<span>'+tr('设置','Settings')+'</span></button></div></aside><main class="main3"><header class="topbar3"><div class="topbar-left"><button class="menu-toggle" data-action3="toggleNav" aria-controls="sidebar3" aria-expanded="'+navVisible+'" aria-label="'+tr('展开或收起菜单','Toggle menu')+'">'+icon3('menu')+'</button><div class="topbar-context"><span class="breadcrumb">'+breadcrumb+'</span>'+(isSettings?'':dailyQuoteMarkup(true))+'</div></div><div class="topbar-actions">'+searchButton53()+(isHome||isSettings?'':'<button data-go3="resumes">'+tr('编辑与导出','Edit & export')+' '+icon3('export')+'</button><button class="primary" data-action="save">'+tr('保存进度','Save')+'</button>')+'</div></header><div class="page-content3" id="workspaceContent">'+content+'</div><footer class="quiet-footer"><span>QICHENG PERSONAL STUDIO</span><span>'+tr('在这里，记录成长的每一步。','A place for every step of your growth.')+'</span></footer></main></div>'+help()+'<input type="file" id="backupInput" accept=".json,application/json" hidden><datalist id="awardCategories">'+options(cats('awards'),'')+'</datalist><datalist id="experienceCategories">'+options(cats('experiences'),'')+'</datalist><datalist id="languageList">'+options(['英语','德语','西班牙语','法语','日语','俄语'],'')+'</datalist>';
+  const breadcrumb = isHome ? '<strong>'+tr('首页','Home')+'</strong>' : (ctx.state.route==='safety60'?tr('设置','Settings'):tr(active?.zh||'工作台',active?.en||'Workspace'))+' <em>/</em> <strong>'+esc(routeName3())+'</strong>';
+  const navigation = NAV3.filter(g=>!isLite53()||!['organize','personal','dashboard'].includes(g.id)).map (g => g.standalone ? '<button data-go3="home" class="nav-home ' + (isHome ? 'active' : '') + '" ' + (isHome ? 'aria-current="page"' : '') + '>' + icon3('home') + '<span>' + tr(g.zh,g.en) + '</span></button>' : '<section class="nav-group ' + (ctx.state.menuOpen.includes (g.id) ? 'is-open' : '') + '"><button class="nav-group-toggle ' + (g.id === active?.id ? 'active-group' : '') + '" data-nav-group="' + g.id + '" aria-expanded="' + ctx.state.menuOpen.includes (g.id) + '">' + icon3 (g.icon) + '<span>' + tr (g.zh, g.en) + '</span><i>' + icon3 ('chevron') + '</i></button><div class="nav-sub" ' + (ctx.state.menuOpen.includes (g.id) ? '' : 'inert') + '><div>' + g.items.map (x => '<button data-go3="' + x[0] + '" class="nav-item ' + ((learningParent60(ctx.state.route) === x[0]) ? 'active' : '') + '" ' + ((learningParent60(ctx.state.route) === x[0]) ? 'aria-current="page"' : '') + '>' + tr (x[1], x[2]) + '</button>').join ('') + '</div></div></section>').join ('');
+  return '<div class="shell3 '+(ctx.state.sidebarHidden?'nav-hidden':'')+'"><button class="nav-backdrop" data-action3="toggleNav" aria-label="'+tr('收起菜单','Close menu')+'"></button><aside class="sidebar3" id="sidebar3" '+(navVisible?'':'inert')+'><a class="brand3" href="#" data-go3="home"><span class="brand-mark">'+LOGO+'</span><span><strong>启程</strong><small>PERSONAL STUDIO</small></span></a><button class="sidebar-close50" data-action3="toggleNav" aria-label="'+tr('收起菜单','Close menu')+'">'+icon3('close')+'</button><div class="nav-caption">'+tr('我的成长档案','YOUR PERSONAL WORKSPACE')+'</div><nav aria-label="'+tr('工作台导航','Workspace navigation')+'">'+navigation+'</nav><div class="sidebar-tools"><div class="sidebar-save52" data-save-state="saved"><div class="sidebar-save-copy52"><span class="sidebar-save-eyebrow52">'+tr('工作进度','WORKSPACE')+'</span><div id="savedStatus" class="save-status" role="status" aria-live="polite">'+tr('已保存','Saved')+'</div></div><button class="sidebar-save-button52" data-action="save" aria-label="'+tr('保存当前工作进度到本机','Save current progress on this device')+'">'+icon3('download')+'<span>'+tr('保存进度','Save progress')+'</span></button></div><button class="sidebar-bottom-link" data-go3="settings">'+GEAR+'<span>'+tr('设置','Settings')+'</span></button></div></aside><main class="main3"><header class="topbar3"><div class="topbar-left"><button class="menu-toggle" data-action3="toggleNav" aria-controls="sidebar3" aria-expanded="'+navVisible+'" aria-label="'+tr('展开或收起菜单','Toggle menu')+'">'+icon3('menu')+'</button><div class="topbar-context"><span class="breadcrumb">'+breadcrumb+'</span>'+(simpleToolbar?'':dailyQuoteMarkup(true))+'</div></div><div class="topbar-actions">'+searchButton53()+(isHome||simpleToolbar?'':'<button data-go3="resumes">'+tr('编辑与导出','Edit & export')+' '+icon3('export')+'</button><button class="primary" data-action="save">'+tr('保存进度','Save')+'</button>')+'</div></header><div class="page-content3" id="workspaceContent">'+content+'</div><footer class="quiet-footer"><span>QICHENG PERSONAL STUDIO</span><span>'+tr('在这里，记录成长的每一步。','A place for every step of your growth.')+'</span></footer></main></div>'+help()+'<input type="file" id="backupInput" accept=".json,application/json" hidden><datalist id="awardCategories">'+options(cats('awards'),'')+'</datalist><datalist id="experienceCategories">'+options(cats('experiences'),'')+'</datalist><datalist id="languageList">'+options(['英语','德语','西班牙语','法语','日语','俄语'],'')+'</datalist>';
 }
 
 // View position belongs to this running session, never to the user's saved data.
@@ -201,7 +224,7 @@ function updateShell50 () {
   // Parse only when labels change. Page navigation keeps these composited surfaces alive.
   const shellRoot = $('.shell3');
   const languageChanged = renderedLanguage50 !== ctx.state.uiLang||renderedLite53!==isLite53();
-  const isHome = ctx.state.route === 'home', isSettings = ['settings','backup'].includes(ctx.state.route);
+  const isHome = ctx.state.route === 'home', simpleToolbar = simpleToolbarRoutes60.has(ctx.state.route);
   if (languageChanged) {
     const template = document.createElement('template');
     template.innerHTML = shell('');
@@ -212,19 +235,19 @@ function updateShell50 () {
   } else {
     const active = routeGroup3();
     const breadcrumb = $('.breadcrumb');
-    const breadcrumbHTML = isHome ? '<strong>'+tr('首页','Home')+'</strong>' : tr(active?.zh||'工作台',active?.en||'Workspace')+' <em>/</em> <strong>'+esc(routeName3())+'</strong>';
+    const breadcrumbHTML = isHome ? '<strong>'+tr('首页','Home')+'</strong>' : (ctx.state.route==='safety60'?tr('设置','Settings'):tr(active?.zh||'工作台',active?.en||'Workspace'))+' <em>/</em> <strong>'+esc(routeName3())+'</strong>';
     if (breadcrumb && breadcrumb.innerHTML !== breadcrumbHTML) { breadcrumb.innerHTML = breadcrumbHTML; translateUI(breadcrumb); }
     const context = $('.topbar-context'), quote = context?.querySelector('.topbar-quote');
-    const quoteHTML = isSettings ? '' : dailyQuoteMarkup(true);
+    const quoteHTML = simpleToolbar ? '' : dailyQuoteMarkup(true);
     if (context && context.dataset.quoteHTML !== quoteHTML) {
       quote?.remove(); if (quoteHTML) context.insertAdjacentHTML('beforeend',quoteHTML);
       context.dataset.quoteHTML = quoteHTML;
     }
     const actions = $('.topbar-actions');
-    const actionsHTML = searchButton53()+(isHome || isSettings ? '' : '<button data-go3="resumes">'+tr('编辑与导出','Edit & export')+' '+icon3('export')+'</button><button class="primary" data-action="save">'+tr('保存进度','Save')+'</button>');
+    const actionsHTML = searchButton53()+(isHome || simpleToolbar ? '' : '<button data-go3="resumes">'+tr('编辑与导出','Edit & export')+' '+icon3('export')+'</button><button class="primary" data-action="save">'+tr('保存进度','Save')+'</button>');
     if (actions && actions.dataset.html !== actionsHTML) { actions.innerHTML = actionsHTML; actions.dataset.html = actionsHTML; }
     for (const button of $$('.sidebar3 [data-go3]')) {
-      const selected = button.dataset.go3 === ctx.state.route || (button.dataset.go3 === 'reading' && ctx.state.route.startsWith('classic:'));
+      const selected = button.dataset.go3 === learningParent60(ctx.state.route);
       button.classList.toggle('active',selected);
       if (selected) button.setAttribute('aria-current','page'); else button.removeAttribute('aria-current');
     }
@@ -250,9 +273,10 @@ function render () {
   cancelOrderInteraction();
   ctx.previewToken ++;
   if (! ctx.state.route) ctx.state.route = ROUTE22 [ctx.state.step] || 'profile';
-  document.body.dataset.theme = ctx.state.theme;
+  applyCelestialTheme(ctx.state.theme);
   document.body.classList.toggle('resume-editor53',ctx.state.route.startsWith('resume-editor:'));
   const pages3 = {
+    planning60:planningPage60, tasks60:tasksPage60, focus60:focusPage60, safety60:renderSafety60, training60:trainingPage60,
     profile : profilePage, education : educationPage, statement : statementPage, academics : academicsPage, scores : scoresPage, awards : () =>
     entryPage3 ('awards'), experiences : () => entryPage3 ('experiences'), practices : () => entryPage3 ('practices'),
     'sort-awards' : () => organizationPage3 ('awards'), 'sort-experiences' : () => organizationPage3 ('experiences'),
@@ -268,21 +292,37 @@ function render () {
   if(ctx.state.route.startsWith('resume-review:')&&resume53)page=()=> (ctx.modeHint53?workspaceHint53():'')+resume53.getResumeReadOnlyPage53();
   if(ctx.state.route==='export-center'&&export53)page=export53.exportCenterPage53;
   if((['learning-review','question-bank','quiz-history','learning-stats'].includes(ctx.state.route)||ctx.state.route.startsWith('question:'))&&learning53)page=()=>learning53.learningPage53(ctx.state.route);
+  const bodyPage=page, parent=learningParent60(ctx.state.route);
+  if(parent==='planning60')page=()=>'<div class="planning-workspace60">'+planningNav60(ctx.state.route)+bodyPage()+'</div>';
+  if(parent==='quiz')page=()=>practiceNav60(ctx.state.route)+bodyPage();
   const root = $('#app'), content = root.querySelector?.('#workspaceContent');
   const samePage = renderedRoute50 === ctx.state.route;
   const position = {top:window.scrollY || 0,left:window.scrollX || 0};
   if (renderedRoute50) routePositions50.set(renderedRoute50,position);
   const focus = samePage ? captureFocus50(content) : null;
   let languageChanged = true;
+  const existingHelp=$('#helpToggle');
+  if(existingHelp?.parentElement?.classList.contains('topbar-actions'))$('#helpPanel').before(existingHelp);
   if (content && root.querySelector('.shell3')) {
     languageChanged = updateShell50();
     content.innerHTML = page();
   } else root.innerHTML = shell(page());
   const nextContent = root.querySelector?.('#workspaceContent');
+  updateCelestialScene(ctx.state.route, nextContent);
   document.title = '启程 · ' + routeName3 ();
+  if(ctx.state.route==='home'||simpleToolbarRoutes60.has(ctx.state.route)){
+    const toolbar=$('.topbar-actions'),helpButton=$('#helpToggle');
+    if(toolbar&&helpButton)toolbar.append(helpButton);
+  }
   refreshPageHelp52(!samePage);
   bind ();
   resume53?.bindResume53?.();export53?.bindExport53?.();learning53?.bindLearning53?.();
+  if(ctx.state.route==='planning60')bindPlanning60();
+  if(ctx.state.route==='tasks60')bindTasks60();
+  if(ctx.state.route==='focus60')bindFocus60();
+  if(ctx.state.route==='training60')bindTraining60();
+  if(ctx.state.route==='safety60')bindSafety60();
+  if(['home','explore'].includes(ctx.state.route))refreshPlannerHome60().catch(e=>toast(e.message));
   bindGlobalControls53();
   translateUI(languageChanged || !nextContent ? document.body : nextContent);
   updateSaveStatus301 ();
@@ -413,6 +453,8 @@ async function boot () {
     validateQuizRecords (extra); validateHomeRecords (extra);validateJournalRecords(extra);validateExamCalendarRecords(extra);
     await storage.setMany ({...extra, current:snapshot3 ()});
   }
+  applyCelestialTheme(ctx.state.theme);
+  await prepareUpgrade60(stored);
   const resumeMigration53=initializeResumeVersions53(ctx.state);
   setStartupProgress(2, '正在准备工作台和学习记录…', 'Preparing your workspace and study records…');
   await initializeRuntime53(()=>{if(!ctx.initialized)return;if(ctx.state.route.startsWith('resume-editor:')&&(isLite53()||!canEditWorkspace53()))go3(ctx.state.route);else render();});ctx.device53=deviceSettings53;
@@ -432,6 +474,8 @@ async function boot () {
   render ();
   if(resumeMigration53){ctx.savedFingerprint301=null;scheduleSave();}
   bindGlobalLifecycle53();
+  startFocusRuntime60().catch(error=>toast(error.message));
+  startSafety60();bindPlanClock60();
   window.addEventListener ('beforeunload', event => {
     const featurePending53=hasPendingFeatures53();if(featurePending53)flushLoadedFeatures53().catch(()=>{});
     const quizPending = hasPendingQuizWrites()||featurePending53;

@@ -118,6 +118,7 @@ try{
     assert.equal(await page.locator('.sidebar-tools button').count(),1);
     const template=await saveDownload(()=>page.locator('.settings-page [data-md-template31]').click(),'template.md');assert.match(await readFile(template,'utf8'),/基本信息/);
     await page.locator('.settings-page [data-md-import31]').click();await page.locator('#mdFile31').setInputFiles({name:'materials.md',mimeType:'text/markdown',buffer:Buffer.from('## 基本信息\n- 姓名：浏览器导入同学\n','utf8')});
+    await page.locator('#confirmAccept').click();
     await page.waitForFunction(()=>window.ResumeStudio.getState().profile.name==='浏览器导入同学');await page.waitForFunction(async()=>!document.querySelector('#mdImport31[open]')&&!(await import('/js/state.js')).ctx.busy);
     await page.evaluate(()=>window.ResumeStudio.openSettings());
     const exported=await saveDownload(()=>page.locator('.settings-page [data-settings-md-export]').click(),'exported.md');assert.match(await readFile(exported,'utf8'),/浏览器导入同学/);

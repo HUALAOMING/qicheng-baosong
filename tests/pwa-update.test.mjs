@@ -30,7 +30,8 @@ async function harness({manifest=async()=>release,register,waitForCalendar=async
     './data.js':{APP_BASE:new URL('https://qicheng.test/app/')},
     './modules/home.js':{waitForHomeWrites:async()=>{}},'./modules/quiz.js':{waitForQuizWrites:async()=>{}},
     './resources.js':{waitForResourceWrites:async()=>{}},'./modules/journal.js':{waitForJournalWrites:async()=>{}},
-    './modules/exam-calendar.js':{waitForExamCalendarWrites:waitForCalendar}
+    './modules/exam-calendar.js':{waitForExamCalendarWrites:waitForCalendar},
+    './workbench-data60.js':{flushRows60:async()=>{}}
   };
   const context=vm.createContext({
     navigator:nav,URL,AbortController,setTimeout,clearTimeout,

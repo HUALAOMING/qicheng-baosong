@@ -1,3 +1,5 @@
+import {validateRecords60} from './safety60-merge.js';
+import {createSnapshot60} from './safety60.js';
 import {ctx} from './state.js';
 import {VERSION} from './constants.js';
 import {storage} from './storage.js';
@@ -24,7 +26,7 @@ const PARTS54=['profile','learning','files'],PART_LABELS54={profile:'个人资�
 const MAX_ARCHIVE54=512*1024*1024;
 const LEARNING_FIELDS54=['introductions','introductionDraft','bookDraft'];
 let backupNotice54='';
-function learningKey54(key){return /^(?:quiz:|resource:|question:|learning:|journal:|calendar:exam:)/.test(key)||['settings:quiz-library','settings:journal','settings:timer53','settings:learning-overview53'].includes(key);}
+function learningKey54(key){return /^(?:v60:|quiz:|resource:|question:|learning:|journal:|calendar:exam:)/.test(key)||['settings:quiz-library','settings:journal','settings:timer53','settings:learning-overview53'].includes(key);}
 function userKey54(key){return key!=='current'&&key!=='__seedCleared'&&!/^(?:@521:|meta:|session:)/.test(key);}
 function metadata54(value){
  if(Array.isArray(value))return value.map(metadata54);
@@ -181,7 +183,7 @@ async function planParts54(parts,archives,workspace,records){
  // Core and learning JSON keep references; validate only after all selected parts
  // have been assembled, so a missing file can never silently erase an attachment.
  await resolveImages54(next,next.assets);
- const checked=validateDraft(next,{trustedLocal:true});validateRecords54({...records,...writes});
+ const checked=validateDraft(next,{trustedLocal:true});validateRecords54({...records,...writes});validateRecords60({...records,...writes});
  return {next:checked,writes,added,parts:[...seen,...(archives.length?['files']:[])]};
 }
 async function commitParts54(parts,archives=[]){
@@ -196,6 +198,8 @@ async function commitParts54(parts,archives=[]){
   for(const [key,value]of Object.entries(plan.writes))if(key.startsWith('resource:')&&value?.bank){const delta=bankDelta521(value,records[key]);delete writes[key];Object.assign(writes,delta.writes);removals.push(...delta.removals,key);for(const name of [...Object.keys(delta.writes),...delta.removals]){await storage.get(name);expected[name]=storage.revision(name);}}
   if(plan.parts.includes('learning'))removals.push('@521:quiz:overview','meta:journal-overview','settings:learning-overview53');
   writes['meta:device']={...(await storage.get('meta:device')),lastImportedAt:new Date().toISOString(),lastSavedAt:new Date().toISOString()};
+  const protection=await createSnapshot60('分模块导入前');
+  if(protection.clock!==expectedClock)throw new Error('预览后本机资料已改变，请重新导入。');
   await storage.setMany(writes,removals,{expected,expectedClock});
   // The transaction has committed; failure to repaint must never claim rollback.
   ctx.state=validateDraft(await storage.getCurrent({lazyAssets:true}),{trustedLocal:true});resetLoadedFeatures53();
@@ -225,8 +229,10 @@ function bindModularBackup54(){
   try{
    const prepared=await readBackupFiles54(files,input.dataset.backupImport54);
    const details=prepared.legacy?'这是一份旧版完整备份，将完整替换本机资料。请确认已备份当前内容。':'将导入：'+prepared.parts.map(p=>PART_LABELS54[p.part]).concat(prepared.archives.length?['附件与照片（'+prepared.archives[0].files.length+' 个文件）']:[]).join('、')+'。同编号内容更新，其他模块和现有附件保留。';
+   const previewClock=await storage.get('@521:clock')||0;
    if(!await confirmAction('确认导入已校验的备份？',details,'导入'))return;
-   if(prepared.legacy)await commitBackup(prepared.legacy);else await commitParts54(prepared.parts,prepared.archives);
+   if(previewClock!==(await storage.get('@521:clock')||0))throw new Error('预览后本机资料已改变，请重新选择备份。');
+   if(prepared.legacy)await commitBackup(prepared.legacy,{previewClock});else await commitParts54(prepared.parts,prepared.archives);
    backupNotice54='导入成功，已保存到本机。';render();toast(backupNotice54);
   }catch(error){backupNotice54='导入未完成：'+error.message;const notice=$('[data-backup-notice54]');if(notice)notice.textContent=backupNotice54;toast(backupNotice54);}
  });

@@ -2,7 +2,8 @@ import { $, $$, esc, tr, toast, uid } from '../utils/helpers.js';
 import { storage } from '../storage.js';
 import { ctx } from '../state.js';
 import { confirmAction, go3 } from '../app.js';
-import { getHomeCountdown, saveHomeCountdown } from './home.js';
+import { getHomeCountdown } from './home.js';
+import { readMainPlanEvent60 } from './planning60.js';
 
 // Learning records have their own small keys. Calendar navigation is deliberately temporary.
 const JOURNAL_LIMIT = 10000;
@@ -15,6 +16,7 @@ const JOURNAL_STATUSES = [
 let readingRecords = new Map(), dayRecords = new Map(), journalPreferences = {motto:''}, sortedReadingCache = null;
 let journalWriteChain = Promise.resolve(), pendingWrites = new Set();
 let calendarView = 'month', calendarAnchor = journalDateKey(), selectedDate = journalDateKey();
+let journalCountdown;
 let readingDraft = null, readingVisible = 30, bindingAbort = null;
 let readingView = 'time', readingBookFilter = '';
 const READING_FIELDS = ['id','date','book','author','language','chapter','edition','pages','note'];
@@ -146,9 +148,11 @@ function saveDailyStatus(date,status) {
   validateJournalRecords({['journal:day:'+date]:value});
   return journalWrite(async()=>{
     if (!dayRecords.has(date) && dayRecords.size>=JOURNAL_LIMIT) throw new Error('状态记录已达到 10,000 条。');
-    if (dayRecords.get(date)?.status===status) return journalClone(dayRecords.get(date));
-    await storage.set('journal:day:'+date,value);
-    dayRecords.set(date,journalClone(value)); return journalClone(value);
+    const previous=dayRecords.get(date);
+    if (previous?.status===status) return journalClone(previous);
+    const updated={...previous,...value};
+    await storage.set('journal:day:'+date,updated);
+    dayRecords.set(date,journalClone(updated)); return journalClone(updated);
   });
 }
 function deleteDailyStatus(date) {
@@ -173,9 +177,16 @@ function getRecentStatus(count=5,date=new Date()) {
     return {date:key,status:record?.status||null,updatedAt:record?.updatedAt||null};
   });
 }
-function homeRecentStatusMarkup(date=new Date()) {
+async function readHomeRecentStatus60(date=new Date()) {
+  const days=await Promise.all(getRecentStatus(5,date).map(async ({date:key})=>{
+    const record=await storage.get('journal:day:'+key);
+    return {date:key,status:record?.status||null};
+  }));
+  return homeRecentStatusMarkup(date,days);
+}
+function homeRecentStatusMarkup(date=new Date(), days=getRecentStatus(5,date)) {
   const today=journalDateKey(date);
-  return '<section class="home-status-board"><div class="home-section-title"><div><p class="eyebrow">'+tr('留意自己的节奏','YOUR OWN PACE')+'</p><h2>'+tr('近五天状态','The last five days')+'</h2></div><button class="home-text-button" data-go3="calendar">'+tr('学习日历','Learning calendar')+' ↗</button></div><div class="home-status-days">'+getRecentStatus(5,date).map(day=>'<article class="home-status-day'+(day.date===today?' is-today':'')+'"><span>'+esc(day.date.slice(5).replace('-',' / '))+'</span><i class="journal-status-mark'+(day.status?' status-'+day.status:'')+'" aria-hidden="true"></i><strong>'+esc(journalStatusLabel(day.status))+'</strong><small>'+esc(day.date===today?tr('今天','Today'):new Date(day.date+'T12:00:00').toLocaleDateString(ctx.state.uiLang==='en'?'en':'zh-CN',{weekday:'short'}))+'</small></article>').join('')+'</div></section>';
+  return '<section class="home-status-board"><div class="home-section-title"><div><p class="eyebrow">'+tr('近五天自评','LAST FIVE DAYS')+'</p><h2>'+tr('当前学习状态','Learning status')+'</h2></div><button class="home-text-button" data-go3="calendar">'+tr('学习日历','Learning calendar')+' ↗</button></div><div class="home-status-days">'+days.map(day=>'<article class="home-status-day'+(day.date===today?' is-today':'')+'"><span>'+esc(day.date.slice(5).replace('-',' / '))+'</span><i class="journal-status-mark'+(day.status?' status-'+day.status:'')+'" aria-hidden="true"></i><strong>'+esc(journalStatusLabel(day.status))+'</strong><small>'+esc(day.date===today?tr('今天','Today'):new Date(day.date+'T12:00:00').toLocaleDateString(ctx.state.uiLang==='en'?'en':'zh-CN',{weekday:'short'}))+'</small></article>').join('')+'</div></section>';
 }
 function journalDateLabel(date,options={month:'long',day:'numeric',weekday:'long'}) {
   return new Date(date+'T12:00:00').toLocaleDateString(ctx.state.uiLang==='en'?'en':'zh-CN',options);
@@ -187,11 +198,15 @@ function getCalendarDays(view=calendarView,anchor=calendarAnchor) {
   start.setDate(start.getDate()-(start.getDay()+6)%7);
   return Array.from({length:view==='week'?7:42},(_,index)=>journalShiftDate(journalDateKey(start),index));
 }
+async function prepareJournalCalendar() {
+  const event=await readMainPlanEvent60();
+  journalCountdown=event?{name:event.title,date:event.date}:null;
+}
 function journalCalendarGrid() {
-  const days=getCalendarDays(), countdown=getHomeCountdown(), today=journalDateKey();
+  const days=getCalendarDays(), countdown=journalCountdown===undefined?getHomeCountdown():journalCountdown, today=journalDateKey();
   const weekdays=ctx.state.uiLang==='en'?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['一','二','三','四','五','六','日'];
   const cells=days.map(date=>{
-    const record=dayRecords.get(date), isTarget=countdown.date===date, outside=calendarView==='month'&&date.slice(0,7)!==calendarAnchor.slice(0,7);
+    const record=dayRecords.get(date), isTarget=countdown?.date===date, outside=calendarView==='month'&&date.slice(0,7)!==calendarAnchor.slice(0,7);
     const label=journalDateLabel(date)+(isTarget?'，'+tr('倒计时目标日','countdown target')+' '+countdown.name:'')+'，'+journalStatusLabel(record?.status);
     return '<button class="journal-calendar-day'+(outside?' outside-month':'')+(date===today?' is-today':'')+(isTarget?' is-target':'')+(record?' has-status status-'+record.status:'')+'" type="button" role="gridcell" aria-label="'+esc(label)+'" aria-haspopup="dialog" aria-expanded="false" data-journal-date="'+date+'" tabindex="'+(date===(days.includes(selectedDate)?selectedDate:days.includes(today)?today:days[0])?'0':'-1')+'"><span class="journal-date-number">'+Number(date.slice(8))+'</span>'+(isTarget?'<span class="journal-target-label" title="'+esc(countdown.name)+'">'+tr('目标','Goal')+'</span>':'')+(record?'<span class="journal-day-state"><i class="journal-status-mark status-'+record.status+'" aria-hidden="true"></i><span>'+esc(journalStatusLabel(record.status))+'</span></span>':'')+'</button>';
   });
@@ -201,7 +216,7 @@ function journalCalendarGrid() {
 function calendarPage() {
   const days=getCalendarDays(), month=journalDateLabel(calendarAnchor,{year:'numeric',month:'long'});
   const title=calendarView==='month'?month:journalDateLabel(days[0],{month:'short',day:'numeric'})+' — '+journalDateLabel(days[6],{month:'short',day:'numeric'});
-  return '<div class="journal-page journal-calendar-page" id="journalCalendarPage"><header class="journal-heading"><div><p class="eyebrow">QICHENG / YOUR RHYTHM</p><h1>'+tr('学习日历','Learning calendar')+'</h1><p>'+tr('不必记录每一件事，留意每天的自己。','A small moment to reflect on your day.')+'</p></div><button data-go3="reading-progress">'+tr('阅读进度','Reading progress')+' ↗</button></header><section class="journal-calendar-panel"><div class="journal-calendar-motto"><h2>'+esc(journalPreferences.motto||tr('今日事，今日毕。','Make today count.'))+'</h2><details><summary>'+tr('自定义鼓励','Your encouragement')+'</summary><form id="journalMottoForm"><label class="field"><span>'+tr('日历标语','Calendar message')+'</span><input name="motto" maxlength="120" value="'+esc(journalPreferences.motto)+'" placeholder="'+tr('今日事，今日毕。','Make today count.')+'"></label><button type="submit">'+tr('保存标语','Save message')+'</button></form></details></div><div class="journal-calendar-toolbar"><div class="journal-calendar-navigation"><button type="button" data-journal-period="-1" aria-label="'+tr('上一段日期','Previous period')+'">‹</button><h2 aria-live="polite">'+esc(title)+'</h2><button type="button" data-journal-period="1" aria-label="'+tr('下一段日期','Next period')+'">›</button><button type="button" class="journal-today-button" data-journal-today>'+tr('今天','Today')+'</button></div><div class="journal-view-switch" role="group" aria-label="'+tr('日历视图','Calendar view')+'"><button type="button" data-journal-view="week" aria-pressed="'+(calendarView==='week')+'">'+tr('周','Week')+'</button><button type="button" data-journal-view="month" aria-pressed="'+(calendarView==='month')+'">'+tr('月','Month')+'</button></div></div>'+journalCalendarGrid()+'<p class="journal-calendar-hint">'+tr('轻点日期，记录当日状态，或设为首页倒计时目标日。','Choose a date to reflect on the day or set your Home countdown.')+'</p></section><div id="journalDayPopover" class="journal-popover" popover="auto" role="dialog" aria-modal="false" aria-labelledby="journalPopoverTitle" hidden></div></div>';
+  return '<div class="journal-page journal-calendar-page" id="journalCalendarPage"><header class="journal-heading"><div><p class="eyebrow">QICHENG / YOUR RHYTHM</p><h1>'+tr('学习日历','Learning calendar')+'</h1><p>'+tr('不必记录每一件事，留意每天的自己。','A small moment to reflect on your day.')+'</p></div><button data-go3="reading-progress">'+tr('阅读进度','Reading progress')+' ↗</button></header><section class="journal-calendar-panel"><div class="journal-calendar-motto"><h2>'+esc(journalPreferences.motto||tr('今日事，今日毕。','Make today count.'))+'</h2><details><summary>'+tr('自定义鼓励','Your encouragement')+'</summary><form id="journalMottoForm"><label class="field"><span>'+tr('日历标语','Calendar message')+'</span><input name="motto" maxlength="120" value="'+esc(journalPreferences.motto)+'" placeholder="'+tr('今日事，今日毕。','Make today count.')+'"></label><button type="submit">'+tr('保存标语','Save message')+'</button></form></details></div><div class="journal-calendar-toolbar"><div class="journal-calendar-navigation"><button type="button" data-journal-period="-1" aria-label="'+tr('上一段日期','Previous period')+'">‹</button><h2 aria-live="polite">'+esc(title)+'</h2><button type="button" data-journal-period="1" aria-label="'+tr('下一段日期','Next period')+'">›</button><button type="button" class="journal-today-button" data-journal-today>'+tr('今天','Today')+'</button></div><div class="journal-view-switch" role="group" aria-label="'+tr('日历视图','Calendar view')+'"><button type="button" data-journal-view="week" aria-pressed="'+(calendarView==='week')+'">'+tr('周','Week')+'</button><button type="button" data-journal-view="month" aria-pressed="'+(calendarView==='month')+'">'+tr('月','Month')+'</button></div></div>'+journalCalendarGrid()+'<p class="journal-calendar-hint">'+tr('选择日期，记录或修改当天学习状态。','Choose a date to record or update your study reflection.')+'</p></section><div id="journalDayPopover" class="journal-popover" popover="auto" role="dialog" aria-modal="false" aria-labelledby="journalPopoverTitle" hidden></div></div>';
 }
 function journalBlankReading() { return {id:'',date:journalDateKey(),book:'',author:'',language:'',chapter:'',edition:'',pages:'',note:''}; }
 function readingEntryMarkup(row) {
@@ -252,11 +267,24 @@ function journalClosePopover(restoreFocus=true) {
 function journalOpenDay(button) {
   const panel=$('#journalDayPopover'); if (!panel) return;
   selectedDate=button.dataset.journalDate;
-  const date=selectedDate, current=dayRecords.get(date), countdown=getHomeCountdown();
+  const date=selectedDate, current=dayRecords.get(date);
   $$('[data-journal-date]').forEach(day=>{day.setAttribute('aria-expanded',String(day===button));day.tabIndex=day===button?0:-1;});
-  panel.innerHTML='<div class="journal-popover-heading"><div><p>'+esc(date.slice(0,7).replace('-',' / '))+'</p><h2 id="journalPopoverTitle">'+esc(journalDateLabel(date))+'</h2></div><button type="button" data-journal-popover-close aria-label="'+tr('关闭日期菜单','Close date menu')+'">×</button></div><div class="journal-status-options" role="group" aria-label="'+tr('评估当日状态','Reflect on this day')+'">'+JOURNAL_STATUSES.map(status=>'<button type="button" data-journal-status="'+status[0]+'" aria-pressed="'+(current?.status===status[0])+'"><i class="journal-status-mark status-'+status[0]+'" aria-hidden="true"></i><span><strong>'+tr(status[1],status[2])+'</strong><small>'+tr(status[3],status[4])+'</small></span><span class="journal-status-check" aria-hidden="true">'+(current?.status===status[0]?'✓':'')+'</span></button>').join('')+'</div>'+(current?'<button class="journal-status-clear" type="button" data-journal-status-clear>'+tr('清除这天的状态','Clear this reflection')+'</button>':'')+'<form id="journalCountdownForm"><label class="field"><span>'+tr('首页倒计时目标名称','Home countdown goal')+'</span><input name="name" maxlength="120" value="'+esc(countdown.name)+'" placeholder="'+tr('例如：目标考试','For example: Exam day')+'"></label><button type="submit">'+tr('设为倒计时目标日','Set countdown target')+'</button><p class="hint">'+tr('与首页使用同一个目标，修改后两处同步。','This updates the same countdown shown on Home.')+'</p></form>';
+  panel.innerHTML='<div class="journal-popover-heading"><div><p>'+esc(journalDateLabel(date))+'</p><h2 id="journalPopoverTitle">'+tr('当天学习状态','Daily study reflection')+'</h2></div>'+
+    '<button type="button" data-journal-popover-close aria-label="'+tr('关闭当天学习状态','Close daily reflection')+'">×</button></div>'+
+    '<div class="journal-status-options" role="group" aria-label="'+tr('评估当日学习状态','Reflect on your study day')+'">'+
+    JOURNAL_STATUSES.map(([key,zh,en,description,english])=>{
+      const active=current?.status===key;
+      return '<button type="button" data-journal-status="'+key+'" aria-pressed="'+active+'">'+
+        '<i class="journal-status-mark status-'+key+'" aria-hidden="true"></i><span><strong>'+tr(zh,en)+'</strong><small>'+tr(description,english)+'</small></span>'+
+        '<span class="journal-status-check" aria-hidden="true">'+(active?'✓':'')+'</span></button>';
+    }).join('')+'</div>'+
+    '<p class="journal-reflection-feedback" role="alert"></p>'+
+    '<div class="journal-day-actions">'+
+    '<button type="button" data-calendar-tasks60>'+tr('每日任务','Daily tasks')+'</button>'+
+    '<button type="button" data-calendar-plan60>'+tr('学习规划','Study plan')+'</button></div>'+
+    (current?'<button class="journal-status-clear danger-button" type="button" data-journal-status-clear>'+tr('清除当天自评','Clear this reflection')+'</button>':'');
   panel.hidden=false;
-  const rect=button.getBoundingClientRect(), width=Math.min(360,Math.max(280,globalThis.innerWidth-24));
+  const rect=button.getBoundingClientRect(), width=Math.min(380,globalThis.innerWidth-24);
   panel.style.width=width+'px';
   panel.style.left=Math.max(12,Math.min(rect.left+rect.width/2-width/2,globalThis.innerWidth-width-12))+'px';
   panel.style.top='12px';
@@ -265,21 +293,36 @@ function journalOpenDay(button) {
   panel.style.top=Math.max(12,Math.min(below+height<=globalThis.innerHeight-12?below:above>=12?above:globalThis.innerHeight-height-12,globalThis.innerHeight-height-12))+'px';
   panel.style.transformOrigin=below+height<=globalThis.innerHeight-12?'top center':'bottom center';
   panel.querySelector('[data-journal-popover-close]').onclick=()=>journalClosePopover();
-  panel.querySelectorAll('[data-journal-status]').forEach(choice=>choice.onclick=async()=>{
-    panel.querySelectorAll('button').forEach(control=>control.disabled=true);
-    try { await saveDailyStatus(date,choice.dataset.journalStatus); journalClosePopover(false); journalRefresh('journalCalendarPage',calendarPage,'[data-journal-date="'+date+'"]'); toast(tr('当日状态已记录','Reflection saved')); }
-    catch(error) { toast(error.message); panel.querySelectorAll('button').forEach(control=>control.disabled=false); }
-  });
-  const clear=panel.querySelector('[data-journal-status-clear]'); if (clear) clear.onclick=async()=>{
-    try { await deleteDailyStatus(date); journalClosePopover(false); journalRefresh('journalCalendarPage',calendarPage,'[data-journal-date="'+date+'"]'); }
-    catch(error) { toast(error.message); }
+  panel.querySelector('[data-calendar-tasks60]').onclick=()=>go3('tasks60');
+  panel.querySelector('[data-calendar-plan60]').onclick=()=>go3('planning60');
+  async function commitReflection(action,feedback) {
+    const controls=[...panel.querySelectorAll('button')];
+    controls.forEach(control=>control.disabled=true);
+    try {
+      await action();
+      if(panel.isConnected&&selectedDate===date){
+        journalClosePopover(false);
+        journalRefresh('journalCalendarPage',calendarPage,'[data-journal-date="'+date+'"]');
+      }
+      toast(feedback);
+    } catch(error) {
+      const status=panel.querySelector('[role="alert"]');
+      if(!panel.hidden&&status)status.textContent=error.message;
+      else toast(error.message);
+    } finally {
+      controls.forEach(control=>control.disabled=false);
+    }
+  }
+  panel.querySelectorAll('[data-journal-status]').forEach(choice=>choice.onclick=()=>
+    commitReflection(()=>saveDailyStatus(date,choice.dataset.journalStatus),tr('当日状态已保存','Daily reflection saved')));
+  const clear=panel.querySelector('[data-journal-status-clear]');
+  if(clear)clear.onclick=async()=>{
+    const confirmed=await confirmAction(tr('清除当天自评？','Clear this reflection?'),
+      tr('将删除 '+date+' 的学习状态自评。','The study reflection for '+date+' will be removed.'),
+      tr('清除自评','Clear reflection'),{danger:true});
+    if(confirmed)await commitReflection(()=>deleteDailyStatus(date),tr('当天自评已清除','Daily reflection cleared'));
   };
-  const form=panel.querySelector('#journalCountdownForm'); form.onsubmit=async event=>{
-    event.preventDefault(); const submit=form.querySelector('[type="submit"]');submit.disabled=true;
-    try { await saveHomeCountdown({name:form.elements.name.value.trim(),date});journalClosePopover(false);journalRefresh('journalCalendarPage',calendarPage,'[data-journal-date="'+date+'"]');toast(tr('首页倒计时已同步','Home countdown updated')); }
-    catch(error) { toast(error.message);submit.disabled=false; }
-  };
-  panel.querySelector('[data-journal-status]')?.focus({preventScroll:true});
+  (panel.querySelector('[data-journal-status][aria-pressed=true]')||panel.querySelector('[data-journal-status]'))?.focus({preventScroll:true});
 }
 function bindJournalControls() {
   bindingAbort?.abort(); bindingAbort=null;
@@ -303,7 +346,7 @@ function bindJournalControls() {
       };
     });
     const motto=$('#journalMottoForm');if(motto)motto.onsubmit=async event=>{event.preventDefault();try{await saveJournalPreferences({motto:motto.elements.motto.value.trim()});journalRefresh('journalCalendarPage',calendarPage);toast(tr('日历标语已保存','Calendar message saved'));}catch(error){toast(error.message);}};
-    document.addEventListener('keydown',event=>{if(event.key==='Escape')journalClosePopover();},{signal});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#confirmDialog')?.open)journalClosePopover();},{signal});
     document.addEventListener('pointerdown',event=>{const panel=$('#journalDayPopover');if(panel&&!panel.hidden&&!panel.contains(event.target)&&!event.target.closest('[data-journal-date]'))journalClosePopover(false);},{signal});
     const panel=$('#journalDayPopover');panel?.addEventListener('toggle',event=>{if(event.newState==='closed'){panel.hidden=true;$$('[data-journal-date]').forEach(button=>button.setAttribute('aria-expanded','false'));}},{signal});
   }
@@ -325,12 +368,12 @@ function bindJournalControls() {
     $$('[data-journal-reading-cancel]').forEach(button=>button.onclick=()=>{readingDraft=null;journalRefresh('journalProgressPage',progressPage);});
     $$('[data-journal-reading-delete]').forEach(button=>button.onclick=async()=>{
       const id=button.dataset.journalReadingDelete, row=readingRecords.get(id);if(!row)return;
-      if(!await confirmAction(tr('删除阅读记录','Delete reading entry'),tr('删除《'+row.book+'》在 '+row.date+' 的阅读记录？','Delete the entry for '+row.book+' on '+row.date+'?')))return;
+      if(!await confirmAction(tr('删除阅读记录','Delete reading entry'),tr('删除《'+row.book+'》在 '+row.date+' 的阅读记录？','Delete the entry for '+row.book+' on '+row.date+'?'),tr('删除记录','Delete entry'),{danger:true}))return;
       try {await deleteReadingProgress(id);if(readingDraft?.id===id)readingDraft=null;journalRefresh('journalProgressPage',progressPage);toast(tr('阅读记录已删除','Reading entry deleted'));}catch(error){toast(error.message);}
     });
   }
 }
 
-export { initializeJournal, validateJournalRecords, waitForJournalWrites, calendarPage, progressPage, journalPage, bindJournalControls, getReadingProgress, getLatestReading, getReadingBooks, getReadingIntegration, readingBookKey, saveReadingProgress, deleteReadingProgress, saveDailyStatus, deleteDailyStatus, saveJournalPreferences, homeRecentStatusMarkup, getRecentStatus, journalDateKey, journalValidDate, journalShiftDate, getCalendarDays };
+export { initializeJournal, validateJournalRecords, waitForJournalWrites, calendarPage, progressPage, journalPage, bindJournalControls, getReadingProgress, getLatestReading, getReadingBooks, getReadingIntegration, readingBookKey, saveReadingProgress, deleteReadingProgress, saveDailyStatus, deleteDailyStatus, saveJournalPreferences, homeRecentStatusMarkup, readHomeRecentStatus60, getRecentStatus, journalDateKey, journalValidDate, journalShiftDate, getCalendarDays };
 
-export {initializeJournalSummary};
+export {initializeJournalSummary,prepareJournalCalendar};

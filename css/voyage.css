@@ -1,0 +1,422 @@
+/* UI surfaces over Celestial Atlas. Document export palettes remain in their own styles. */
+@property --celestial-scrim {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f8f5ed;
+}
+
+body[data-theme] {
+  --bg: #f8f5ed;
+  --surface: #fffdf9;
+  --soft: #edf0f3;
+  --ink: #202b3b;
+  --muted: #526071;
+  --line: #d8dce1;
+  --nav: #f4f1ea;
+  --control52: #fffefa;
+  --shadow: 0 1px 2px #23344d08, 0 16px 35px -24px #23344d36;
+  --radius: 18px;
+  --accent: #efc44e;
+  --accent-ink: #33260e;
+  --focus52: #805a17;
+  --danger: #a92a3d;
+  --logo-bg: #f3db94;
+  --logo-ink: #503a13;
+  --celestial-scrim: #f8f5ed;
+  --celestial-card: color-mix(in srgb, var(--surface) 91%, transparent);
+  --celestial-topbar: color-mix(in srgb, var(--surface) 86%, transparent);
+  --celestial-focus: #f6f5f1;
+  --celestial-backdrop: #18233768;
+  --celestial-press: 150ms;
+  --celestial-hover: 200ms;
+  background-color: var(--bg);
+  background-image: none;
+  transition: --celestial-scrim var(--celestial-theme-duration, 680ms) ease,
+    background-color var(--celestial-theme-duration, 680ms) ease,
+    color calc(var(--celestial-theme-duration, 680ms) * .07) linear calc(var(--celestial-theme-duration, 680ms) * .27);
+}
+
+body[data-theme=obsidian] {
+  --bg: #080f23;
+  --surface: #141e32;
+  --soft: #1f2b42;
+  --ink: #f0f3fa;
+  --muted: #aebbd0;
+  --line: #33425b;
+  --nav: #0e1729;
+  --control52: #0f192b;
+  --shadow: 0 1px 2px #0002, 0 16px 35px -24px #0009;
+  --accent: #eb984f;
+  --accent-ink: #271509;
+  --focus52: #ffb273;
+  --danger: #ffb7bf;
+  --logo-bg: #eba168;
+  --logo-ink: #26160e;
+  --celestial-scrim: #080f23;
+  --celestial-card: color-mix(in srgb, var(--surface) 88%, transparent);
+  --celestial-topbar: color-mix(in srgb, var(--nav) 87%, transparent);
+  --celestial-focus: #0e1525;
+  --celestial-backdrop: #060a17a6;
+}
+
+body[data-celestial-scene=focus] {
+  background-color: var(--celestial-focus);
+  --celestial-card: var(--surface);
+  --celestial-topbar: var(--nav);
+}
+
+body[data-theme] :is(.sidebar3, .topbar3) {
+  border-color: var(--line);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body[data-theme] .sidebar3 {
+  background: var(--nav);
+  transition: transform .3s cubic-bezier(.2,.75,.2,1), opacity .25s,
+    background-color var(--celestial-theme-duration, 680ms) ease,
+    border-color var(--celestial-theme-duration, 680ms) ease;
+}
+body[data-theme] .topbar3 {
+  background: var(--celestial-topbar);
+  transition: background-color var(--celestial-theme-duration, 680ms) ease,
+    border-color var(--celestial-theme-duration, 680ms) ease;
+}
+body[data-theme] .sidebar3 .nav-home.active {
+  background: var(--ui-selected);
+  border-color: color-mix(in srgb, var(--ui-brand) 25%, var(--line));
+  color: var(--ui-brand);
+  box-shadow: none;
+}
+body[data-theme] .sidebar3 .nav-group-toggle.active-group { color: var(--ui-brand); }
+
+body[data-theme] :is(dialog, #confirmDialog, #planEditor60) {
+  color: var(--ink);
+  background-color: var(--surface);
+  border-color: var(--line);
+}
+body[data-theme] :is(dialog, #confirmDialog)::backdrop {
+  background: var(--celestial-backdrop);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body[data-theme] .home-beta {
+  --home-outline: var(--line);
+  --home-depth: var(--shadow);
+}
+body[data-theme] .home-beta :is(.home-goal, .home-goal + .home-goal, .home-quote, .home-progress-grid, .home-status-board, .home-resume),
+body[data-theme] .quiz-dashboard,
+body[data-theme] .explore-center :is(.explore-book, .learning-utilities > button) {
+  background: var(--celestial-card);
+  border-color: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body[data-theme] .home-beta :is(.home-goal, .home-quote, .home-progress-grid)::after,
+body[data-theme] .home-beta .home-destination::before { display: none; }
+body[data-theme] .home-beta .home-goal.home-countdown {
+  background: color-mix(in srgb, var(--celestial-card) 95%, var(--ui-selected));
+}
+body[data-theme] .home-beta .home-countdown-value span { color: var(--ink); text-shadow: none; }
+body[data-theme] .home-beta :is(.home-progress-label, .home-panel-heading > span) { color: var(--muted); }
+body[data-theme] .home-beta .home-status-day {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: none;
+}
+body[data-theme] .home-beta .home-status-day.is-today {
+  background: var(--ui-selected);
+  border-color: color-mix(in srgb, var(--ui-brand) 26%, var(--line));
+}
+
+.home-beta .home-intro { padding: .875rem 0 clamp(1.6rem, 3vw, 2.25rem); }
+.home-beta .home-kicker {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem 1rem;
+  margin: 0 0 .75rem;
+  min-height: var(--ui-control-height);
+}
+.home-beta .home-kicker .eyebrow { display: none; }
+.home-beta .home-kicker .home-date {
+  margin: 0;
+  color: var(--muted);
+  font-size: .83rem;
+  font-variant-numeric: tabular-nums;
+}
+.home-beta .home-edit-button53,
+.home-beta .home-panel-bottom :is(.home-text-button, .home-school-edit53),
+.home-beta .home-quote .home-text-button { min-height: var(--ui-control-height); }
+.home-beta .home-panel-bottom :is(.home-text-button, .home-school-edit53) {
+  padding: .45rem .7rem;
+  border: 1px solid var(--ui-control-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-secondary);
+  color: var(--ui-secondary-ink);
+  text-align: center;
+}
+.home-beta .home-panel-bottom :is(.home-text-button, .home-school-edit53):hover { border-color: var(--ui-brand); }
+body[data-theme] .home-beta .home-university-seal.home-seal-empty {
+  background: var(--soft);
+  border-color: var(--line);
+  box-shadow: none;
+}
+body[data-theme] .home-beta .home-seal-empty svg { color: var(--muted); }
+
+body[data-theme] .home-beta .home-motto-card53 {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-block-size: clamp(13rem, 19vw, 15.5rem);
+  padding: 0 40% 0 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  box-shadow: none;
+}
+.home-beta .home-intro .home-motto-card53 h1 {
+  margin: 0;
+  font-size: clamp(1.95rem, 3.5vw, 3.35rem);
+  line-height: 1.24;
+  letter-spacing: -.045em;
+  text-wrap: pretty;
+}
+.home-beta .home-motto-card53 .home-subtitle {
+  margin: .65rem 0 0;
+  color: var(--muted);
+}
+body[data-theme] .home-beta .home-motto-card53:has(details[open]) {
+  padding: clamp(1rem,3vw,2rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.home-beta .home-motto-card53 details[open] { width: min(36rem, 100%); }
+.home-beta .home-motto-editor > summary { min-height: var(--ui-control-height); }
+.home-beta .home-motto-editor > summary::marker { color: var(--ui-brand); }
+
+.home-beta .home-goals { align-items: stretch; margin-bottom: clamp(1.25rem, 2.3vw, 2rem); }
+body[data-theme] .home-beta .home-goals > .home-goal {
+  min-height: 16.25rem;
+  padding: clamp(1rem, 2.35vw, 1.75rem);
+}
+body[data-theme] .home-beta .home-goals > .home-goal .home-university { margin-block: 1.25rem; }
+.home-beta .home-countdown [data-home-event-controls60] { margin-top: auto; padding-top: .85rem; }
+.home-beta .home-panel-bottom { gap: .5rem; }
+.home-beta .home-panel-bottom .hint { text-wrap: pretty; }
+body[data-theme] .home-beta .home-shortcuts > button {
+  border-color: var(--line);
+  background: var(--celestial-card);
+  box-shadow: var(--shadow);
+}
+.home-beta .home-shortcuts > button > svg:first-child { color: var(--ui-brand); }
+body .home-editing53 .home-card-item53 { animation: none; }
+
+#app .explore-center:not(.reading-center) > .explore-heading {
+  max-width: 42rem;
+  min-block-size: 12.5rem;
+  padding: clamp(1rem, 3.5vw, 2.6rem) 0 1.9rem;
+}
+.explore-center > .explore-heading h1 {
+  font-size: clamp(1.95rem, 3.5vw, 3.05rem);
+  font-weight: 680;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+body[data-theme] .explore-center .explore-quiz {
+  border-radius: var(--radius);
+  background: var(--celestial-card);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+}
+.explore-center .learning-utilities > button > svg,
+.explore-center .explore-book-status { color: var(--ui-brand); }
+body[data-theme] :is(.home-beta, .explore-center) .stage-overview60 {
+  background: color-mix(in srgb, var(--celestial-card) 96%, var(--ui-selected));
+  border-color: color-mix(in srgb, var(--ui-brand) 27%, var(--line));
+  box-shadow: var(--shadow);
+}
+body[data-theme] .stage-overview60 header h2 { color: var(--ui-brand); }
+
+body[data-celestial-scene=quiet] :is(.plan-destination60, .plan-stage60, .plan-event60, .task-quick60, .task-filter-panel60, .learning-stat-grid53 > article) {
+  box-shadow: var(--shadow);
+}
+body[data-theme] :is(.learning-stat-grid53 > *, .quiz-dashboard-metrics > *) {
+  font-variant-numeric: tabular-nums;
+}
+body[data-theme] .home-beta .home-motto-editor summary:not(:hover),
+body[data-theme] .home-beta .home-edit-button53:not([aria-pressed=true]) {
+  background: var(--ui-secondary);
+  color: var(--ui-secondary-ink);
+  border-color: var(--ui-control-border);
+}
+
+.startup-message.startup301 {
+  width: min(35rem, calc(100% - 2rem));
+  padding: clamp(1.35rem, 5vw, 2.75rem) !important;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.startup301 p, .startup301 .startup-help301 { color: var(--muted); }
+.startup301 .startup-brand301 svg { color: var(--ui-brand); }
+.startup301 .startup-track301 { height: 3px; background: var(--soft); }
+.startup301 .startup-track301 i { background: var(--ui-brand-bg); }
+dialog.startup-choices52 { border-radius: var(--radius); overflow: auto; }
+
+.settings-page .theme-cards3 {
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: clamp(.7rem,2vw,1rem);
+  max-width: 44rem;
+}
+.settings-page .theme-cards3 .theme-card {
+  padding: .42rem .42rem .85rem;
+  min-width: 0;
+  text-align: start;
+  border: 1px solid var(--ui-control-border);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
+  touch-action: manipulation;
+}
+.settings-page .theme-cards3 .theme-card:is(:hover, [aria-pressed=true]) {
+  border-color: var(--ui-brand);
+}
+.settings-page .theme-cards3 .theme-card[aria-pressed=true] {
+  box-shadow: 0 0 0 1px var(--ui-brand);
+}
+.settings-page .theme-card :is(strong, small) { margin-inline: .45rem; }
+.settings-page .theme-card strong { font-size: .88rem; }
+.settings-page .theme-card small { font-size: .75rem; line-height: 1.35; }
+.settings-page .theme-cards3 .theme-sample {
+  color: #43546a !important;
+  background: #f3f0e8 !important;
+  min-block-size: 4.8rem;
+  block-size: clamp(4.8rem,10vw,7rem) !important;
+  margin-bottom: .6rem;
+  display: block !important;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.settings-page .theme-cards3 .sample-obsidian {
+  color: #9baecf !important;
+  background: #0d182d !important;
+}
+.theme-sample svg { display: block; width: 100%; height: 100%; margin: 0; }
+.theme-sample .theme-sample-node { fill: #b18435; }
+.sample-obsidian .theme-sample-node { fill: #ffc07a; }
+.celestial-motion-setting { margin-block: -.25rem 1.3rem; }
+.celestial-motion-setting > button {
+  min-height: var(--ui-control-height);
+  background: var(--ui-secondary);
+  color: var(--ui-secondary-ink);
+  border-color: var(--ui-control-border);
+}
+.celestial-motion-setting > button[aria-pressed=true] {
+  background: var(--ui-selected);
+  color: var(--ui-brand);
+  border-color: var(--ui-brand);
+}
+
+#storageCenter60 { max-width: 68rem; margin-inline: auto; }
+#storageCenter60 > .transfer-times {
+  max-width: 46rem;
+  gap: 0;
+  padding: .45rem clamp(.8rem, 2.4vw, 1.4rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--celestial-card);
+}
+#storageCenter60 > .transfer-times > div { padding-block: .65rem; }
+#storageCenter60 > .transfer-times > div + div { border-top: 1px solid var(--line); }
+#storageCenter60 > .transfer-times dd { min-width: 0; overflow-wrap: anywhere; }
+#storageCenter60 > .actions {
+  align-items: end;
+  margin-block: 1rem 1.6rem;
+}
+#storageCenter60 > .actions > p { flex-basis: 100%; margin: 0; }
+#storageCenter60 > .actions > .field { flex: 1 1 min(100%, 16rem); margin: 0; min-width: 0; }
+#storageCenter60 [type=file] { inline-size: 100%; min-inline-size: 0; margin-bottom: 0; }
+#storageCenter60 input::file-selector-button {
+  margin-inline-end: .5rem;
+  padding: .3rem .5rem;
+  border: 1px solid var(--ui-control-border);
+  border-radius: 6px;
+  background: var(--ui-secondary);
+  color: var(--ui-secondary-ink);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body[data-theme] :is(.main3 .panel, .home-beta .home-goal, .stage-overview60, .settings-section, dialog) {
+    transition: background-color var(--celestial-theme-duration, 680ms) ease, border-color var(--celestial-theme-duration, 680ms) ease;
+  }
+  body[data-theme] :is(button, a.file-button) {
+    transition: background-color var(--celestial-hover) ease, border-color var(--celestial-hover) ease,
+      color var(--celestial-hover) ease, transform var(--celestial-press) cubic-bezier(.2,.75,.25,1);
+  }
+  body[data-theme] :is(button, a.file-button):active:not(:disabled):not([aria-disabled=true]) {
+    transform: scale(.985);
+  }
+}
+
+@media (max-width: 680px) {
+  .home-beta .home-kicker { justify-content: space-between; gap: .45rem .7rem; }
+  body[data-theme] .home-beta .home-motto-card53 {
+    min-block-size: 12.5rem;
+    padding: .4rem clamp(.6rem, 4vw, 1rem) .4rem 0;
+  }
+  .home-beta .home-motto-card53,
+  .explore-center:not(.reading-center) > .explore-heading { position: relative; isolation: isolate; }
+  .home-beta .home-motto-card53:not(:has(details[open]))::before,
+  .explore-center:not(.reading-center) > .explore-heading::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -.3rem -.7rem;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--celestial-scrim), color-mix(in srgb, var(--celestial-scrim) 37%, transparent));
+    mask-image: radial-gradient(ellipse 78% 62% at 34% 48%, black 33%, transparent 98%);
+  }
+  .home-beta .home-intro .home-motto-card53 h1 { max-width: 12em; }
+  body[data-theme] .home-beta .home-goals > .home-goal { min-height: 0; }
+  .home-beta .home-panel-bottom .hint { flex: 1 1 100%; margin: 0; }
+  .home-beta .home-panel-bottom :is(.home-text-button, .home-school-edit53) {
+    flex: 1 1 calc(50% - .5rem);
+    min-width: 0;
+    padding-inline: .4rem;
+  }
+  #app .explore-center:not(.reading-center) > .explore-heading {
+    min-block-size: 0;
+    padding: .8rem 0 1.3rem;
+  }
+}
+
+@media (max-width: 520px) {
+  #storageCenter60 > .actions > button { flex: 1 1 calc(50% - var(--ui-gap)); padding-inline: .5rem; }
+  #storageCenter60 > .actions > .field { flex-basis: 100%; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body[data-theme] { --celestial-card: var(--surface); --celestial-topbar: var(--nav); }
+  body[data-theme] .home-beta .home-motto-card53,
+  #app .explore-center:not(.reading-center) > .explore-heading { background: var(--surface); }
+}
+
+@media (prefers-contrast: more) {
+  body[data-theme] { --line: var(--muted); --celestial-card: var(--surface); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-theme],
+  body[data-theme] :is(.sidebar3, .topbar3, .startup-choices52 button, .theme-cards3 .theme-card,
+    .home-motto-editor > summary, .home-edit-button53) { transition: none; }
+}
+

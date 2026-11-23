@@ -1,3 +1,4 @@
+import {flushRows60,hasPendingRows60} from './workbench-data60.js';
 const featureModules53=new Map();
 const readyFeatures53=new Map();
 async function loadFeature53(name){
@@ -11,8 +12,8 @@ async function loadFeature53(name){
   })().catch(error=>{featureModules53.delete(name);throw error;}));
   const module=await featureModules53.get(name);readyFeatures53.set(name,module);return module;
 }
-async function flushLoadedFeatures53(){for(const module of readyFeatures53.values())if(module.flushLearning53)await module.flushLearning53();}
-function hasPendingFeatures53(){return [...readyFeatures53.values()].some(module=>module.hasPendingLearning53?.());}
+async function flushLoadedFeatures53(){await flushRows60();for(const module of readyFeatures53.values())if(module.flushLearning53)await module.flushLearning53();}
+function hasPendingFeatures53(){return hasPendingRows60()||[...readyFeatures53.values()].some(module=>module.hasPendingLearning53?.());}
 function loadedFeature53(name){return readyFeatures53.get(name)||globalThis.QICHENG_PORTABLE_FEATURES53?.[name];}
 function pendingFeatureRecords53(){return Object.assign({},...[...readyFeatures53.values()].map(module=>module.getPendingLearningRecords53?.()||{}));}
 function resetLoadedFeatures53(){for(const module of readyFeatures53.values())module.resetLearning53?.();}

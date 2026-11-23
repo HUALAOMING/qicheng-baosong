@@ -9,6 +9,7 @@ import { waitForQuizWrites } from './modules/quiz.js';
 import { waitForResourceWrites } from './resources.js';
 import { waitForJournalWrites } from './modules/journal.js';
 import {waitForExamCalendarWrites} from './modules/exam-calendar.js';
+import {flushRows60} from './workbench-data60.js';
 import { tasks } from './tasks.js';
 import { VERSION } from './constants.js';
 let installationPrompt = null, registration = null, status = 'loading', message = '', applyingUpdate = false;
@@ -27,7 +28,7 @@ function releaseUpdateLock521() {
 async function flushUpdateWrites521() {
   await flushLoadedFeatures53();
   if(!await save())throw new Error('本机保存失败，请先备份。');
-  await Promise.all([waitForHomeWrites(),waitForTimerWrites53(),waitForQuizWrites(),waitForResourceWrites(),waitForJournalWrites(),waitForExamCalendarWrites()]);
+  await Promise.all([waitForHomeWrites(),waitForTimerWrites53(),waitForQuizWrites(),waitForResourceWrites(),waitForJournalWrites(),waitForExamCalendarWrites(),flushRows60()]);
 }
 async function prepareUpdate521(event) {
   const data=event.data, active=globalThis.document?.activeElement;

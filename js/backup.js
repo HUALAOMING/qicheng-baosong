@@ -1,3 +1,4 @@
+import {validateRecords60} from './safety60-merge.js';
 import {initializeTimer53,waitForTimerWrites53} from './timer53.js';
 import {pendingFeatureRecords53,resetLoadedFeatures53,flushLoadedFeatures53} from './features53.js';
 import {tasks} from './tasks.js';
@@ -74,6 +75,7 @@ function parseBackup (input) {
   if (typeof backup.appVersion !== 'string' || ! backup.appVersion || typeof backup.createdAt !== 'string' || ! Number.isFinite (Date.parse (backup.createdAt))) throw new Error ('备份缺少有效的应用版本或备份时间。');
   if (! backup.data || typeof backup.data !== 'object' || Array.isArray (backup.data) || ! backup.data.current) throw new Error ('备份缺少必要的用户数据。');
   assertJSON (backup.data);
+  if(Object.keys(backup.data).some(key=>key.startsWith('@')))throw new Error('完整备份包含内部数据库键。');
   Object.assign (backup.data, validateResourceRecords (backup.data,{allowOfficial:backup.backupVersion===2}));
   validateQuizRecords (backup.data); validateHomeRecords (backup.data); validateJournalRecords(backup.data); validateExamCalendarRecords(backup.data);
   const draft = validateDraft (backup.data.current);
@@ -146,7 +148,7 @@ function resetTransientState () {
   document.body.classList.remove ('nav-mobile-open');
   synchronizeEditing ();
 }
-async function commitBackup(input) {
+async function commitBackup(input,{previewClock}={}) {
   const parsed = await verifyBackup521(input);
   const task=tasks.start('恢复完整数据备份');task.stage('预检完成，等待写入');
   if (ctx.busy || ctx.uploadBusy) {const error=new Error('请等待当前操作完成后再恢复。');task.fail(error);throw error;}
@@ -162,13 +164,15 @@ async function commitBackup(input) {
     records.current = compactSnapshot(parsed.draft);
     try {
       await Promise.all ([ctx.saveChain, waitForResourceWrites (), waitForQuizWrites (), waitForHomeWrites (), waitForTimerWrites53(), waitForJournalWrites(),waitForExamCalendarWrites()]);
-      const installed = await storage.getAll ();
+      const {records:installed,clock:expectedClock} = await storage.getAll({withClock:true});
+      if(previewClock!==undefined && previewClock!==expectedClock)throw new Error('预览后本机已更改，请重新选择备份。');
+      validateRecords60(records);
       for (const [key, value] of Object.entries (installed)) if (key.startsWith ('resource:official:') && !(key in records)) records[key] = value;
       if(installed['meta:external-backup'])records['meta:external-backup']=installed['meta:external-backup'];
       if(installed['meta:device-preferences53'])records['meta:device-preferences53']=installed['meta:device-preferences53'];
       records['meta:device']={lastImportedAt:new Date().toISOString(),lastSavedAt:new Date().toISOString(),sourceCreatedAt:parsed.backup.createdAt,sourceAppVersion:parsed.backup.appVersion};
       task.stage('提交恢复事务（提交前尚未完成）');
-      await storage.replaceAll(records);
+      await storage.replaceAll(records,{expectedClock,snapshotReason:'旧版完整恢复前'});
     } catch (error) {
       ctx.state = previous; updateSaveStatus301();
       task.fail(error);throw new Error('恢复失败，原数据已保留：' + error.message);
@@ -198,9 +202,10 @@ async function restoreBackup (event) {
     if (ctx.busy || ctx.uploadBusy) throw new Error ('请等待当前操作完成。');
     const task=tasks.start('预检备份文件');
     let parsed;try{const data=await parseTaskFile(file,task);task.stage('校验结构、版本与完整性');parsed=await verifyBackup521(data);task.succeed('备份校验通过，等待确认覆盖。');}catch(error){task.fail(error);throw error;}
+    const previewClock=await storage.get('@521:clock')||0;
     if (! await confirmAction (tr ('从备份恢复？', 'Restore this backup?'), backupSummary (parsed.backup, parsed.draft), tr ('恢复',
     'Restore'))) return;
-    await commitBackup (parsed.backup);
+    await commitBackup (parsed.backup,{previewClock});
     if(transferRequested)ctx.state.route='settings';
     for (const dialog of document.querySelectorAll ('dialog[open]')) dialog.close ();
     try {
@@ -234,7 +239,7 @@ async function clearAll() {
     try {
       await Promise.all ([ctx.saveChain, waitForResourceWrites (), waitForQuizWrites (), waitForHomeWrites (), waitForTimerWrites53(), waitForJournalWrites(),waitForExamCalendarWrites()]);
       // Keep an empty workspace so reopening an editable HTML copy cannot resurrect its embedded seed.
-      await storage.replaceAll({current:snapshot});
+      await storage.replaceAll({current:snapshot},{snapshotReason:'清除本机数据前',suspendFolder:true});
     } catch (error) {
       toast(tr('清除失败，原数据已保留：','Unable to clear; original data kept: ') + error.message); return false;
     }
@@ -277,9 +282,10 @@ async function openBackupText () {
     $ ('#restoreBackupText').onclick = async () => {
       try {
         const parsed = await verifyBackup521 ($ ('#backupTextValue').value);
+        const previewClock=await storage.get('@521:clock')||0;
         if (! await confirmAction (tr ('从备份文本恢复？', 'Restore backup text?'), backupSummary (parsed.backup, parsed.draft), tr ('恢复',
         'Restore'))) return;
-        await commitBackup (parsed.backup);
+        await commitBackup (parsed.backup,{previewClock});
         dialog.close ();
         render ();
         toast (tr ('全部数据已恢复', 'All data restored'));

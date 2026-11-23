@@ -14,6 +14,7 @@ async function harness() {
   let sequence=0, countdown={name:'考试',date:'2026-10-22'};
   const values={
     '../storage.js':{storage},'../state.js':{ctx},'../app.js':{confirmAction:async()=>true,go3(){}},
+    './planning60.js':{readMainPlanEvent60:async()=>({title:countdown.name,date:countdown.date})},
     './home.js':{getHomeCountdown:()=>({...countdown}),saveHomeCountdown:async value=>{countdown={...value};}},
     '../utils/helpers.js':{$:()=>null,$$:()=>[],esc:value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char])),tr:(zh,en)=>ctx.state.uiLang==='en'?en:zh,toast(){},uid:()=> 'entry-'+(++sequence)}
   };
