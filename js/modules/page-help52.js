@@ -93,7 +93,7 @@ const pageHelpContent52 = {
   },
   academics: {
     title: ['语言能力', 'Languages'],
-    sections: [['语言与证书', 'Languages and certificates', '填写语言学习经历、水平和证书。考试成绩请到独立的“成绩录入”页面；简历可以同时选择这些内容。', 'Enter language experience, proficiency and certificates. Use the separate Examination results page for scores; both can be selected for resumes.']]
+    sections: [['语言与证书', 'Languages and certificates', '逐条填写学习经历或证书，点击“收录记录”。已收录的项目可以单独编辑或移除。考试成绩请到“成绩录入”页面。', 'Enter learning experience or a certificate and select Save record. Edit or remove individual entries from the list. Use Examination results for scores.']]
   },
   scores: {
     title: ['成绩录入', 'Examination results'],

@@ -2,6 +2,7 @@ import { clone, validData3 } from './helpers.js';
 import { fresh, photoRefs3 } from '../model.js';
 import { PROFILE, EDU_FIELDS, EDU_STAGES, AWARD_FIELDS, EXP_FIELDS, EXAM_FIELDS, BOOK_FIELDS, ACHIEVEMENT_FIELDS, MODULES, NAV3, THEMES, draftKeys } from '../constants.js';
 import { SCHOOLS, CLASSICS } from '../data.js';
+import { LEGACY_LANGUAGE_ID, LANGUAGE_RECORD_LIMIT, hasLanguageDetails } from '../language-records.js';
 const fail = path => {
   throw new Error ('备份数据格式不正确：' + path);
 };
@@ -111,7 +112,22 @@ function validateDraft (input, {trustedLocal = false} = {}) {
     if(!Number.isInteger(item.durationSeconds))fail('introductions.durationSeconds');
   }
   fields(s.introductionDraft,[['id'],['title'],['language'],['minutes'],['seconds'],['note'],['body']],'introductionDraft');
-  fields (s.academics, [['languageLearning'], ['certificates']], 'academics');
+  const languageFields = [['languageLearning'], ['certificates']];
+  fields(s.academics, languageFields, 'academics');
+  const academics = s.academics;
+  const entries = Object.hasOwn(academics, 'entries') ? academics.entries : [];
+  list(entries, 'academics.entries', LANGUAGE_RECORD_LIMIT);
+  unique(entries.map(row => row?.id), 'academics.entries');
+  for (const row of entries) {
+    fields(row, languageFields, 'academics.entries');
+    id(row.id, 'academics.entries.id');
+    if (row.id === LEGACY_LANGUAGE_ID || !hasLanguageDetails(row)) fail('academics.entries');
+  }
+  if (Object.hasOwn(academics, 'draft') && academics.draft !== null) {
+    fields(academics.draft, [['id'], ...languageFields], 'academics.draft');
+    const draftId = academics.draft.id;
+    if (draftId && draftId !== LEGACY_LANGUAGE_ID && !entries.some(row => row.id === draftId)) fail('academics.draft.id');
+  }
   object (s.learning, 'learning');
   ['readingNotes', 'plan', 'notes'].forEach (k => text (s.learning [k], 'learning.' + k));
   choice (s.theme, ['pudding', 'obsidian', 'blue'], 'theme');

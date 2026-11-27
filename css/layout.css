@@ -429,6 +429,12 @@ button svg,.file-button svg{
   line-height:1.7;
   margin:10px 0
 }
+.language-record h3,.language-record .record-excerpt{
+  overflow-wrap:anywhere
+}
+.language-record .record-excerpt{
+  white-space:pre-wrap
+}
 .record-foot{
   display:flex;
   align-items:center;

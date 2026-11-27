@@ -30,7 +30,13 @@ function boundControls(html) {
 function assertEvolvedRouteParity(route,html,expected) {
   if(route==='academics') {
     const actual=boundControls(html+scoresPage());
-    for(const [binding,control]of boundControls(expected))assert.deepEqual(actual.get(binding),control,binding);
+    for(const [binding,control]of boundControls(expected)){
+      if(binding.startsWith('academics.')) {
+        assert.ok(html.includes('data-language-field="'+binding.split('.')[1]+'"'));
+        assert.ok(html.includes(control.value),binding);
+      } else assert.deepEqual(actual.get(binding),control,binding);
+    }
+    assert.ok(html.includes('data-language-edit="legacy-language"'));
     assert.ok(!html.includes('id="examForm"'));assert.ok(scoresPage().includes('id="examForm"'));return;
   }
   if(['images','files'].includes(route)){

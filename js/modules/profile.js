@@ -1,5 +1,5 @@
 import {preserveResumeReferences53} from '../resume-model53.js';
-import { $, $$, area, esc, head, input, options, select, toast, tr, translateLabel } from '../utils/helpers.js';
+import { $, $$, area, esc, head, input, options, select, toast, tr, translateLabel, uid } from '../utils/helpers.js';
 import { ctx } from '../state.js';
 import { EDU_FIELDS, EDU_STAGES, EXAM_TYPES, PROFILE, blankEducation, draftKeys } from '../constants.js';
 import { currentVersion, records } from '../model.js';
@@ -8,6 +8,7 @@ import { changed, confirmAction, render } from '../app.js';
 import { collect } from './records.js';
 import {introductionPicker52,bindIntroductionImports52} from './introductions.js';
 import {DISPLAY_SCORE_FIELDS54,blankDisplayScore54,prepareDisplayScore54} from '../display-scores54.js';
+import { LEGACY_LANGUAGE_ID, LANGUAGE_RECORD_LIMIT, blankLanguageRecord, hasLanguageDetails, languageRecords } from '../language-records.js';
 // 启程 · js/modules/profile.js
 
 
@@ -75,10 +76,123 @@ function formActions (kind, label) {
   '</button>' + (ctx.editing [kind] ? '<button type="button" data-cancel="' + kind + '">结束编辑</button>' : '') + '</div>';
 }
 
+const languageFields = [
+  ['languageLearning', '语言学习经历与水平', 'Language learning and proficiency', '语种、学习年限、课程与实际使用经历。', 'Language, years of study, courses and practical use.'],
+  ['certificates', '语言证书与等级', 'Language certificates and levels', '证书名称、时间、等级或分数。', 'Certificate name, date, level or score.']
+];
+
 function academicsPage () {
-  return head ('INFORMATION / LANGUAGES', '让语言能力清晰可读。') + '<section class="panel language-panel"><h2>语言学习</h2><div class="grid2">' +
-  area ('academics.languageLearning', '语言学习经历与水平', ctx.state.academics.languageLearning, '语种、学习年限、课程与实际使用经历。') + area ('academics.certificates',
-  '语言证书与等级', ctx.state.academics.certificates, '证书名称、时间、等级或分数。') + '</div></section>';
+  const data = ctx.state.academics;
+  const draft = data.draft || blankLanguageRecord();
+  const rows = languageRecords(data);
+  const fields = languageFields.map(([key, label, english, hint, englishHint]) =>
+    '<label class="field"><span>' + tr(label, english) + '</span><textarea data-language-field="' + key +
+    '" rows="4" maxlength="100000" placeholder="' + esc(tr(hint, englishHint)) + '">' + esc(draft[key]) + '</textarea></label>'
+  ).join('');
+  const cards = rows.map(row => {
+    const lead = row.languageLearning.trim() ? 'languageLearning' : 'certificates';
+    const firstLine = row[lead].trim().split(/\r?\n/)[0];
+    const title = firstLine.length > 100 ? firstLine.slice(0, 100) + '…' : firstLine;
+    const details = languageFields.map(([key, label, english]) => {
+      const value = row[key].trim();
+      const remainder = key === lead && title === firstLine ? value.slice(firstLine.length).trim() : value;
+      return remainder ? '<p class="record-excerpt">' + tr(label, english) + '：' + esc(remainder) + '</p>' : '';
+    }).join('');
+    return '<article class="language-record"><div class="record-head"><h3>' + esc(title) + '</h3></div>' + details +
+      '<div class="record-foot"><div><button data-language-edit="' + esc(row.id) + '" aria-label="' +
+      esc(tr('编辑 ', 'Edit ') + title) + '">' + tr('编辑', 'Edit') + '</button><button data-language-remove="' + esc(row.id) +
+      '" aria-label="' + esc(tr('移除 ', 'Remove ') + title) + '">' + tr('移除', 'Remove') + '</button></div></div></article>';
+  }).join('');
+  return head('INFORMATION / LANGUAGES', tr('语言能力', 'Languages')) +
+    '<div class="entry-grid3 language-panel"><section class="panel"><div class="panel-title"><h2>' +
+    (draft.id ? tr('编辑记录', 'Edit record') : tr('添加一条记录', 'Add a record')) + '</h2></div>' +
+    '<form id="languageRecordForm">' + fields + '<div class="actions"><button class="primary" type="submit">' +
+    (draft.id ? tr('保存修改', 'Save changes') : tr('收录记录', 'Save record')) + '</button>' +
+    (draft.id ? '<button type="button" data-language-cancel>' + tr('结束编辑', 'Finish editing') + '</button>' : '') +
+    '</div></form></section><section class="panel entry-list3"><div class="panel-title"><h2>' +
+    tr('已收录记录', 'Saved records') + '</h2><span class="badge">' + rows.length + '</span></div>' +
+    (cards ? '<div class="records3">' + cards + '</div>' : '<p class="hint">' +
+      tr('还没有语言记录。', 'No language records yet.') + '</p>') + '</section></div>';
+}
+
+function bindLanguageRecords () {
+  const form = $('#languageRecordForm');
+  if (!form) return;
+  const data = ctx.state.academics;
+  const focusForm = () => $('[data-language-field]')?.focus();
+  const askDiscard = () => confirmAction(tr('放弃当前草稿？', 'Discard the current draft?'),
+    tr('已收录的记录会保留。', 'Saved records will be kept.'), tr('放弃草稿', 'Discard draft'));
+  const draftChanged = () => {
+    if (!data.draft) return false;
+    const previous = languageRecords(data).find(row => row.id === data.draft.id) || blankLanguageRecord();
+    return languageFields.some(([key]) => previous[key] !== data.draft[key]);
+  };
+  $$('[data-language-field]').forEach(field => field.oninput = () => {
+    data.draft ||= blankLanguageRecord();
+    data.draft[field.dataset.languageField] = field.value;
+    scheduleSave();
+  });
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const draft = data.draft;
+    if (ctx.busy) return;
+    if (!draft || !hasLanguageDetails(draft)) {
+      toast(tr('请填写学习经历或证书。', 'Enter learning experience or a certificate.'));
+      focusForm();
+      return;
+    }
+    if (draft.id === LEGACY_LANGUAGE_ID) {
+      data.languageLearning = draft.languageLearning;
+      data.certificates = draft.certificates;
+    } else if (draft.id) {
+      const index = data.entries.findIndex(row => row.id === draft.id);
+      if (index < 0) return;
+      data.entries[index] = draft;
+    } else {
+      data.entries ||= [];
+      if (data.entries.length >= LANGUAGE_RECORD_LIMIT) {
+        toast(tr('最多可新收录 500 条语言记录。', 'You can add up to 500 language records.'));
+        return;
+      }
+      data.entries.push({...draft, id: uid()});
+    }
+    data.draft = null;
+    changed();
+    const saved = await save();
+    toast(saved ? tr('记录已收录', 'Record saved') :
+      tr('记录已留在工作区，请重试保存进度。', 'The record is in your workspace. Retry saving progress.'));
+  };
+  $$('[data-language-edit]').forEach(button => button.onclick = async () => {
+    const row = languageRecords(data).find(item => item.id === button.dataset.languageEdit);
+    if (!row || data.draft?.id === row.id) return focusForm();
+    if (draftChanged() && !await askDiscard()) return;
+    if (ctx.state.academics !== data) return;
+    data.draft = {...row};
+    changed();
+    focusForm();
+  });
+  $('[data-language-cancel]')?.addEventListener('click', async () => {
+    if (draftChanged() && !await askDiscard()) return;
+    if (ctx.state.academics !== data) return;
+    data.draft = null;
+    changed();
+    focusForm();
+  });
+  $$('[data-language-remove]').forEach(button => button.onclick = async () => {
+    const id = button.dataset.languageRemove;
+    if (!await confirmAction(tr('移除这条语言记录？', 'Remove this language record?'),
+      tr('移除后可从之前导出的备份恢复。', 'You can restore it from a previous backup.'), tr('移除', 'Remove'))) return;
+    if (ctx.state.academics !== data) return;
+    if (id === LEGACY_LANGUAGE_ID) {
+      data.languageLearning = '';
+      data.certificates = '';
+    } else {
+      data.entries = data.entries.filter(row => row.id !== id);
+    }
+    if (data.draft?.id === id) data.draft = null;
+    changed();
+    if (!await save()) toast(tr('请重试保存进度。', 'Retry saving progress.'));
+  });
 }
 
 function displayScoresPanel54(){
@@ -132,6 +246,7 @@ export { profilePage, educationPage, statementPage, itemActions, recordList, for
 // All controls for this feature, in their original override order.
 function bindProfileControls () {
   bindIntroductionImports52();
+  bindLanguageRecords();
   $('#displayScoreForm54')?.addEventListener('submit',async event=>{
     event.preventDefault();
     try{

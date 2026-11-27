@@ -3,6 +3,7 @@ import {newVersion} from './model.js';
 import {MODULES,MODULE_NAMES,PROFILE,EDU_FIELDS,AWARD_FIELDS,EXP_FIELDS,EXAM_FIELDS,BOOK_FIELDS,ACHIEVEMENT_FIELDS} from './constants.js';
 import {uid} from './utils/helpers.js';
 import {displayScoreExam54,DISPLAY_EXAM_FIELDS54} from './display-scores54.js';
+import {languageSummary} from './language-records.js';
 const resumeMasterKeys53=['profile','education','statement','academics','awards','experiences','practices','achievements','exams','learning','customBlocks','avatar','avatarCrop','media'];
 const resumeRecordModules53={education:'education',awards:'awards',experiences:'experiences',practices:'practices',achievements:'achievements',exams:'exams',learning:'learning.books',custom:'customBlocks'};
 const resumeFieldDefs53={profile:PROFILE,education:[['stage','教育阶段'],...EDU_FIELDS],statement:[['zh','中文个人陈述'],['en','英文个人陈述'],['otherLanguage','其他语种'],['other','其他语种陈述']],academics:[['languageLearning','语言学习'],['certificates','证书与等级']],strengths:[['strengths','个人特长'],['hobbies','兴趣爱好']],awards:AWARD_FIELDS,experiences:EXP_FIELDS,practices:EXP_FIELDS,achievements:ACHIEVEMENT_FIELDS,exams:EXAM_FIELDS,learning:BOOK_FIELDS,custom:[['title','标题'],['text','正文']]};
@@ -10,6 +11,7 @@ function copyResume53(value){return value===undefined?undefined:JSON.parse(JSON.
 function captureResumeMaster53(state=ctx.state){
  const clean=value=>{if(!value||typeof value!=='object')return value;if(Array.isArray(value))return value.map(clean);return Object.fromEntries(Object.entries(value).filter(([key])=>!['data','_assetPreview','_assetBlobRef'].includes(key)).map(([key,v])=>[key,clean(v)]));};
  const master=Object.fromEntries(resumeMasterKeys53.map(key=>[key,clean(state[key]??null)]));
+ if(master.academics)delete master.academics.draft;
  master.exams=[...(master.exams||[]),...(state.displayScores||[]).map(displayScoreExam54)];
  return master;
 }
@@ -37,6 +39,7 @@ function locateResumeField53(workspace,path){if(path.includes('.')){const [modul
 function orderResume53(items,order,key='id'){if(!order?.length)return items;const positions=new Map(order.map((id,i)=>[id,i]));return [...items].sort((a,b)=>(positions.get(a[key])??1e6)-(positions.get(b[key])??1e6));}
 function resolveResume53(id=ctx.state.activeVersion,state=ctx.state){
  const source=state.versions.find(v=>v.id===id);if(!source)return {workspace:state,version:null,modules:[]};const version=copyResume53(source),r=version.resume53||initialResumeData53(state),live=captureResumeMaster53(state),workspace={...state,...mergeResume53(r.base,r.blank?r.base:live)};
+ workspace.academics=languageSummary(r.blank?r.base.academics:state.academics);
  // Workspace projection uses shared immutable asset metadata; never duplicates binary payload.
  workspace.assets=state.assets;workspace.versions=state.versions.map(v=>v.id===id?version:v);workspace.activeVersion=id;
  for(const [module,records]of Object.entries(r.addedRecords||{})){const list=recordListResume53(workspace,module);list.push(...copyResume53(records));}

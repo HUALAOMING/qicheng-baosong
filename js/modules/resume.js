@@ -2,6 +2,7 @@ import { ctx } from '../state.js';
 import { $, $$, checkbox, clone, esc, flip, head, heading3, icon3, tr, translateLabel, clamp, loadImage, readFile, toast } from '../utils/helpers.js';
 import { photoTiles, selectedPhotos } from './images.js';
 import { cleanCrop, currentVersion, fieldVisible, moduleStyle } from '../model.js';
+import { languageSummary } from '../language-records.js';
 import { resolveResume53 } from '../resume-model53.js';
 import { ACHIEVEMENT_FIELDS, AWARD_FIELDS, BOOK_FIELDS, EDU_FIELDS, EXAM_FIELDS, EXP_FIELDS, MODULE_NAMES, PROFILE, MODULES } from '../constants.js';
 import { avatarEditor, draftHasContent } from './profile.js';
@@ -360,9 +361,12 @@ function exportRows22 () {
         r.push (body (ctx.state.statement.other, 'body', 'statement.other'))
       }
     }
-    if (key === 'academics') for (const [k, z, e] of [['languageLearning', '语言学习', 'Language learning'], ['certificates',
-    '证书与等级', 'Certificates']]) if (ctx.state.academics [k] && visible ('academics.' + k)) r.push (field (exportLabel (z,
-    e), ctx.state.academics [k], 'body', 'academics.' + k));
+    if (key === 'academics') {
+      const languages = languageSummary(ctx.state.academics);
+      for (const [k, z, e] of [['languageLearning', '语言学习', 'Language learning'], ['certificates', '证书与等级', 'Certificates']]) {
+        if (languages[k] && visible('academics.' + k)) r.push(field(exportLabel(z, e), languages[k], 'body', 'academics.' + k));
+      }
+    }
     if (key === 'strengths') for (const [k, z, e] of [['strengths', '个人特长', 'Skills'], ['hobbies', '兴趣爱好', 'Interests']]) if (ctx.state.statement [k] &&
     visible ('statement.' + k)) r.push (field (exportLabel (z, e), ctx.state.statement [k], 'body', 'statement.' + k));
     if (key === 'exams') for (const x of ctx.state.exams.filter (x => selected ('exams', x))) {
@@ -492,8 +496,11 @@ function selectionPanel () {
     x, [['stage', '教育阶段'], ...EDU_FIELDS])).join ('');
     if (k === 'statement') return field ('statement.zh', '中文个人陈述', ctx.state.statement.zh) + field ('statement.en', '英文个人陈述',
     ctx.state.statement.en) + field ('statement.other', (ctx.state.statement.otherLanguage || '小语种') + '个人陈述', ctx.state.statement.other);
-    if (k === 'academics') return field ('academics.languageLearning', '语言学习', ctx.state.academics.languageLearning) +
-    field ('academics.certificates', '证书与等级', ctx.state.academics.certificates);
+    if (k === 'academics') {
+      const languages = languageSummary(ctx.state.academics);
+      return field('academics.languageLearning', '语言学习', languages.languageLearning) +
+        field('academics.certificates', '证书与等级', languages.certificates);
+    }
     if (k === 'strengths') return field ('statement.strengths', '个人特长', ctx.state.statement.strengths) + field ('statement.hobbies',
     '兴趣爱好', ctx.state.statement.hobbies);
     if (k === 'exams') return ctx.state.exams.map (x => record (k, x, EXAM_FIELDS, x.subjects.map ((sub, i) => '<div class="subject-choice"><strong>' +
