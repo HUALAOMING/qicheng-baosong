@@ -1254,7 +1254,7 @@ button[hidden]{
     height:auto
   }
   dialog{
-    max-height:85dvh;
+    max-height:85vh;max-height:85dvh;
     overflow:auto;
     padding:22px
   }
@@ -1670,7 +1670,7 @@ body[data-theme=blue] .sidebar .section-nav.selected{
   right:24px;
   bottom:152px;
   width:min(360px,calc(100vw - 32px));
-  max-height:65dvh;
+  max-height:65vh;max-height:65dvh;
   overflow-y:auto;
   background:var(--surface);
   border:1px solid var(--line);

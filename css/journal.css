@@ -43,7 +43,7 @@
   box-shadow:0 0 0 3px color-mix(in srgb,var(--journal-status-color) 12%,transparent)
 }
 .journal-calendar-hint{margin:1.1rem 0 0;color:var(--muted);font-size:.9rem}
-.journal-popover{position:fixed;inset:auto;margin:0;z-index:1000;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:20px;box-shadow:0 8px 20px #0001,0 28px 72px #0003;padding:1rem;transform-origin:top center}
+.journal-popover{position:fixed;inset:auto;margin:0;z-index:1000;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:20px;box-shadow:0 8px 20px #0001,0 28px 72px #0003;padding:1rem;transform-origin:top center}
 .journal-popover[hidden]{display:none!important}
 .journal-popover::backdrop{background:transparent}
 .journal-popover-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.7rem}

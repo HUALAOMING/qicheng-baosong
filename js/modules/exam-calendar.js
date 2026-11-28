@@ -1,3 +1,4 @@
+import {showQichengDialog} from '../utils/browser-dialog.js';
 import {$,$$,esc,tr,heading3,uid,toast} from '../utils/helpers.js';
 import {getExamScheduleResource} from '../resources.js';
 import {journalDateKey,journalValidDate,journalShiftDate} from './journal.js';
@@ -95,7 +96,7 @@ function examCalendarDialogs52(){
 function openExamDateMenu52(){
   const dialog=$('#examDateMenu52');if(!dialog)return;
   $('#examDateMenuTitle52').textContent=examCalendarSelected;
-  if(!dialog.open)dialog.showModal();
+  if(!dialog.open)showQichengDialog(dialog);
 }
 function openManualExamEditor52(id){
   const event=id?manualExamRecords52.get(id):null;
@@ -106,7 +107,7 @@ function openManualExamEditor52(id){
   for(const field of ['id','schoolName','date','stage','location'])form.elements.namedItem(field).value=value[field];
   $('#manualExamTitle52').textContent=tr(event?'编辑考试安排':'添加考试',event?'Edit examination':'Add exam');
   $('#manualExamError52').textContent='';
-  if(!dialog.open)dialog.showModal();
+  if(!dialog.open)showQichengDialog(dialog);
   form.elements.namedItem('schoolName').focus();
 }
 function refreshExamCalendar(focusDate){

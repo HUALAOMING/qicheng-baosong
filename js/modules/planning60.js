@@ -1,3 +1,4 @@
+import {showQichengDialog} from '../utils/browser-dialog.js';
 import {esc,tr,uid,toast,input,icon3} from '../utils/helpers.js';
 import {ctx} from '../state.js';
 import {storage} from '../storage.js';
@@ -253,7 +254,7 @@ function openPlanEditor60(kind,id,stageId=''){
   const dialog=document.getElementById('planEditor60');
   if(!row||!dialog)return;
   dialog.innerHTML=planEditorForm60(kind,row);
-  dialog.showModal();
+  showQichengDialog(dialog);
   const form=dialog.querySelector('form'), error=form.querySelector('[role="alert"]');
   const showError=e=>{error.textContent=e.message;error.focus();};
   form.querySelector('[data-plan-close60]').onclick=()=>dialog.close();

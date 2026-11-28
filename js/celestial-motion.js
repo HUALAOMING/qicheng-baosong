@@ -12,6 +12,7 @@ let celestialUserPaused = false;
 
 function applyCelestialTheme(theme) {
   if (document.body.dataset.theme !== theme) document.body.dataset.theme = theme;
+  if (document.documentElement.dataset?.qichengTheme !== theme) window.QichengStartup?.setTheme(theme);
   const color = theme === 'obsidian' ? '#080f23' : '#f8f5ed';
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta && meta.getAttribute('content') !== color) meta.setAttribute('content', color);
@@ -23,7 +24,7 @@ function celestialMotionPaused() {
 
 function syncCelestialMotion() {
   if (!celestialCamera) return;
-  const paused = celestialUserPaused || celestialReducedMotion.matches || document.hidden;
+  const paused = celestialUserPaused || celestialReducedMotion.matches || document.hidden || window.QichengStartup?.effective === 'compat';
   document.body.toggleAttribute('data-celestial-paused', paused);
   if (paused) celestialView?.skipTransition();
 }
@@ -53,7 +54,8 @@ function mountCelestialScene() {
   parallax.append(drift);
   mount.append(celestialCamera);
   syncCelestialMotion();
-  celestialReducedMotion.addEventListener('change', syncCelestialMotion);
+  if (celestialReducedMotion.addEventListener) celestialReducedMotion.addEventListener('change', syncCelestialMotion);
+  else celestialReducedMotion.addListener?.(syncCelestialMotion);
   document.addEventListener('visibilitychange', syncCelestialMotion);
 
   // Draw the fixed scene once, after the first render can paint the workspace.
@@ -64,7 +66,7 @@ function mountCelestialScene() {
   if ('requestIdleCallback' in window) window.requestIdleCallback(draw, {timeout:400});
   else setTimeout(draw, 0);
 
-  if (celestialLowPower || !matchMedia('(pointer: fine)').matches) return;
+  if (celestialLowPower || window.QichengStartup?.effective === 'compat' || !matchMedia('(pointer: fine)').matches) return;
   let pointerFrame, x = 0, y = 0;
   function paintParallax() {
     pointerFrame = undefined;
@@ -97,7 +99,7 @@ function updateCelestialScene(route, content) {
 function switchCelestialView(content, update) {
   celestialView?.skipTransition();
   if (!celestialCamera || !content || document.hidden || celestialReducedMotion.matches
-      || celestialLowPower || celestialMotionPaused()
+      || celestialLowPower || celestialMotionPaused() || window.QichengStartup?.effective === 'compat'
       || document.querySelector('dialog[open], #helpPanel:not([hidden]), #taskProgress521 > section')) return update();
   if (!document.startViewTransition) {
     if (update()) content.animate?.([{opacity:.55},{opacity:1}], {

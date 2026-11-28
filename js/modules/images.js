@@ -1,3 +1,4 @@
+import {showQichengDialog} from '../utils/browser-dialog.js';
 import {mountCropEditor532} from '../crop-editor532.js';
 import {rotatedSize532,cropRect532,normalizedCropRect532,fitCropRect532} from '../crop-geometry532.js';
 import { $, $$, clamp, esc, loadImage, toast, tr, moveIn } from '../utils/helpers.js';
@@ -87,7 +88,7 @@ async function openCropDialog(owner,index,queue=[]) {
    await save();next();
   }catch(error){toast(error.message);}
  }});
- dialog.showModal();
+ showQichengDialog(dialog);
 }
 
 function selectedPhotos () {

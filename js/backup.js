@@ -1,3 +1,4 @@
+import {showQichengDialog} from './utils/browser-dialog.js';
 import {validateRecords60} from './safety60-merge.js';
 import {initializeTimer53,waitForTimerWrites53} from './timer53.js';
 import {pendingFeatureRecords53,resetLoadedFeatures53,flushLoadedFeatures53} from './features53.js';
@@ -294,7 +295,7 @@ async function openBackupText () {
         toast (error.message);
       }
     };
-    dialog.showModal ();
+    showQichengDialog(dialog);
   }
   catch (error) {
     toast (tr ('无法读取备份：', 'Unable to read backup: ') + error.message);

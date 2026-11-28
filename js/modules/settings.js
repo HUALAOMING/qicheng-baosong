@@ -1,3 +1,4 @@
+import {showQichengDialog} from '../utils/browser-dialog.js';
 import {modularBackupMarkup54,bindModularBackup54} from '../modular-backup54.js';
 import {applyCelestialTheme, celestialMotionPaused, setCelestialMotionPaused} from '../celestial-motion.js';
 import {uiIcon53,enterPanel53} from '../ui53.js';
@@ -11,7 +12,8 @@ import {clearApplicationCache52} from '../local-files52.js';
 import { $, $$, esc, tr, toast, download } from '../utils/helpers.js';
 import { VERSION, UI_THEMES3 } from '../constants.js';
 import { scheduleSave } from '../autosave.js';
-import { clearAll, openBackupText } from '../backup.js';
+import { clearAll, openBackupText, saveAllLocal } from '../backup.js';
+import {flushRows60} from '../workbench-data60.js';
 import { render, go3, confirmAction } from '../app.js';
 import { pwa } from '../pwa.js';
 import { ctx } from '../state.js';
@@ -197,7 +199,7 @@ function openOfflineGuide () {
   '</p><p>' + tr ('招生网站、百科与地图数据来源等外部链接需要联网。院校资料、地图、编辑、预览、导出与备份可离线使用。', 'External admissions websites, encyclopedias and source links need internet. Built-in university information, maps, editing, previews, exports and backups work offline.') +
   '</p><p>' + tr ('可编辑 HTML 副本仍会完整打包程序和资料，方便留档；它不是可安装的 PWA。JSON 是日常备份的推荐方式。', 'Editable HTML copies still bundle the app and your materials. Use modular JSON and ZIP backups for routine backups; HTML copies are standalone documents.') +
   '</p><button id="closeOfflineGuide">' + tr ('关闭', 'Close') + '</button>';
-  dialog.showModal ();
+  showQichengDialog(dialog);
   $ ('#closeOfflineGuide').onclick = () => dialog.close ();
 }
 export { themeChoices, settingsPage, openSettings, openOfflineGuide, bindSettingsControls };
@@ -221,8 +223,9 @@ function bindSettingsNavigation53(){
  const panels=new Map(settingsCategories53.map(([key])=>{const node=document.createElement('div');node.dataset.settingsPanel53=key;pane.append(node);return[key,node];}));
  children.forEach((node,index)=>{let category='storage';if(index===0)category='appearance';else if(node.id==='homeSettings')category='navigation';else if(node.id==='resourceSettings')category='learning';else if(node.id==='modularBackup54')category='importexport';else if(node.querySelector('[data-pwa-status]'))category='updates';else if(node.classList.contains('settings-versions'))category='about';panels.get(category).append(node);});
  for(const [key,label]of settingsCategories53){const button=document.createElement('button');button.type='button';button.dataset.settingsCategory53=key;button.innerHTML=uiIcon53({appearance:'palette',navigation:'navigation',storage:'storage',importexport:'folder',learning:'learning',updates:'updates',about:'about'}[key])+'<span>'+label+'</span>';button.onclick=()=>selectSettingsCategory53(key);nav.append(button);}
- const appearance=document.createElement('section');appearance.className='settings-section';appearance.innerHTML='<h2>运行模式</h2><label class="field"><span>当前设备偏好</span><select id="runMode53"><option value="auto">自动选择</option><option value="full">完整版</option><option value="lite">精简版</option></select></label><p class="hint">当前为'+(isLite53()?'精简版':'完整版')+'。偏好仅保存在当前设备，不随跨设备备份传递；空间不足时编辑器提供只读审阅。</p>';panels.get('appearance').append(appearance);
+ const appearance=document.createElement('section');appearance.className='settings-section';appearance.innerHTML='<h2>界面布局</h2><label class="field"><span>当前设备偏好</span><select id="runMode53"><option value="auto">自动选择</option><option value="full">完整版</option><option value="lite">精简版</option></select></label><p class="hint">当前为'+(isLite53()?'精简版':'完整版')+'。偏好仅保存在当前设备，不随跨设备备份传递；空间不足时编辑器提供只读审阅。</p>';panels.get('appearance').append(appearance);
  const navigation=document.createElement('section');navigation.className='settings-section';navigation.innerHTML='<h2>启动与首页</h2><label class="field"><span>默认启动页面</span><select id="startRoute53"><option value="home">首页</option><option value="quiz">练习中心</option><option value="resumes">简历管理中心</option><option value="reading">阅读扩展</option><option value="learning-review">错题与收藏</option></select></label><label class="check"><input id="homeCards53" type="checkbox">显示首页学习状态卡片</label>';panels.get('navigation').prepend(navigation);
+ bindBrowserModeSettings(navigation);
  const learning=document.createElement('section');learning.className='settings-section';learning.innerHTML='<h2>默认练习偏好</h2><label class="field"><span>默认每组题数（1—200）</span><input id="defaultPractice53" type="number" min="1" max="200" step="1"></label><p class="hint">每组开始前仍可临时调整题数，不改变已开始的练习。</p><button data-go3="question-bank">打开题库管理</button>';panels.get('learning').prepend(learning);
  const about=document.createElement('section');about.className='settings-section';about.innerHTML='<h2>关于启程</h2><p>启程是一方陪伴你走向梦想的学习与成长工作台：在这里整理经历、打磨简历、记录阅读与练习，也把心仪的院校放在目光所及之处。资料保存在自己的设备上，离线时也能安心积累，让每一次认真都有迹可循，让每一分努力都有处安放。愿你不因路远而迟疑，不因步小而停歇，带着好奇与勇气，奔赴属于自己的辽阔。加油，下一程的风景，正等你亲自抵达。</p><button id="aboutOffline53">离线与数据说明</button>';panels.get('about').prepend(about);
  const updates=document.createElement('p');updates.className='hint';updates.textContent=tr('当前版本 '+VERSION+'。发现新版时可选择稍后。准备好后，可下载并保存进度后更新。','Version '+VERSION+'. Choose Later when a new version is offered. Download it and save your progress when you are ready to update.');panels.get('updates').append(updates);
@@ -231,5 +234,43 @@ function bindSettingsNavigation53(){
  const mode=root.querySelector('#runMode53'),start=root.querySelector('#startRoute53'),count=root.querySelector('#defaultPractice53'),cards=root.querySelector('#homeCards53');mode.value=deviceSettings53.mode;start.value=deviceSettings53.startRoute;count.value=deviceSettings53.practiceSize;cards.checked=deviceSettings53.homeCards;
  const change=(node,patch)=>{node.onchange=async()=>{node.disabled=true;try{await saveDeviceSettings53(patch());render();}catch(error){toast(error.message);node.disabled=false;}};};change(mode,()=>({mode:mode.value}));change(start,()=>({startRoute:start.value}));change(count,()=>({practiceSize:Number(count.value)}));change(cards,()=>({homeCards:cards.checked}));root.querySelector('#aboutOffline53').onclick=openOfflineGuide;
  selectSettingsCategory53(settingsCategory53);
+}
+function bindBrowserModeSettings(navigation) {
+ const startup = window.QichengStartup;
+ if (!startup) return;
+ const section = document.createElement('section');
+ section.className = 'settings-section';
+ const options = [
+  ['auto',tr('自动适配（默认）','Automatic (default)')],
+  ['standard',tr('标准模式','Standard')],
+  ['compat',tr('兼容模式','Compatibility')]
+ ];
+ const active = options.find(([value]) => value === startup.effective)[1];
+ section.innerHTML = '<h2>'+tr('运行模式','Browser mode')+'</h2><label class="field"><span>'+tr('浏览器适配','Browser support')+'</span><select id="browserMode602" aria-describedby="browserModeHint602">'+
+   options.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label><p class="hint" id="browserModeHint602">'+
+   tr('当前使用','Active mode: ')+active+tr('。切换时会保存进度并重新加载。三个模式共用本机资料。','. Changing modes saves progress and reloads the app. All modes share local data.')+'</p><p role="status" data-browser-mode-status></p>';
+ navigation.after(section);
+ const control = section.querySelector('select');
+ const status = section.querySelector('[data-browser-mode-status]');
+ control.value = startup.getMode();
+ control.onchange = async () => {
+   const value = control.value;
+   if (ctx.busy || ctx.persistencePaused || ctx.uploadBusy) {
+     status.textContent = tr('请等待当前操作完成后再切换。','Wait for the current operation before changing modes.');
+     control.value = startup.getMode();
+     return;
+   }
+   control.disabled = true;
+   status.textContent = tr('正在保存进度…','Saving progress…');
+   try {
+     await Promise.all([saveAllLocal(), flushRows60()]);
+     startup.setMode(value);
+     location.reload();
+   } catch (error) {
+     status.textContent = tr('未能切换运行模式。','Could not change browser mode. ') + error.message;
+     control.value = startup.getMode();
+     control.disabled = false;
+   }
+ };
 }
 export {selectSettingsCategory53,settingsCategories53};

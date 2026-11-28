@@ -230,7 +230,7 @@ async function pwaInstall () {
     }
     return;
   }
-  toast (isIOS () ? tr ('请在 Safari 点击分享按钮 → 添加到主屏幕。', 'In Safari, tap Share → Add to Home Screen.') : tr ('在浏览器菜单中选择“安装启程”或“安装应用”。请从 HTTPS 或 localhost 地址打开。',
+  toast (isIOS () ? tr ('请点击添加到主屏幕。', 'Tap Add to Home Screen.') : tr ('在浏览器菜单中选择“安装启程”或“安装应用”。请从 HTTPS 或 localhost 地址打开。',
   'Choose Install Qicheng / Install app in your browser menu. Open using HTTPS or localhost.'));
 }
 async function pwaApplyUpdate() {

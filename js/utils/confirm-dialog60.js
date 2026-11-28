@@ -1,3 +1,4 @@
+import {showQichengDialog} from './browser-dialog.js';
 function confirmDialog60(title, message, label, {danger=false,cancelLabel='取消'}={}) {
   const dialog = document.getElementById('confirmDialog');
   if (!dialog || dialog.open) return Promise.resolve(false);
@@ -18,7 +19,7 @@ function confirmDialog60(title, message, label, {danger=false,cancelLabel='取�
     };
     dialog.addEventListener('close',closed,{once:true});
     try {
-      dialog.showModal();
+      showQichengDialog(dialog);
       cancel.focus();
     } catch (error) {
       dialog.removeEventListener('close',closed);

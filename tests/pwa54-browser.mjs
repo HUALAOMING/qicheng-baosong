@@ -25,7 +25,7 @@ async function publishedBaseline531(){
 }
 const [oldFiles,newFiles]=await Promise.all([publishedBaseline531(),snapshot(root)]);
 const {version}=JSON.parse(newFiles.get('package.json'));
-const assets=[...newFiles.keys()].filter(name=>/^(index\.html|manifest\.webmanifest|css\/|js\/|data\/|assets\/|workers\/)/.test(name)&&!['data/static-resources.json','data/resources/manifest.json'].includes(name)).sort();
+const assets=[...newFiles.keys()].filter(name=>/^(index\.html|recovery\.html|manifest\.webmanifest|css\/|js\/|data\/|assets\/|workers\/)/.test(name)&&!['data/static-resources.json','data/resources/manifest.json'].includes(name)).sort();
 const hashes=Object.fromEntries(assets.map(name=>[name,createHash('sha256').update(newFiles.get(name)).digest('hex')]));
 const revision=createHash('sha256').update(JSON.stringify(hashes)).digest('hex').slice(0,12);
 const nextIndex=Buffer.concat([newFiles.get('index.html'),Buffer.from('\n<!-- a subsequent publication -->\n')]);
@@ -60,7 +60,7 @@ const report={browser:await browser.version(),actualDevice:'Windows headless Edg
 async function ready(target=page){await target.waitForFunction(()=>!!window.ResumeStudio);if(await target.locator('#startupChoice52[open]').count())await target.locator('#startupContinue52').click();}
 const go=(route,target=page)=>target.evaluate(route=>ResumeStudio.go3(route),route);
 const pwa=(method,target=page)=>target.evaluate(async({method,scope})=>(await import(scope+'js/pwa.js')).pwa[method](),{method,scope});
-async function check(name,fn){const start=Date.now();try{const detail=await fn();checks.push({name,status:'PASS',milliseconds:Date.now()-start,detail});console.log('PASS '+name);}catch(error){const diagnostic=await page.evaluate(async()=>({controller:navigator.serviceWorker.controller?.state,caches:await Promise.all((await caches.keys()).map(async name=>{const c=await caches.open(name);return {name,app:!!await c.match(new URL('js/app.js',location.href)),ui:!!await c.match(new URL('js/ui53.js',location.href))};})),detail:document.getElementById('startupErrorDetail')?.textContent})).catch(()=>({}));checks.push({name,status:'FAIL',error:error.stack,diagnostic,failedRequests:[...failedRequests]});console.log('FAIL '+name+': '+error.message);await page.screenshot({path:path.join(out,'failure-'+checks.length+'.png')}).catch(()=>{});}await writeFile(path.join(out,'summary.json'),JSON.stringify(report,null,2));}
+async function check(name,fn){const start=Date.now();try{const detail=await fn();checks.push({name,status:'PASS',milliseconds:Date.now()-start,detail});console.log('PASS '+name);}catch(error){const diagnostic=await page.evaluate(async()=>({controller:navigator.serviceWorker.controller?.state,caches:await Promise.all((await caches.keys()).map(async name=>{const c=await caches.open(name);return {name,app:!!await c.match(new URL('js/app.js',location.href)),ui:!!await c.match(new URL('js/ui53.js',location.href))};})),detail:document.getElementById('recoveryDiagnostics')?.value||document.getElementById('startupErrorDetail')?.textContent})).catch(()=>({}));checks.push({name,status:'FAIL',error:error.stack,diagnostic,failedRequests:[...failedRequests]});console.log('FAIL '+name+': '+error.message);await page.screenshot({path:path.join(out,'failure-'+checks.length+'.png')}).catch(()=>{});}await writeFile(path.join(out,'summary.json'),JSON.stringify(report,null,2));}
 try {
  await check('slow first visit shows startup progress before the workspace; PDF and Word work while offline resources prepare',async()=>{
   const fresh=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,locale:'zh-CN'});
@@ -74,7 +74,7 @@ try {
    await first.route('**/data/resources/daily-quotes.json',async route=>{requestQuotes();await waitForQuotes;await route.continue();});
    await first.goto(base,{waitUntil:'domcontentloaded'});
    try {
-    await Promise.race([quotesRequested,first.locator('#startupErrorDetail').waitFor({timeout:15000}).then(()=>assert.fail('startup failed'))]);
+    await Promise.race([quotesRequested,first.locator('#recoveryTitle').waitFor({timeout:15000}).then(()=>assert.fail('startup failed'))]);
     assert.equal(await first.locator('#startupProgress').evaluate(progress=>progress.value),2);
     assert.equal(await first.locator('#workspaceContent').count(),0);
     await first.screenshot({path:path.join(out,'first-visit-progress.png')});
@@ -98,7 +98,7 @@ try {
   await page.evaluate(async()=>{const r=await import('./js/resources.js');await r.initializeResources({metadataOnly:true});const target=r.listPracticeBankSummaries()[0].bank.id;await r.importResourceJSON({schemaVersion:1,bank:{id:'upgrade531-legacy',name:'5.3.0旧导入题包',subject:'english',section:'grammar',version:'1.0.0'},questions:[{id:'same-id',type:'true-false',question:'旧版导入升级后仍属于题库',answer:true,explanation:'升级保留解析'}]},{targetBankId:target});const note=await r.getQuestionLearning('upgrade531-legacy','same-id');await r.saveQuestionNote('upgrade531-legacy','same-id','升级保留个人笔记',{expectedRevision:note.noteRevision});window.__upgrade531Target=target;});
  });
  await check('legacy saved single-window update migrates to the current version without losing database',async()=>{
-  mode='new';assert.equal(await pwa('checkUpdate'),true);await Promise.all([page.waitForNavigation({waitUntil:'load'}),pwa('applyUpdate')]);await ready();assert.equal(await page.evaluate(()=>ResumeStudio.version),version);assert.equal(await page.evaluate(()=>ResumeStudio.getState().profile.name),'升级回归资料');assert.equal(httpErrors.length,0);
+  mode='new';assert.equal(await pwa('checkUpdate'),true);if(await page.locator('[data-pwa-offer]').isVisible())assert.equal(await pwa('downloadUpdate'),true);await Promise.all([page.waitForNavigation({waitUntil:'load'}),pwa('applyUpdate')]);await ready();assert.equal(await page.evaluate(()=>ResumeStudio.version),version);assert.equal(await page.evaluate(()=>ResumeStudio.getState().profile.name),'升级回归资料');assert.equal(httpErrors.length,0);
   const preserved=await page.evaluate(async()=>{const r=await import('./js/resources.js');await r.initializeResources({metadataOnly:true});const pack=r.listImportedQuizPackSummaries().find(p=>p.bank.id==='upgrade531-legacy'),result=await r.queryPracticeQuestions(pack.targetBankId,{keyword:'旧版导入升级',limit:30}),note=await r.getQuestionLearning('upgrade531-legacy','same-id');return {rows:result.items.map(q=>({id:q.id,source:q.sourceBankId})),note:note.note.text};});assert.deepEqual(preserved,{rows:[{id:'same-id',source:'upgrade531-legacy'}],note:'升级保留个人笔记'});
  });
  await check('offline restart and lazy school/map, quiz and document route work under GitHub Pages subpath',async()=>{

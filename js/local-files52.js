@@ -1,3 +1,4 @@
+import {showQichengDialog} from './utils/browser-dialog.js';
 import {go3} from './app.js';
 import {inspectStorage521} from './storage-status.js';
 import {ctx} from './state.js';
@@ -40,8 +41,8 @@ function showStartupChoice52(){
     if(!event.target.files?.length)return;
     dialog.close();
     const restored=await restoreBackup(event);
-    if(!restored)dialog.showModal();
+    if(!restored)showQichengDialog(dialog);
   };
-  dialog.showModal();
+  showQichengDialog(dialog);
 }
 export {saveLocalFile52,clearApplicationCache52,showStartupChoice52};

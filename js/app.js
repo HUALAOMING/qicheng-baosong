@@ -1,3 +1,4 @@
+import {showQichengDialog} from './utils/browser-dialog.js';
 import {confirmDialog60} from './utils/confirm-dialog60.js';
 import {applyCelestialTheme, updateCelestialScene, switchCelestialView} from './celestial-motion.js';
 import {preparePlanning60,planningPage60,bindPlanning60,refreshPlannerHome60,bindPlanClock60, planningNav60} from './modules/planning60.js';
@@ -54,7 +55,7 @@ async function v2Action (a) {
   const v = currentVersion ();
   if (a === 'openPreview') {
     const d = $ ('#composerPreview');
-    d.showModal ();
+    showQichengDialog(d);
     await refreshPreview ();
     return
   }

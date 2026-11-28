@@ -39,7 +39,10 @@ async function snapshotList60(){
 function safetyAllowed60(key){return !key.startsWith('@')&&!key.startsWith('session:')&&(!key.startsWith('meta:')||key==='meta:device-preferences53')&&!['__proto__','prototype','constructor'].includes(key);}
 async function captureBackup60(reason='完整备份'){
  const {records,clock}=await storage.getAll({withClock:true});
- for(const key of Object.keys(records))if(!safetyAllowed60(key))delete records[key];
+ return makeBackupEnvelope60(records,clock,reason);
+}
+async function makeBackupEnvelope60(records,clock,reason){
+ records=Object.fromEntries(Object.entries(records).filter(([key])=>safetyAllowed60(key)));
  const at=new Date().toISOString(),id=at.replace(/[^0-9]/g,'')+'-'+safetyId60();
  const payload={app:'Qicheng',backupVersion:4,createdAt:at,id,reason,clock,records};
  return {...payload,sha256:await safetyHash60(JSON.stringify(payload))};
@@ -243,4 +246,4 @@ async function safetyStatus60(){
  let permission='未授权';if(link)try{permission=await link.handle.queryPermission({mode:'readwrite'});}catch{permission='失效';}
  return {link,permission,clock:clock||0,pending:Math.max(0,(clock||0)-(link?.clock||0)),snapshots,error:safetyError60,checking:!!safetyRunning60};
 }
-export {guardFolderClear60,captureBackup60,verifyEnvelope60,createSnapshot60,readSnapshot60,snapshotList60,prepareUpgrade60,startSafety60,safetyStatus60,folderState60,readFolderBackup60,syncFolder60,publishFolder60,safetyPut60,safetyRead60,safetyHash60};
+export {guardFolderClear60,captureBackup60,makeBackupEnvelope60,verifyEnvelope60,createSnapshot60,readSnapshot60,snapshotList60,prepareUpgrade60,startSafety60,safetyStatus60,folderState60,readFolderBackup60,syncFolder60,publishFolder60,safetyPut60,safetyRead60,safetyHash60};

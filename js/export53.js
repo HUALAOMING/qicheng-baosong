@@ -1,3 +1,4 @@
+import {showQichengDialog} from './utils/browser-dialog.js';
 import {uiIcon53,colorPalette53,bindColorPalettes53,bindSegments53,bindDisclosures53} from './ui53.js';
 import {ctx} from './state.js';
 import {$,$$,esc,toast,safeFilename3,readFile,loadImage} from './utils/helpers.js';
@@ -42,7 +43,7 @@ function bindDesign53({mutate,rerender=render,versionId=ctx.state.activeVersion}
  const more=$('#moreDesignPhotos53');if(more)more.onclick=()=>{designPhotoLimit53+=50;rerender();};
  const paper=$('#designPaperImage53');if(paper)paper.onchange=async()=>{const file=paper.files?.[0];if(!file)return;try{if(file.size>20*1024*1024)throw new Error('背景图片请小于20MB。');const image=await loadImage(await readFile(file)),scale=Math.min(1,1600/Math.max(image.width,image.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);let data=canvas.toDataURL('image/png');while(data.length>5800000&&canvas.width>200){canvas.width=Math.round(canvas.width*.8);canvas.height=Math.round(canvas.height*.8);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);data=canvas.toDataURL('image/png');}change(v=>{preset(v).paperImage=data;});rerender();}catch(error){toast('背景未更改：'+error.message);}finally{paper.value='';}};
  const removePaper=$('#removeDesignPaper53');if(removePaper)removePaper.onclick=()=>{change(v=>{preset(v).paperImage='';});rerender();};
- $$('[data-large-preview53]').forEach(button=>button.onclick=async()=>{let dialog=$('#largePreview53');if(!dialog){dialog=document.createElement('dialog');dialog.id='largePreview53';document.body.append(dialog);}dialog.innerHTML='<button id="closeLargePreview53">关闭预览</button><div id="largePreviewContent53" class="page-preview"></div>';$('#closeLargePreview53').onclick=()=>dialog.close();dialog.showModal();await refreshDesignPreview53(versionId,'#largePreviewContent53');});
+ $$('[data-large-preview53]').forEach(button=>button.onclick=async()=>{let dialog=$('#largePreview53');if(!dialog){dialog=document.createElement('dialog');dialog.id='largePreview53';document.body.append(dialog);}dialog.innerHTML='<button id="closeLargePreview53">关闭预览</button><div id="largePreviewContent53" class="page-preview"></div>';$('#closeLargePreview53').onclick=()=>dialog.close();showQichengDialog(dialog);await refreshDesignPreview53(versionId,'#largePreviewContent53');});
  refreshDesignPreview53(versionId);
 }
 function exportCenterPage53(){

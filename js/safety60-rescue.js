@@ -1,4 +1,3 @@
-import {confirmDialog60} from './utils/confirm-dialog60.js';
 import {storage} from './storage.js';
 import {loadBuiltinData} from './data.js';
 import {verifyBackup521} from './backup.js';
@@ -36,7 +35,7 @@ async function rescueReplace60(file,expectedClock){
  if(clock!==expectedClock)throw new Error('比较期间另一窗口已写入，请重新选择来源。');
  await storage.replaceAll(file.records,{expectedClock:clock,suspendFolder:true});
 }
-async function bindRescue60(panel){
+async function bindRescue60(panel,retry=()=>location.reload()){
  await loadBuiltinData();
  panel.innerHTML='<h2>启动修复</h2><p>从完整备份重建工作区。提交前会保存原库逐条记录与附件字节。修复完成后可在数据与存储导出原库保护副本。</p><label>选择完整 JSON<input type="file" accept=".json,application/json" data-rescue-file></label><div class="actions"><button data-rescue-folder>重新选择外部文件夹</button><button data-rescue-download>导出上次修复前的原库</button></div><label data-rescue-version-label hidden>选择外部版本<select data-rescue-version></select></label><div class="actions"><button data-rescue-inspect hidden>校验并预览</button><button data-rescue-apply hidden>完整恢复此版本</button><button data-rescue-cancel>取消</button></div><p data-rescue-notice role="status"></p>';
  const item=s=>panel.querySelector('[data-rescue-'+s+']'),note=text=>item('notice').textContent=text;
@@ -66,8 +65,8 @@ async function bindRescue60(panel){
  item('version').onchange=reset;
  item('inspect').onclick=run(async()=>{reset();await preview(await readFolderBackup60(folder,item('version').value));});
  item('apply').onclick=run(async()=>{
-  if(!source||!await confirmDialog60('完整替换故障工作区？','所选备份将替换当前工作区。提交前会保存并校验原库保护副本。','确认恢复',{danger:true}))return;
-  note('正在保存原库并验证恢复文件…');await rescueReplace60(source,clock);location.reload();
+  if(!source||!window.confirm('完整替换故障工作区？所选备份将替换当前工作区。提交前会保存并校验原库保护副本。'))return;
+  note('正在保存原库并验证恢复文件…');await rescueReplace60(source,clock);retry();
  });
  item('download').hidden=!await safetyRead60('last-rescue');item('download').onclick=run(downloadRaw60);
  item('cancel').onclick=()=>panel.replaceChildren();

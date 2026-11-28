@@ -1,3 +1,4 @@
+import {showQichengDialog} from './browser-dialog.js';
 import { ctx } from '../state.js';
 import { EN } from '../data.js';
 // 启程 · js/utils/helpers.js
@@ -106,7 +107,7 @@ function download22 (content, mime, name) {
       }
     };
     $ ('#closeDownload').onclick = () => dialog.close ();
-    if (! dialog.open) dialog.showModal ();
+    if (! dialog.open) showQichengDialog(dialog);
     translateUI ();
     dialog.onclose = () => {
       const previous = ctx.activeDownload;

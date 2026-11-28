@@ -1,3 +1,4 @@
+import {showQichengDialog} from './utils/browser-dialog.js';
 import {$,toast,download} from './utils/helpers.js';
 function quizAIInstructions52(){
   return `请根据我随后给出的主题、资料、题量和难度，为“启程系统”制作可直接导入的题库文件。你负责生成题目 JSON，不是介绍如何制作软件。若我的需求缺少主题、数量或来源，请先向我确认；不要擅自补全来源中的事实。优先忠于我提供的教材、原文或练习题。你可以在推理中完成核对，但最终答复只能包含一个完整、严格有效的 JSON 对象，第一字符为 {，最后字符为 }，不要 Markdown 代码围栏、注释、解释、下载链接、前言、尾注、省略号或 JSON 以外的内容。我会把你的输出保存为 UTF-8 编码的 .json 文件，在启程“设置 → 题库与资源 → 导入本地 JSON”导入。
@@ -69,7 +70,7 @@ async function copyQuizBrief531(){
   catch{
     let dialog=$('#copyAI52');if(!dialog){dialog=document.createElement('dialog');dialog.id='copyAI52';dialog.className='startup-choices52 copy-ai52';document.body.append(dialog);}
     dialog.innerHTML='<h2>复制AI说明</h2><p>浏览器未开放自动复制，请复制下方简短背景，补充需求，并附上下载的完整指令md文档。</p><textarea readonly aria-label="给AI的简短说明"></textarea><button type="button">关闭</button>';
-    dialog.querySelector('textarea').value=text;dialog.querySelector('button').onclick=()=>dialog.close();dialog.showModal();dialog.querySelector('textarea').select();
+    dialog.querySelector('textarea').value=text;dialog.querySelector('button').onclick=()=>dialog.close();showQichengDialog(dialog);dialog.querySelector('textarea').select();
   }
 }
 // Retain the old entry point for callers while keeping clipboard content short.

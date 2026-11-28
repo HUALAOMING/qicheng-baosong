@@ -1,3 +1,4 @@
+import {showQichengDialog} from '../utils/browser-dialog.js';
 import {timerCard53,bindTimer53,validateTimer53} from '../timer53.js';
 import {lineChart3} from './dashboard.js';
 import {deviceSettings53} from '../runtime53.js';
@@ -376,7 +377,7 @@ function homeOpenWeeklyQuotes() {
   weeklySearch='';weeklyPickerSources=weeklyQuoteSources();weeklySource=weeklyPickerSources[0]?.key||'quotes';
   let dialog=$('#weeklyQuoteDialog52');
   if(!dialog){dialog=document.createElement('dialog');dialog.id='weeklyQuoteDialog52';dialog.className='weekly-quote-dialog52';dialog.setAttribute('aria-labelledby','weeklyQuoteTitle52');document.body.append(dialog);dialog.addEventListener('close',()=>{dialog._weeklyDragCleanup52?.();dialog.remove();});}
-  renderWeeklyQuoteDialog(dialog);if(!dialog.open)dialog.showModal();
+  renderWeeklyQuoteDialog(dialog);if(!dialog.open)showQichengDialog(dialog);
 }
 function renderWeeklyQuoteDialog(dialog) {
   dialog._weeklyDragCleanup52?.();
@@ -423,7 +424,7 @@ export {refreshHomeOverviewView53};
 function homeDisplayPicker53(){
  const candidates=homeSchoolCandidates(),shown=homeDisplayedSchools53(),featured=homeFeaturedSchool().name;let dialog=document.getElementById('homeSchoolDisplay53');if(!dialog){dialog=document.createElement('dialog');dialog.id='homeSchoolDisplay53';document.body.append(dialog);}
  dialog.innerHTML='<form><h2>编辑展示梦想院校</h2><p>最多展示 5 所；点击首页的小卡片可切换主要展示院校。</p><div class="home-school-options53">'+candidates.map(name=>'<label><input type="checkbox" name="school" value="'+esc(name)+'" '+(shown.includes(name)?'checked':'')+'><span>'+esc(name)+'</span></label>').join('')+'</div><label class="field"><span>主要展示院校</span><select name="featured">'+candidates.map(name=>'<option value="'+esc(name)+'" '+(name===featured?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label><p role="alert"></p><div class="actions"><button type="button" data-home-school-cancel53>取消</button><button type="submit" class="primary">保存选择</button></div></form>';
- dialog.querySelector('[data-home-school-cancel53]').onclick=()=>dialog.close();dialog.querySelector('form').onsubmit=async e=>{e.preventDefault();const data=new FormData(e.currentTarget),names=data.getAll('school').map(String),main=String(data.get('featured')||'');if(names.length>5||(!names.length&&candidates.length)||main&&!names.includes(main)){dialog.querySelector('[role=alert]').textContent='请选择 1—5 所院校，并确保主要展示院校已选中。';return;}try{await saveHomePreferences({displaySchools:names,featuredSchool:main});dialog.close();render();}catch(error){dialog.querySelector('[role=alert]').textContent=error.message;}};dialog.showModal();
+ dialog.querySelector('[data-home-school-cancel53]').onclick=()=>dialog.close();dialog.querySelector('form').onsubmit=async e=>{e.preventDefault();const data=new FormData(e.currentTarget),names=data.getAll('school').map(String),main=String(data.get('featured')||'');if(names.length>5||(!names.length&&candidates.length)||main&&!names.includes(main)){dialog.querySelector('[role=alert]').textContent='请选择 1—5 所院校，并确保主要展示院校已选中。';return;}try{await saveHomePreferences({displaySchools:names,featuredSchool:main});dialog.close();render();}catch(error){dialog.querySelector('[role=alert]').textContent=error.message;}};showQichengDialog(dialog);
 }
 function bindHomeCustomization53(){
  const root=document.querySelector('.home-beta');if(!root||root.dataset.customized53)return;root.dataset.customized53='true';

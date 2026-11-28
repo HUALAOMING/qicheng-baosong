@@ -1,3 +1,4 @@
+import {showQichengDialog} from '../utils/browser-dialog.js';
 import { storage } from '../storage.js';
 import { compactSnapshot } from '../backup.js';
 import { cancelPendingSave, initializeSaving301, save, scheduleSave } from '../autosave.js';
@@ -402,7 +403,7 @@ function openMarkdownImport31 () {
   '</h2><p>' + tr ('使用样板或启程导出的 .md 文档。同名字段会覆盖；文档未包含的内容保留。', 'Use a template or exported .md file. Included fields replace their values; omitted content stays unchanged.') +
   '</p><label class="md-upload31">' + icon3 ('folder') + '<span>' + tr ('选择 .md 文档', 'Choose a .md file') + '</span><input type="file" id="mdFile31" accept=".md,text/markdown" hidden></label><p id="mdError31" class="md-error31" hidden></p><div class="md-progress31" id="mdProgress31" hidden><div class="progress-label31"><span id="mdStatus31"></span><span id="mdPercent31">0%</span></div><progress id="mdBar31" max="100" value="0"></progress></div><div class="actions"><button id="mdClose31">' +
   tr ('关闭', 'Close') + '</button></div>';
-  d.showModal ();
+  showQichengDialog(d);
   $ ('#mdClose31').onclick = () => d.close ();
   d.oncancel = e => {
     if (ctx.busy) e.preventDefault ()

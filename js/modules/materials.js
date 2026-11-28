@@ -1,3 +1,4 @@
+import {showQichengDialog} from '../utils/browser-dialog.js';
 import {folderName54, createFolder54, renameFolder54, moveFiles54, removeFolder54, renameFile54, filterFiles54} from '../file-model54.js';
 import {generateFilesArchive54} from '../modular-backup54.js';
 import { storage } from '../storage.js';
@@ -183,7 +184,7 @@ function materialDialog54(title, body, apply) {
   dialog.innerHTML='<form><h2>'+esc(title)+'</h2>'+body+'<p id="materialError54" class="hint" role="alert"></p><div class="actions"><button type="button" data-material-cancel54>'+tr('取消','Cancel')+'</button><button type="submit" class="primary">'+tr('确认','Confirm')+'</button></div></form>';
   dialog.querySelector('[data-material-cancel54]').onclick=()=>dialog.close();
   dialog.querySelector('form').onsubmit=event=>{event.preventDefault();try{apply();dialog.close();changed();}catch(error){$('#materialError54').textContent=error.message;}};
-  dialog.showModal();dialog.querySelector('input,select')?.focus();
+  showQichengDialog(dialog);dialog.querySelector('input,select')?.focus();
 }
 function showFolderDialog54(id) {
   const folder=(ctx.state.assetFolders||[]).find(folder=>folder.id===id);
@@ -230,7 +231,7 @@ function showPicker3 (owner) {
   tr ('资料中心暂无可选文件。请先上传。', 'Upload some materials first.') + '</div>') + '</div><div class="dialog-actions3"><button data-close-dialog3="assetPicker3">' +
   tr ('取消', 'Cancel') + '</button><button class="primary" id="applyAssetPicker3">' + tr ('添加所选', 'Attach selected') +
   '</button></div>';
-  d.showModal ();
+  showQichengDialog(d);
   $$ ('[data-close-dialog3]').forEach (b => b.onclick = () => d.close ());
   $ ('#applyAssetPicker3').onclick = async () => {
     const queue = [];
@@ -333,7 +334,7 @@ function showAttach3 (id) {
   '' : '<p>' + tr ('请先录入一条记录。', 'Save a record first.') + '</p>') + '<div class="actions"><button>' + tr ('取消', 'Cancel') +
   '</button><button type="button" class="primary" id="applyAttachment3" ' + (! destinations.length ? 'disabled' : '') +
   '>' + tr ('确认关联', 'Attach') + '</button></div></form>';
-  d.showModal ();
+  showQichengDialog(d);
   $ ('#applyAttachment3').onclick = async () => {
     const owner = $ ('#attachmentDestination3').value, ref = linkAsset3 (a, owner);
     d.close ();
@@ -410,7 +411,7 @@ async function openAsset521(id){
  const token=++assetOpenSequence521;
  let dialog=$('#assetViewer521');if(!dialog){dialog=document.createElement('dialog');dialog.id='assetViewer521';document.body.append(dialog);}
  const cleanup=()=>{if(openedAssetURL521)URL.revokeObjectURL(openedAssetURL521);openedAssetURL521=null;};cleanup();
- dialog.replaceChildren();const title=document.createElement('h2'),status=document.createElement('p'),close=document.createElement('button');title.textContent=asset.name;status.textContent='正在读取原始文件…';close.textContent='关闭';close.onclick=()=>dialog.close();dialog.append(title,status,close);dialog.onclose=()=>{assetOpenSequence521++;cleanup();dialog.replaceChildren();};if(!dialog.open)dialog.showModal();
+ dialog.replaceChildren();const title=document.createElement('h2'),status=document.createElement('p'),close=document.createElement('button');title.textContent=asset.name;status.textContent='正在读取原始文件…';close.textContent='关闭';close.onclick=()=>dialog.close();dialog.append(title,status,close);dialog.onclose=()=>{assetOpenSequence521++;cleanup();dialog.replaceChildren();};if(!dialog.open)showQichengDialog(dialog);
  try{const blob=await storage.assetBlob(asset);if(token!==assetOpenSequence521||!dialog.open)return;
   if(blob.type.startsWith('image/')){openedAssetURL521=URL.createObjectURL(blob);const img=document.createElement('img');img.alt=asset.name;img.style.cssText='max-width:100%;max-height:70vh;object-fit:contain';img.src=openedAssetURL521;dialog.insertBefore(img,close);await img.decode();status.textContent='原图 · '+formatSize3(blob.size);}
   else if((blob.type.startsWith('text/')||/\.(json|md|csv)$/i.test(asset.name))&&blob.size<=2*1024*1024){const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;max-height:65vh;overflow:auto';pre.textContent=await blob.text();if(token!==assetOpenSequence521)return;dialog.insertBefore(pre,close);status.textContent='原始文件 · '+formatSize3(blob.size);}

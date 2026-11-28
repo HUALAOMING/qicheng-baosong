@@ -1,0 +1,120 @@
+/* Shared by the standalone recovery document and portable offline copies. */
+#recoveryPage {
+  --recovery-surface: #fffdfa;
+  --recovery-ink: #1d2a3b;
+  --recovery-muted: #4f5d6e;
+  --recovery-border: #d7d0c3;
+  --recovery-accent: #85540b;
+  --recovery-primary-bg: #f4cc65;
+  --recovery-note: #f8efda;
+  --recovery-danger: #ae2e32;
+  color: var(--recovery-ink);
+  background: var(--recovery-surface);
+  border: 1px solid var(--recovery-border);
+  border-radius: 20px;
+  width: min(100%, 660px);
+  margin: 0 auto;
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  text-align: left;
+  box-sizing: border-box;
+}
+html[data-qicheng-recovery], html[data-qicheng-recovery] body { margin: 0; }
+html[data-qicheng-recovery] body {
+  background: #f8f5ed;
+  padding: 40px 20px;
+  padding-top: max(40px, env(safe-area-inset-top));
+  padding-bottom: max(40px, env(safe-area-inset-bottom));
+}
+html[data-qicheng-theme="obsidian"] #recoveryPage {
+  color-scheme: dark;
+  --recovery-surface: #151e31;
+  --recovery-ink: #f8f2e7;
+  --recovery-muted: #c2cbd7;
+  --recovery-border: #43506a;
+  --recovery-accent: #ffd174;
+  --recovery-primary-bg: #ffc45f;
+  --recovery-note: #272f42;
+  --recovery-danger: #ff9c9f;
+}
+html[data-qicheng-recovery][data-qicheng-theme="obsidian"] body { background: #080f23; }
+@media (prefers-color-scheme: dark) {
+  html[data-qicheng-recovery]:not([data-qicheng-theme]) body { background: #080f23; }
+  html:not([data-qicheng-theme]) #recoveryPage {
+    color-scheme: dark;
+    --recovery-surface: #151e31;
+    --recovery-ink: #f8f2e7;
+    --recovery-muted: #c2cbd7;
+    --recovery-border: #43506a;
+    --recovery-accent: #ffd174;
+    --recovery-primary-bg: #ffc45f;
+    --recovery-note: #272f42;
+    --recovery-danger: #ff9c9f;
+  }
+}
+#recoveryPage [hidden] { display: none !important; }
+#recoveryPage * { box-sizing: border-box; }
+#recoveryPage .recovery-heading { padding: 32px 32px 20px; text-align: center; }
+#recoveryPage .recovery-brand { display: inline-flex; align-items: center; font-size: 18px; }
+#recoveryPage .recovery-brand img { margin-right: 10px; }
+#recoveryPage h1 { margin: 12px 0 8px; font-size: clamp(24px, 5vw, 34px); line-height: 1.25; }
+#recoveryPage h2 { font-size: 17px; margin: 0 0 12px; }
+#recoveryPage p { margin: 0 0 12px; color: var(--recovery-muted); overflow-wrap: break-word; }
+#recoveryPage .recovery-heading p { margin: 0 auto; max-width: 33em; }
+#recoveryPage .recovery-content { padding: 0 32px 24px; }
+#recoveryPage .recovery-note { background: var(--recovery-note); border-radius: 10px; padding: 10px 14px; margin-bottom: 18px; }
+#recoveryPage .recovery-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#recoveryPage .recovery-section { border-top: 1px solid var(--recovery-border); margin: 20px 0 0; padding: 15px 0 0; }
+#recoveryPage .recovery-section p:empty, #recoveryPage section:empty { display: none; }
+#recoveryPage [role="status"] { margin: 10px 0 0; }
+#recoveryPage button, #recoveryPage a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 13px;
+  font: inherit;
+  color: var(--recovery-ink);
+  border: 1px solid var(--recovery-border);
+  border-radius: 9px;
+  background: var(--recovery-surface);
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#recoveryPage button:disabled { opacity: .58; cursor: default; }
+#recoveryPage button:hover:not(:disabled), #recoveryPage a:hover { border-color: var(--recovery-accent); }
+#recoveryPage .recovery-primary { background: var(--recovery-primary-bg); color: #231b0b; border-color: transparent; font-weight: 650; }
+#recoveryPage[data-single-retry] #retryStartup { grid-column: 1 / -1; }
+#recoveryPage button:focus, #recoveryPage a:focus, #recoveryPage summary:focus,
+#recoveryPage input:focus, #recoveryPage select:focus, #recoveryPage textarea:focus {
+  outline: 2px solid var(--recovery-accent);
+  outline-offset: 3px;
+}
+#recoveryPage summary { cursor: pointer; font-weight: 650; padding: 6px 0; min-height: 38px; }
+#recoveryPage label { display: block; color: var(--recovery-muted); margin: 8px 0; }
+#recoveryPage textarea, #recoveryPage input:not([type=file]), #recoveryPage select {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px;
+  margin: 4px 0 10px;
+  font: inherit;
+  color: var(--recovery-ink);
+  background: var(--recovery-note);
+  border: 1px solid var(--recovery-border);
+  border-radius: 8px;
+}
+#recoveryPage textarea { resize: vertical; font: 13px/1.55 ui-monospace, Consolas, monospace; }
+#recoveryPage .recovery-danger h2, #recoveryPage #clearEmergency, #recoveryPage #recoveryClearConfirm { color: var(--recovery-danger); }
+#recoveryPage #clearEmergency, #recoveryPage #recoveryClearConfirm { border-color: var(--recovery-danger); }
+#recoveryPage #recoveryClearStep, #recoveryPage #emergencyRestorePanel:not(:empty) {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--recovery-border);
+  border-radius: 10px;
+}
+#recoveryPage input[type=file] { display: block; max-width: 100%; }
+@media (max-width: 460px) {
+  html[data-qicheng-recovery] body { padding-left: 12px; padding-right: 12px; padding-top: 20px; }
+  #recoveryPage .recovery-heading { padding: 22px 16px 16px; }
+  #recoveryPage .recovery-content { padding: 0 16px 18px; }
+}

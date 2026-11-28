@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN" data-qicheng-recovery>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="qicheng-version" content="6.0.2">
+<title>启程无法正常加载</title>
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/recovery.css">
+<script defer src="js/launch.js"></script>
+<script defer src="js/recovery.js" onerror="document.getElementById('emergencyStatus').textContent='恢复工具未能加载。请联网后重新加载。'"></script>
+</head>
+<body>
+<main id="recoveryPage" aria-labelledby="recoveryTitle">
+  <header class="recovery-heading">
+    <div class="recovery-brand"><img src="assets/icons/icon.svg" width="48" height="48" alt=""><strong>启程</strong></div>
+    <h1 id="recoveryTitle" tabindex="-1">启程无法正常加载</h1>
+    <p id="recoveryReason">启动未完成。可能是浏览器能力不足、启动资源缺失，或本地数据暂时无法读取。</p>
+  </header>
+
+  <div class="recovery-content">
+    <p class="recovery-note">切换运行模式或重新加载不会主动删除本地数据。</p>
+    <div class="recovery-actions">
+      <button type="button" id="recoveryCompat" class="recovery-primary" hidden>进入兼容模式</button>
+      <a href="index.html" id="retryStartup">重新加载</a>
+      <button type="button" id="recoveryAuto" hidden>返回自动适配</button>
+      <button type="button" id="recoveryStandard" hidden>返回标准模式</button>
+    </div>
+
+    <section class="recovery-section" aria-labelledby="recoveryData">
+      <h2 id="recoveryData">备份与恢复</h2>
+      <div class="recovery-actions">
+        <button type="button" id="exportEmergency" disabled>导出本地数据</button>
+        <button type="button" id="restoreEmergency" disabled aria-controls="emergencyRestorePanel">恢复已有数据</button>
+      </div>
+      <section id="emergencyRestorePanel"></section>
+      <p id="emergencyStatus" role="status"></p><noscript>请启用 JavaScript 后再使用备份和恢复工具。</noscript>
+    </section>
+
+    <details class="recovery-section">
+      <summary>技术诊断</summary>
+      <label class="recovery-diagnostic-label" for="recoveryDiagnostics">应用版本、浏览器与启动错误</label>
+      <textarea id="recoveryDiagnostics" rows="7" readonly spellcheck="false"></textarea>
+      <button type="button" id="recoveryCopy" disabled>复制诊断信息</button>
+      <p id="recoveryCopyStatus" role="status"></p>
+    </details>
+
+    <section class="recovery-section recovery-danger" aria-labelledby="recoveryDanger">
+      <h2 id="recoveryDanger">危险操作</h2>
+      <button type="button" id="clearEmergency" disabled aria-controls="recoveryClearStep" aria-expanded="false">清除本地数据</button>
+      <form id="recoveryClearStep" hidden>
+        <p>此操作会删除此启程地址的工作区、学习记录、图片与附件。请先把备份保存到设备。</p>
+        <label for="recoveryClearText">输入「清除本地数据」以确认</label>
+        <input id="recoveryClearText" name="confirmation" type="text" autocomplete="off" spellcheck="false" required>
+        <div class="recovery-actions">
+          <button type="button" id="recoveryClearCancel">取消</button>
+          <button type="submit" id="recoveryClearConfirm" disabled>确认清除</button>
+        </div>
+        <p id="recoveryClearStatus" role="status"></p>
+      </form>
+    </section>
+  </div>
+</main>
+</body>
+</html>

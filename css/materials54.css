@@ -17,7 +17,7 @@
 .asset-info h3{overflow-wrap:anywhere}
 .asset-info .actions{display:flex;flex-wrap:wrap;gap:7px}
 .asset-info .actions button{min-height:36px}
-.material-dialog54{width:min(460px,calc(100vw - 32px));max-height:85dvh;overflow:auto}
+.material-dialog54{width:min(460px,calc(100vw - 32px));max-height:85vh;max-height:85dvh;overflow:auto}
 .material-dialog54 form{display:grid;gap:12px}
 .material-dialog54 h2{margin-bottom:2px}
 .material-dialog54 .actions{justify-content:flex-end}

@@ -5,7 +5,7 @@
 .plan-line60 p, .plan-meter60 small { margin:.35rem 0; }
 .plan-columns60, .plan-fields60 { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:1rem 1.5rem; }
 .plan-meter60 { display:grid; gap:.3rem; margin:.7rem 0; min-width:0; }
-#planEditor60 { width:min(41rem,calc(100vw - 2rem)); max-width:none; max-height:85dvh; overflow:auto; padding:clamp(1rem,3vw,1.4rem); border-radius:16px; box-shadow:var(--ui-dialog-shadow); }
+#planEditor60 { width:min(41rem,calc(100vw - 2rem)); max-width:none; max-height:85vh;max-height:85dvh; overflow:auto; padding:clamp(1rem,3vw,1.4rem); border-radius:16px; box-shadow:var(--ui-dialog-shadow); }
 #planEditor60 .field { margin:0; min-width:0; }
 #planEditor60 .plan-stage-fields60 { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.85rem; }
 .plan-stage-fields60 > :first-child,.plan-stage-fields60 > :last-child { grid-column:1/-1; }

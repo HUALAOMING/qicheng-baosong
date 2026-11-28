@@ -132,7 +132,15 @@ self.addEventListener('fetch',event => {
   if(request.method !== 'GET' || url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
   if(request.cache === 'no-store') return;
   if(request.mode === 'navigate') {
-    event.respondWith(currentResource(new URL('index.html',self.registration.scope).href));
+    const recoveryURL = new URL('recovery.html', self.registration.scope);
+    const isRecovery = URLS.has(recoveryURL.href) && url.pathname === recoveryURL.pathname;
+    const entryURL = isRecovery ? recoveryURL : new URL('index.html', self.registration.scope);
+    event.respondWith((async () => {
+      const entry = await currentResource(entryURL.href);
+      if (entry.ok || isRecovery || !URLS.has(recoveryURL.href)) return entry;
+      const recovery = await currentResource(recoveryURL.href);
+      return recovery.ok ? recovery : entry;
+    })());
     return;
   }
   const cleanURL = new URL(url); cleanURL.search = ''; cleanURL.hash = '';

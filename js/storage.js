@@ -3,6 +3,7 @@ const DATABASE_NAME='qicheng-v4'+(globalThis.QICHENG_EMBEDDED?.id?'-copy-'+globa
 const DATABASE_VERSION=2, STORE='records', STORAGE_INTERNAL521='@521:';
 let connection=null, opening=null, activityTracking=false, storageLastCommit521=null;
 const storageObserved521=new Map();
+const storageOriginalSources521=new WeakMap();
 // Pin the running page to the database it opened. A full restore can import
 // the same logical row ID and revision as the unrelated row it replaces.
 const storageGenerationKey60='@521:restore-generation';
@@ -59,7 +60,22 @@ function storageDataBlob521(data){if(typeof data!=='string'||!/^data:.*;base64,/
 async function storageBlobData521(blob){const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));return 'data:'+(blob.type||'application/octet-stream')+';base64,'+btoa(binary);}
 function storagePlaceholder521(asset){return asset.kind==='image'?'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==':'data:'+(asset.mime||'application/octet-stream')+';base64,';}
 function storageMetadataCopy521(value,assetIDs){if(!value||typeof value!=='object')return value;if(Array.isArray(value))return value.map(v=>storageMetadataCopy521(v,assetIDs));return Object.fromEntries(Object.entries(value).filter(([key])=>!(key==='data'&&assetIDs.has(value.assetId))).map(([key,v])=>[key,storageMetadataCopy521(v,assetIDs)]));}
-async function storagePrepareCurrent521(snapshot){const assetIDs=new Set((snapshot.assets||[]).map(a=>a.id)),clean=storageMetadataCopy521({...snapshot,assets:[]},assetIDs),blobs={};for(const asset of snapshot.assets||[]){const {data,...meta}=asset;if(!meta._assetBlobRef){const blob=storageDataBlob521(data),ref=asset.id+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);meta._assetBlobRef=ref;meta._assetPreview=storagePlaceholder521(asset);blobs[STORAGE_INTERNAL521+'blob:'+ref]=blob;}else meta._assetPreview=storagePlaceholder521(asset);clean.assets.push(meta);}return {rows:storageWorkspaceRows521(clean),blobs,clean};}
+async function storagePrepareCurrent521(snapshot){const assetIDs=new Set((snapshot.assets||[]).map(a=>a.id)),clean=storageMetadataCopy521({...snapshot,assets:[]},assetIDs),blobs={};for(const asset of snapshot.assets||[]){const {data,...meta}=asset;if(!meta._assetBlobRef){const blob=storageDataBlob521(data),ref=asset.id+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);meta._assetBlobRef=ref;meta._assetPreview=storagePlaceholder521(asset);storageOriginalSources521.set(blob,data);blobs[STORAGE_INTERNAL521+'blob:'+ref]=blob;}else meta._assetPreview=storagePlaceholder521(asset);clean.assets.push(meta);}return {rows:storageWorkspaceRows521(clean),blobs,clean};}
+// Older IndexedDB engines may reject Blob serialization synchronously. Keep the
+// original bytes at the same private key and within the same transaction.
+function storagePut521(store,key,value){
+ try {store.put(value,key);}
+ catch(error){
+  const original=storageOriginalSources521.get(value);
+  if(original===undefined||!(error.name==='DataCloneError'||/BlobURLs are not yet supported/i.test(error.message)))throw error;
+  store.put(original,key);
+ }
+}
+function storageOriginalBlob521(value,asset){
+ if(value instanceof Blob)return value;
+ if(typeof value==='string')return storageDataBlob521(value);
+ throw new Error('原始附件丢失：'+(asset.name||asset.id));
+}
 function storageEqual521(a,b){return JSON.stringify(a)===JSON.stringify(b);}
 async function storageMutate521(records,removeKeys=[],options={}){const keys=[...new Set([...Object.keys(records),...removeKeys])];if(!keys.length)return;const outcome=await storageTransaction('readwrite',(store,done,tx,abort)=>{const existing={},revisions={};let pending=keys.length*2+1,clock=0;const finish=()=>{if(--pending)return;try{
  if(options.expectedClock!==undefined&&options.expectedClock!==clock)throw new StorageConflictError('backup');
@@ -67,7 +83,7 @@ async function storageMutate521(records,removeKeys=[],options={}){const keys=[..
  if(rowGuard&&options.expectedRowRev[key]!==(existing[key]?.rev||0))throw new StorageConflictError(key);
  const expected=Object.hasOwn(options.expected||{},key)?options.expected[key]:rowGuard?undefined:storageObserved521.get(key);if(expected!==undefined&&expected!==(revisions[key]||0))throw new StorageConflictError(key);}
  const changed=keys.filter(key=>removeKeys.includes(key)?existing[key]!==undefined:!storageEqual521(existing[key],records[key]));
- if(!changed.length){done({revisions,changed:[]});return;}const next=clock+1;for(const key of changed){if(removeKeys.includes(key))store.delete(key);else store.put(records[key],key);store.put(next,storageRevisionKey521(key));revisions[key]=next;}
+ if(!changed.length){done({revisions,changed:[]});return;}const next=clock+1;for(const key of changed){if(removeKeys.includes(key))store.delete(key);else storagePut521(store,key,records[key]);store.put(next,storageRevisionKey521(key));revisions[key]=next;}
  // A workspace manifest revision changes on ANY workspace row change, not only reordering.
  if(keys.includes('current')&&!changed.includes('current')){store.put(next,storageRevisionKey521('current'));revisions.current=next;}
  store.put(next,STORAGE_INTERNAL521+'clock');const savedAt=new Date().toISOString();
@@ -104,7 +120,10 @@ async function storageBankDelta521(records,removeKeys,options){
 }
 async function storageGetCurrent521({lazyAssets=false}={}){const raw=await storageTransaction('readonly',(store,done)=>{const rows={};let manifest,revision=0,pending=3;const finish=()=>{if(--pending===0){storageObserve521('current',revision);done({manifest,rows});}};const a=store.get('current');a.onsuccess=()=>{manifest=a.result;finish();};const b=store.get(storageRevisionKey521('current'));b.onsuccess=()=>{revision=b.result||0;finish();};const c=store.openCursor(storageRange521(STORAGE_INTERNAL521+'ws:'));c.onsuccess=()=>{const cur=c.result;if(!cur){finish();return;}if(String(cur.key).startsWith(STORAGE_INTERNAL521+'ws:'))rows[cur.key]=cur.value;cur.continue();};});const current=storageAssemble521(raw.manifest,raw.rows);if(!current||!storageIsWorkspace521(raw.manifest))return current;
  if(lazyAssets){for(const a of current.assets||[])a.data=storagePlaceholder521(a);const byID=new Map((current.assets||[]).map(a=>[a.id,a]));for(const p of storagePhotoRefs521(current))if(byID.has(p.assetId))p.data=byID.get(p.assetId).data;return current;}return storageMaterializeCurrent521(current);}
-async function storageAssetBlob521(asset){if(asset?._assetBlobRef){const blob=await storageRead521(STORAGE_INTERNAL521+'blob:'+asset._assetBlobRef);if(!(blob instanceof Blob))throw new Error('原始附件丢失：'+(asset.name||asset.id));return blob;}return storageDataBlob521(asset.data);}
+async function storageAssetBlob521(asset){
+ if(!asset?._assetBlobRef)return storageDataBlob521(asset.data);
+ return storageOriginalBlob521(await storageRead521(STORAGE_INTERNAL521+'blob:'+asset._assetBlobRef),asset);
+}
 async function storageAssetData521(asset){return asset?._assetBlobRef?storageBlobData521(await storageAssetBlob521(asset)):asset.data;}
 async function storageMaterializeCurrent521(snapshot){const result=structuredClone(snapshot);for(const a of result.assets||[]){if(a._assetBlobRef)a.data=await storageAssetData521(a);delete a._assetBlobRef;delete a._assetPreview;}const byID=new Map((result.assets||[]).map(a=>[a.id,a]));for(const p of storagePhotoRefs521(result))if(byID.has(p.assetId))delete p.data;return result;}
 async function storageHydrateAssets521(snapshot){for(const a of snapshot.assets||[])if(a._assetBlobRef)a.data=await storageAssetData521(a);const byID=new Map((snapshot.assets||[]).map(a=>[a.id,a]));for(const p of storagePhotoRefs521(snapshot))if(byID.has(p.assetId))p.data=byID.get(p.assetId).data;return snapshot;}
@@ -113,7 +132,11 @@ async function storageCommitCurrent521(snapshot,options={}){const prepared=await
 async function storageGet(key){if(key==='current')return storageGetCurrent521();const value=await storageRead521(key);if(value!==undefined||!key.startsWith('resource:'))return value;const match=/^resource:(official|custom):(.+)$/.exec(key);if(!match)return value;const meta=await storageRead521('@521:bank:meta:'+match[1]+':'+match[2]);if(!meta)return value;const questions=await storageRawPrefix521('@521:bank:q:'+match[1]+':'+match[2]+'/');return {schemaVersion:meta.schemaVersion,bank:meta.bank,origin:meta.origin,questions:meta.questionIds.map(id=>questions['@521:bank:q:'+match[1]+':'+match[2]+'/'+id])};}
 async function storageSet(key,value,options){return key==='current'?storageCommitCurrent521(value,options):storageMutate521({[key]:value},[],options);}
 async function storageRemove(key){return storageMutate521({},[key]);}
-async function storageGetAll({lazyAssets=false,withClock=false}={}){const raw=lazyAssets?await storageReadFiltered54(key=>!key.startsWith('@521:blob:')&&!key.startsWith('@521:thumb:')):await storageRawPrefix521(''),result=Object.create(null);for(const[key,value]of Object.entries(raw))if(!key.startsWith(STORAGE_INTERNAL521)){result[key]=value;}if(storageIsWorkspace521(result.current)){result.current=storageAssemble521(result.current,raw);for(const a of result.current.assets||[])if(a._assetBlobRef){if(lazyAssets){a.data=storagePlaceholder521(a);continue;}const blob=raw[STORAGE_INTERNAL521+'blob:'+a._assetBlobRef];if(!(blob instanceof Blob))throw new Error('原始附件丢失：'+a.name);a.data=await storageBlobData521(blob);delete a._assetBlobRef;delete a._assetPreview;}}
+async function storageGetAll({lazyAssets=false,withClock=false}={}){
+ const raw=lazyAssets?await storageReadFiltered54(key=>!key.startsWith('@521:blob:')&&!key.startsWith('@521:thumb:')):await storageRawPrefix521('');
+ return storageProjectRaw521(raw,{lazyAssets,withClock});
+}
+async function storageProjectRaw521(raw,{lazyAssets=false,withClock=false}={}){const result=Object.create(null);for(const[key,value]of Object.entries(raw))if(!key.startsWith(STORAGE_INTERNAL521)){result[key]=value;}if(storageIsWorkspace521(result.current)){result.current=storageAssemble521(result.current,raw);if(result.current.assets)result.current.assets=result.current.assets.map(asset=>({...asset}));for(const a of result.current.assets||[])if(a._assetBlobRef){if(lazyAssets){a.data=storagePlaceholder521(a);continue;}const blob=storageOriginalBlob521(raw[STORAGE_INTERNAL521+'blob:'+a._assetBlobRef],a);a.data=await storageBlobData521(blob);delete a._assetBlobRef;delete a._assetPreview;}}
  for(const[key,meta]of Object.entries(raw))if(key.startsWith('@521:bank:meta:')){const suffix=key.slice('@521:bank:meta:'.length);result['resource:'+suffix]={schemaVersion:meta.schemaVersion,bank:meta.bank,origin:meta.origin,questions:meta.questionIds.map(id=>raw['@521:bank:q:'+suffix+'/'+id])};}return withClock?{records:result,clock:raw['@521:clock']||0}:result;}
 // Filter keys before reading cursor.value so text/learning exports never clone file Blobs.
 function storageReadFiltered54(include){return storageTransaction('readonly',(store,done)=>{const rows=Object.create(null),request=store.openCursor();request.onsuccess=()=>{const cursor=request.result;if(!cursor){done(rows);return;}const key=String(cursor.key);if(include(key))rows[key]=cursor.value;cursor.continue();};});}
@@ -137,12 +160,12 @@ async function storageReplaceAll(records,{expectedClock,snapshotReason,suspendFo
   if(expectedClock!==undefined&&expectedClock!==protection.clock)throw new StorageConflictError('backup');
   expectedClock=protection.clock;
  }
- const prepared=records.current?await storagePrepareCurrent521(records.current):null,replacement={...records,...(prepared?.rows||{}),...(prepared?.blobs||{})};const revision=await storageTransaction('readwrite',(store,done,tx,abort)=>{const clock=store.get(STORAGE_INTERNAL521+'clock');clock.onsuccess=()=>{if(expectedClock!==undefined&&(clock.result||0)!==expectedClock){abort(new StorageConflictError('backup'));return;}const next=(clock.result||0)+1;store.clear();for(const[key,value]of Object.entries(replacement)){store.put(value,key);store.put(next,storageRevisionKey521(key));}store.put(next,STORAGE_INTERNAL521+'clock');store.put(next,storageGenerationKey60);done(next);};});storagePageGeneration60=revision;storageObserved521.clear();for(const key of Object.keys(replacement))storageObserve521(key,revision);storageLastCommit521={at:new Date().toISOString(),keys:['*']};}
+ const prepared=records.current?await storagePrepareCurrent521(records.current):null,replacement={...records,...(prepared?.rows||{}),...(prepared?.blobs||{})};const revision=await storageTransaction('readwrite',(store,done,tx,abort)=>{const clock=store.get(STORAGE_INTERNAL521+'clock');clock.onsuccess=()=>{try{if(expectedClock!==undefined&&(clock.result||0)!==expectedClock)throw new StorageConflictError('backup');const next=(clock.result||0)+1;store.clear();for(const[key,value]of Object.entries(replacement)){storagePut521(store,key,value);store.put(next,storageRevisionKey521(key));}store.put(next,STORAGE_INTERNAL521+'clock');store.put(next,storageGenerationKey60);done(next);}catch(error){abort(error);}};});storagePageGeneration60=revision;storageObserved521.clear();for(const key of Object.keys(replacement))storageObserve521(key,revision);storageLastCommit521={at:new Date().toISOString(),keys:['*']};}
 async function storageSetMany(records,removeKeys=[],options={}){if(options.bankDelta)return storageBankDelta521(records,removeKeys,options);if(Object.hasOwn(records,'current')){const prepared=await storagePrepareCurrent521(records.current),old=await storageRawPrefix521(STORAGE_INTERNAL521+'ws:');return storageMutate521({...records,...prepared.rows,...prepared.blobs},[...removeKeys,...Object.keys(old).filter(key=>!Object.hasOwn(prepared.rows,key)),...storageOrphanKeys521(old,prepared.clean.assets),...(prepared.clean.assets||[]).filter(a=>a._assetBlobRef).map(a=>'@521:thumb:'+a._assetBlobRef)],options);}return storageMutate521(records,removeKeys,options);}
 function storageReadMany521(keys){if(!Array.isArray(keys)||keys.length>1000)throw new TypeError('批量读取最多1000个键。');return storageTransaction('readonly',(store,done)=>{const values=new Array(keys.length);let pending=keys.length;if(!pending){done(values);return;}keys.forEach((key,index)=>{const req=store.get(key);req.onsuccess=()=>{values[index]=req.result;if(!--pending)done(values);};});});}
 function storageClose(){connection?.close();connection=null;}
 const storage={captureRaw:()=>storageRawPrefix521(''),readMany:storageReadMany521,enableActivityTracking:enabled=>{activityTracking=enabled!==false;},open:storageOpen,close:storageClose,get:storageGet,set:storageSet,update:storageUpdate,remove:storageRemove,getAll:storageGetAll,getUserRecords:storageGetUserRecords54,getPrefix:storageGetPrefix,getPrefixPage:storageGetPrefixPage521,clear:()=>storageReplaceAll({}),replaceAll:storageReplaceAll,setMany:storageSetMany,getCurrent:storageGetCurrent521,commitCurrent:storageCommitCurrent521,materializeCurrent:storageMaterializeCurrent521,hydrateAssets:storageHydrateAssets521,assetBlob:storageAssetBlob521,assetData:storageAssetData521,photoData:async(photo,workspace)=>{const a=(workspace?.assets||[]).find(a=>a.id===photo.assetId);return a?storageAssetData521(a):photo.data;},revision:key=>storageObserved521.get(key)||0,lastCommit:()=>storageLastCommit521};
-export { storage, DATABASE_NAME, DATABASE_VERSION, StorageConflictError };
+export { storage, DATABASE_NAME, DATABASE_VERSION, StorageConflictError, storageProjectRaw521 };
 
 
 
