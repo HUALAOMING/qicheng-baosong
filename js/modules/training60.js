@@ -18,15 +18,14 @@ function trainingField60(name,label,options){
   return '<label class="field"><span>'+label+'</span><select name="'+name+'">'+options.map(([v,n])=>'<option value="'+esc(v)+'">'+esc(n)+'</option>').join('')+'</select></label>';
 }
 function practiceNav60(route) {
-  const tabs=[['quiz','普通训练','Practice'],['training60','专项训练与计时模拟','Targeted and timed practice']];
+  // Compatibility for older app shells. Phase II renders one practice navigation.
+  const tabs=[['quiz','普通练习','Practice'],['training60','专项训练与模拟','Targeted practice and exams']];
   return '<nav class="learning-nav53" aria-label="'+tr('练习中心','Practice center')+'">'+tabs.map(([id,zh,en])=>'<button type="button" data-go3="'+id+'" '+(route===id?'aria-current="page"':'')+'>'+tr(zh,en)+'</button>').join('')+'</nav>';
 }
 function trainingPage60(){
   const all=tr('全部','All'),subjects=listPracticeSubjects().map(s=>[s.id,s.name]);
-  const week=new Date();
-  week.setDate(week.getDate()-6);
-  return '<div class="page-head"><div><h1>'+tr('练习中心','Practice center')+'</h1><p>'+tr('选择练习范围，完成整组后查看成绩与解析。','Choose your questions and review the group after submission.')+'</p></div></div>'+
-    '<section class="panel"><h2>'+tr('专项训练与模拟','Targeted practice and exams')+'</h2><p>'+tr('今日到期错题','Due for review today')+' · '+trainingDue60+'</p><form id="trainingForm60">'+
+  return '<header class="page-head"><h1>'+tr('专项训练与计时模拟','Targeted practice and timed exams')+'</h1></header>'+
+    '<section class="panel"><p>'+tr('今日到期错题','Due for review today')+' · '+trainingDue60+'</p><form id="trainingForm60">'+
     '<div class="learning-filters53">'+trainingField60('mode',tr('训练模式','Mode'),[['practice',tr('专项练习','Targeted practice')],['exam',tr('计时模拟','Timed exam')]])+
     trainingField60('subject',tr('学科','Subject'),[['',all],...subjects])+trainingField60('scope',tr('选题范围','Question pool'),[['all',all],['due',tr('已到复习日','Due')],['wrong',tr('历史错题','Previously wrong')],['unmastered',tr('待掌握','Unmastered')],['favorite',tr('已收藏','Favorites')],['mastered',tr('已掌握','Mastered')]])+
     '<label class="field"><span>'+tr('题数','Group size')+'</span><input name="size" type="number" value="10" min="1" max="200" required></label>'+
@@ -39,8 +38,12 @@ function trainingPage60(){
     '<label class="field"><span>'+tr('排除最近几天练过的题','Exclude questions practiced in the last N days')+'</span><input name="excludeDays" type="number" min="0" max="365" value="0"></label></div></details>'+
     trainingField60('goalId',tr('计入阶段目标','Link to goal'),[['',tr('无','None')],...trainingGoals60.map(g=>[g.id,g.title])])+
     '<button class="primary" type="submit">'+tr('开始本组','Start group')+'</button><p role="status" id="trainingFeedback60"></p></form>'+
-    '</section>'+
-    '<section class="panel"><h2>'+tr('训练报告','Practice report')+'</h2><form id="trainingReport60" class="learning-filters53"><label>'+tr('开始日期','From')+'<input type="date" name="from" value="'+learningDay60(week)+'" required></label><label>'+tr('结束日期','To')+'<input type="date" name="to" value="'+learningDay60()+'" required></label><button>'+tr('查看报告','View report')+'</button></form><div id="trainingResults60" aria-live="polite"></div></section>';
+    '</section>';
+}
+function trainingReportMarkup60(){
+  const week=new Date();
+  week.setDate(week.getDate()-6);
+  return '<section class="panel"><h2>'+tr('训练报告','Practice report')+'</h2><form id="trainingReport60" class="learning-filters53"><label>'+tr('开始日期','From')+'<input type="date" name="from" value="'+learningDay60(week)+'" required></label><label>'+tr('结束日期','To')+'<input type="date" name="to" value="'+learningDay60()+'" required></label><button>'+tr('查看报告','View report')+'</button></form><div id="trainingResults60" aria-live="polite"></div></section>';
 }
 
 function matchTraining60(q, mark, filter, lastDate, cutoff, now=new Date()){
@@ -119,7 +122,9 @@ function bindTraining60(){
       status.textContent='';
     }catch(err){status.textContent=err.message;}finally{button.disabled=false;}
   };
-  const report=$('#trainingReport60');
+}
+function bindTrainingReport60(){
+  const report=$('#trainingReport60');if(!report)return;
   report.onsubmit=async event=>{
     event.preventDefault();
     const fields=Object.fromEntries(new FormData(report)),out=$('#trainingResults60'),button=report.querySelector('button');
@@ -133,4 +138,4 @@ function bindTraining60(){
     }catch(err){out.textContent=err.message;}finally{button.disabled=false;}
   };
 }
-export {practiceNav60,prepareTraining60,trainingPage60,bindTraining60,matchTraining60,sampleTraining60};
+export {practiceNav60,prepareTraining60,trainingPage60,bindTraining60,matchTraining60,sampleTraining60,trainingReportMarkup60,bindTrainingReport60};

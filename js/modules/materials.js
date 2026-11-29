@@ -7,7 +7,9 @@ import { ctx } from '../state.js';
 import { $, $$, checkbox, download, esc, formatSize3, heading3, icon3, readFile, safeFilename3, toast, tr, uid, moveIn } from '../utils/helpers.js';
 import { cleanCrop, normalizeAssets3 } from '../model.js';
 import { save, scheduleSave } from '../autosave.js';
-import { confirmAction, render, changed } from '../app.js';
+import { confirmAction, render, changed, go3 } from '../app.js';
+import {routeHref61,unfiledRouteId61} from '../navigation61.js';
+import {qcButton,qcCheckbox,qcEmpty,qcGroup,qcMenu,qcRow} from '../ui-components.js';
 import { openCropDialog, photoArray } from './images.js';
 import { MODULE_NAMES } from '../constants.js';
 // 启程 · js/modules/materials.js
@@ -108,7 +110,7 @@ async function importAssets3 (files, owner = 'center') {
   ctx.busy = true;
   const task521=tasks.start('批量图片与附件处理');
   let processed521=0;
-  const queue = [], errors = [], originalIDs54 = new Set(ctx.state.assets.map(a=>a.id)), targetFolder54 = ['center','resume-center'].includes(owner) && activeMaterialFolder54 !== '*' ? activeMaterialFolder54 : '';
+  const queue = [], errors = [], originalIDs54 = new Set(ctx.state.assets.map(a=>a.id)), targetFolder54 = ['center','resume-center'].includes(owner) && /^(?:images|files|my-resumes):folder\//.test(ctx.state.route) ? activeMaterialFolder54 : '';
   try {
     for (const f of owner === 'avatar' ? list.slice (0, 1) : list) {
       task521.stage('读取并校验文件',{done:processed521,total:owner==='avatar'?1:list.length});
@@ -158,25 +160,139 @@ function assetUsage3 (id) {
   return result
 }
 
-let activeMaterialFolder54 = '*';
+let activeMaterialFolder54 = '';
 const materialSelection54 = new Set(), archiveSelection54 = new Set();
 function folderOptions54(selected = '') {
   return '<option value="" '+(!selected?'selected':'')+'>未分类</option>'+(ctx.state.assetFolders||[]).map(folder=>'<option value="'+esc(folder.id)+'" '+(selected===folder.id?'selected':'')+'>'+esc(folder.name)+'</option>').join('');
 }
-function materialFolders54(kind) {
-  if(activeMaterialFolder54!=='*'&&activeMaterialFolder54&&!(ctx.state.assetFolders||[]).some(folder=>folder.id===activeMaterialFolder54))activeMaterialFolder54='*';
-  const folders=[['*',tr('全部资料','All materials')],['',tr('未分类','Unfiled')],...(ctx.state.assetFolders||[]).map(folder=>[folder.id,folder.name])];
-  return '<section class="panel material-folders54"><div class="panel-title"><h2>'+tr('文件夹','Folders')+'</h2><button type="button" data-create-folder54>＋ '+tr('新建文件夹','New folder')+'</button></div><div class="folder-list54">'+folders.map(([id,name])=>'<button type="button" data-folder54="'+esc(id)+'" class="'+(id===activeMaterialFolder54?'active':'')+'" aria-pressed="'+(id===activeMaterialFolder54)+'">'+icon3('folder')+'<span>'+esc(name)+'</span><small>'+filterFiles54(ctx.state,{kind,folder:id}).length+'</small></button>').join('')+'</div>'+(activeMaterialFolder54&&activeMaterialFolder54!=='*'?'<div class="actions folder-actions54"><button data-rename-folder54="'+esc(activeMaterialFolder54)+'">'+tr('重命名文件夹','Rename folder')+'</button><button data-delete-folder54="'+esc(activeMaterialFolder54)+'">'+tr('删除文件夹（保留文件）','Delete folder (keep files)')+'</button></div>':'')+'</section>';
+let materialMenu61=null;
+let bulkMaterials61=false;
+function materialLocation61(route) {
+  const [base,extra='']=route.split(':');
+  const [view,part='']=extra.split('/');
+  return {base,view,id:decodeURIComponent(part)};
 }
-function materialCard54(a) {
-  const use=assetUsage3(a.id);
-  return '<article class="asset-card3"><label class="material-check54"><input type="checkbox" data-material-check54="'+esc(a.id)+'" '+(materialSelection54.has(a.id)?'checked':'')+' aria-label="选择 '+esc(a.name)+'"><span>'+tr('选择','Select')+'</span></label><button class="file-mark3" data-open-asset521="'+esc(a.id)+'" aria-label="打开 '+esc(a.name)+'">'+icon3('folder')+'<span>'+esc(a.name.split('.').pop().toUpperCase().slice(0,8))+'</span></button><div class="asset-info"><h3 title="'+esc(a.name)+'">'+esc(a.name)+'</h3><p>'+formatSize3(a.size)+' · '+new Date(a.createdAt).toLocaleDateString()+'</p><small>'+esc(folderName54(ctx.state,a.folderId))+' · '+tr('关联 ','Linked to ')+use.length+tr(' 处',' records')+'</small><div class="actions"><button data-open-asset521="'+esc(a.id)+'">'+tr('打开','Open')+'</button><button data-download-asset3="'+esc(a.id)+'">'+tr('下载','Download')+'</button><button data-rename-asset54="'+esc(a.id)+'">'+tr('重命名','Rename')+'</button><button data-move-asset54="'+esc(a.id)+'">'+tr('移动','Move')+'</button><button data-attach-asset3="'+esc(a.id)+'">'+tr('关联','Attach')+'</button><button data-delete-asset3="'+esc(a.id)+'">'+tr('删除','Delete')+'</button></div></div></article>';
+function materialFolderRoute61(base,id) {
+  return base+':folder/'+encodeURIComponent(id||unfiledRouteId61);
 }
-function materialsPage3 (kind) {
+function materialsPage3(kind) {
   normalizeAssets3();
-  for(const id of materialSelection54)if(!ctx.state.assets.some(a=>a.id===id))materialSelection54.delete(id);
-  const isResume=kind==='resume',list=filterFiles54(ctx.state,{kind,folder:activeMaterialFolder54,search:ctx.assetSearch3});
-  return heading3('MATERIALS / '+(isResume?'MY RESUMES':kind==='image'?'IMAGES':'FILES'),tr(isResume?'我的简历':kind==='image'?'让每张照片，都有归处。':'把文件，收在同一个地方。',isResume?'My resumes':kind==='image'?'One place for every image.':'All your files, in one place.'),tr(isResume?'上传你在 Word、WPS 等工具中继续完善的最终版简历，方便随时查找和下载。':'从任何页面上传都会同步到这里；通过文件夹整理、重命名，再关联到其他记录。',isResume?'Upload final resumes refined in Word, WPS or other tools, and find them here whenever needed.':'Organize uploaded images and attachments into folders, rename them and attach them to records.'))+materialFolders54(kind)+'<section class="panel material-toolbar"><label class="search3">'+icon3('search')+'<input id="assetSearch3" value="'+esc(ctx.assetSearch3)+'" placeholder="'+tr('按文件名搜索','Search filenames')+'"></label><label class="file-button primary">＋ '+tr(isResume?'上传我的简历':'添加资料',isResume?'Upload my resume':'Add materials')+'<input type="file" data-import3="'+(isResume?'resume-center':'center')+'" '+(kind==='image'?'accept="image/jpeg,image/png,image/webp,image/gif"':'')+' multiple hidden></label><span class="badge" id="materialCount54">'+list.length+' '+tr('项','items')+'</span></section><section class="panel material-bulk54"><span id="materialSelected54" aria-live="polite">'+tr('已选 ','Selected ')+materialSelection54.size+' '+tr('项','items')+'</span><div class="actions"><button data-select-materials54>'+tr('选择当前列表','Select visible')+'</button><button data-clear-materials54>'+tr('取消选择','Clear selection')+'</button><button data-move-selected54>'+tr('移动所选到文件夹','Move selected')+'</button><button data-zip-materials54>'+tr('导出所选 ZIP','Export selected ZIP')+'</button></div></section><div class="asset-grid3 '+(kind!=='image'?'asset-files3':'')+'">'+(list.length?list.map(materialCard54).join(''):'<div class="panel empty3">'+icon3('folder')+'<p>'+tr(isResume?'这里还没有上传的简历。选择“上传我的简历”添加最终版本。':'当前列表没有资料，可以上传文件或切换文件夹。',isResume?'Upload your completed resume to keep it here.':'No files in this view. Upload files or choose another folder.')+'</p></div>')+'</div>';
+  for(const id of materialSelection54)if(!ctx.state.assets.some(asset=>asset.id===id))materialSelection54.delete(id);
+  const {view,id}=materialLocation61(ctx.state.route);
+  const asset=view==='item'&&assetBy3(id);
+  activeMaterialFolder54=view==='folder'&&ctx.state.assetFolders.some(folder=>folder.id===id)?id:asset?.folderId||'';
+  const title=asset?.name||(view==='folder'&&id===unfiledRouteId61?tr('未分类','Unfiled'):view==='folder'&&activeMaterialFolder54?folderName54(ctx.state,activeMaterialFolder54):
+    kind==='resume'?tr('上传的简历','Uploaded resumes'):kind==='image'?tr('图片管理','Images'):tr('文件管理','Files'));
+  return '<section class="material-browser61 qc-scope" data-material-browser61="'+kind+'"><header class="explore-heading"><h1>'+esc(title)+'</h1></header><div data-material-tools61></div><div data-material-list61></div></section>';
+}
+function materialMenuItems61(asset) {
+  return [
+    {label:tr('重命名','Rename'),icon:'edit',onSelect:()=>showRenameAsset54(asset.id)},
+    {label:tr('移动','Move'),icon:'folder',onSelect:()=>showMoveAssets54([asset.id])},
+    {label:tr('关联到记录','Attach to record'),icon:'link',onSelect:()=>showAttach3(asset.id)},
+    {label:tr('删除','Delete'),icon:'close',danger:true,onSelect:async()=>{await deleteAsset3(asset.id);if(!assetBy3(asset.id))void go3(materialFolderRoute61(materialLocation61(ctx.state.route).base,asset.folderId));}}
+  ];
+}
+function materialBrowser61() {
+  materialMenu61?.destroy();materialMenu61=null;
+  const host=$('[data-material-browser61]');
+  if(!host) return;
+  const {base,view,id}=materialLocation61(ctx.state.route);
+  const kind=host.dataset.materialBrowser61;
+  const list=host.querySelector('[data-material-list61]');
+  const tools=host.querySelector('[data-material-tools61]');
+  if(!list||!tools)return;
+  tools.className='material-tools61';
+  function addMenu(items) {
+    materialMenu61=qcMenu({label:tr('更多操作','More actions'),items});
+    tools.append(materialMenu61.element);
+  }
+  const missing=()=>{
+    list.append(qcEmpty({title:tr('找不到这项资料','Material not found'),message:tr('记录可能已移动或删除。','It may have been moved or deleted.'),action:qcButton({label:tr('返回资料列表','Back to files'),onClick:()=>go3(base)})}));
+  };
+  if(view==='item') {
+    const asset=assetBy3(id);
+    if(!asset||!filterFiles54({assets:[asset]},{kind}).length){missing();return;}
+    tools.append(qcButton({label:tr('打开原件','Open original'),variant:'primary',icon:'file',onClick:()=>openAsset521(asset.id)}),
+      qcButton({label:tr('下载','Download'),icon:'download',onClick:()=>downloadAsset521(asset)}));
+    addMenu(materialMenuItems61(asset));
+    const details=document.createElement('dl');details.className='material-metadata61';
+    const uses=assetUsage3(asset.id).map(use=>use.label);
+    for(const [label,value] of [
+      [tr('文件类型','File type'),asset.name.includes('.')?asset.name.split('.').pop().toUpperCase():asset.mime||tr('文件','File')],
+      [tr('大小','Size'),formatSize3(asset.size)],
+      [tr('文件夹','Folder'),activeMaterialFolder54?folderName54(ctx.state,activeMaterialFolder54):tr('未分类','Unfiled')],
+      [tr('关联记录','Linked records'),uses.join('、')||tr('无','None')]
+    ]) {
+      const dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=label;dd.textContent=value;details.append(dt,dd);
+    }
+    list.append(details);return;
+  }
+  if(view==='folder'&&id!==unfiledRouteId61&&!activeMaterialFolder54){missing();return;}
+  const search=document.createElement('input');search.type='search';search.id='assetSearch3';search.className='qc-input';
+  search.value=ctx.assetSearch3;search.placeholder=tr('按文件名搜索','Search filenames');
+  search.setAttribute('aria-label',search.placeholder);
+  const label=document.createElement('label');label.className='search3';label.append(search);tools.append(label);
+  const upload=document.createElement('input');upload.type='file';upload.hidden=true;upload.multiple=true;
+  upload.dataset.import3=kind==='resume'?'resume-center':'center';
+  if(kind==='image') upload.accept='image/jpeg,image/png,image/webp,image/gif';
+  const uploadButton=qcButton({label:tr('上传文件','Upload files'),variant:'primary',icon:'upload',onClick:()=>upload.click()});
+  const folderButton=qcButton({label:tr('新建文件夹','New folder'),icon:'plus',onClick:()=>showFolderDialog54()});folderButton.dataset.createFolder54='';
+  tools.append(upload,uploadButton,folderButton,qcButton({
+    label:bulkMaterials61?tr('完成批量选择','Done selecting'):tr('批量选择','Select multiple'),
+    variant:'quiet',onClick:()=>{bulkMaterials61=!bulkMaterials61;if(!bulkMaterials61)materialSelection54.clear();render();}
+  }));
+  if(activeMaterialFolder54) addMenu([
+    {label:tr('重命名文件夹','Rename folder'),icon:'edit',onSelect:()=>showFolderDialog54(activeMaterialFolder54)},
+    {label:tr('删除文件夹','Delete folder'),icon:'close',danger:true,onSelect:async()=>{
+      const folder=activeMaterialFolder54;
+      if(!await confirmAction(tr('删除这个文件夹？','Delete this folder?'),tr('文件及引用会保留，文件将移到未分类。','Files and references are kept. Files move to Unfiled.'),tr('删除文件夹','Delete folder')))return;
+      removeFolder54(ctx.state,folder);changed(false);void go3(base);
+    }}
+  ]);
+  const makeLink=(target,options)=>qcRow({...options,href:routeHref61(target),onNavigate:()=>go3(target)});
+  const visibleFiles=()=>filterFiles54(ctx.state,{kind,folder:view==='folder'?activeMaterialFolder54:search.value.trim()?'*':'',search:search.value});
+  function draw() {
+    list.replaceChildren();
+    if(!view&&!search.value.trim()){
+      const folders=ctx.state.assetFolders.map(folder=>{
+        const row=makeLink(materialFolderRoute61(base,folder.id),{title:folder.name,icon:'folder',note:filterFiles54(ctx.state,{kind,folder:folder.id}).length+tr(' 项',' items')});
+        row.dataset.folder54=folder.id;
+        return row;
+      });
+      if(folders.length)list.append(qcGroup({title:tr('文件夹','Folders'),rows:folders}));
+    }
+    const fileRows=visibleFiles().map(asset=>{
+      const link=makeLink(base+':item/'+encodeURIComponent(asset.id),{title:asset.name,icon:kind==='image'?'palette':'file',
+        note:[asset.name.includes('.')?asset.name.split('.').pop().toUpperCase():null,formatSize3(asset.size),search.value.trim()&&!view?(asset.folderId?folderName54(ctx.state,asset.folderId):tr('未分类','Unfiled')):null].filter(Boolean).join(' · ')});
+      link.dataset.materialAsset61=asset.id;
+      if(!bulkMaterials61)return link;
+      const row=document.createElement('div');row.className='material-row61';
+      const selection=qcCheckbox({label:'',value:materialSelection54.has(asset.id),onChange:checked=>{
+        checked?materialSelection54.add(asset.id):materialSelection54.delete(asset.id);updateSelected();
+      }});
+      selection.input.dataset.materialCheck54=asset.id;selection.input.setAttribute('aria-label',tr('选择 ','Select ')+asset.name);
+      row.append(selection.element,link);return row;
+    });
+    if(fileRows.length)list.append(qcGroup({title:!view&&!search.value.trim()?tr('未分类文件','Unfiled files'):tr('文件','Files'),rows:fileRows}));
+    else list.append(qcEmpty({title:tr('没有匹配的文件','No matching files'),message:tr('可上传文件或修改筛选条件。','Upload files or change the search.')}));
+  }
+  const selectionBar=document.createElement('div');selectionBar.className='material-tools61';selectionBar.hidden=!bulkMaterials61;
+  const selected=document.createElement('span');selected.id='materialSelected54';selected.setAttribute('role','status');
+  const move=qcButton({label:tr('移动所选','Move selected'),onClick:()=>showMoveAssets54([...materialSelection54])});
+  const archive=qcButton({label:tr('导出所选 ZIP','Export selected ZIP'),onClick:()=>downloadSelection54([...materialSelection54])});
+  function updateSelected() {
+    selected.textContent=materialSelection54.size+tr(' 项已选',' selected');
+    move.disabled=archive.disabled=!materialSelection54.size;
+  }
+  selectionBar.append(selected,qcButton({label:tr('选择当前列表','Select visible'),onClick:()=>{
+    visibleFiles().forEach(asset=>materialSelection54.add(asset.id));draw();updateSelected();
+  }}),move,archive);
+  host.insertBefore(selectionBar,list);
+  search.addEventListener('input',()=>{ctx.assetSearch3=search.value;draw();});
+  updateSelected();
+  draw();
 }
 
 function materialDialog54(title, body, apply) {
@@ -188,7 +304,14 @@ function materialDialog54(title, body, apply) {
 }
 function showFolderDialog54(id) {
   const folder=(ctx.state.assetFolders||[]).find(folder=>folder.id===id);
-  materialDialog54(tr(folder?'重命名文件夹':'新建文件夹',folder?'Rename folder':'New folder'),'<label class="field"><span>'+tr('文件夹名称','Folder name')+'</span><input id="materialName54" maxlength="100" required value="'+esc(folder?.name||'')+'"></label>',()=>{const value=$('#materialName54').value;if(folder)renameFolder54(ctx.state,id,value);else activeMaterialFolder54=createFolder54(ctx.state,value,uid()).id;});
+  materialDialog54(tr(folder?'重命名文件夹':'新建文件夹',folder?'Rename folder':'New folder'),'<label class="field"><span>'+tr('文件夹名称','Folder name')+'</span><input id="materialName54" maxlength="100" required value="'+esc(folder?.name||'')+'"></label>',()=>{
+    const value=$('#materialName54').value;
+    if(folder)renameFolder54(ctx.state,id,value);
+    else {
+      const created=createFolder54(ctx.state,value,uid());
+      void go3(materialFolderRoute61(materialLocation61(ctx.state.route).base,created.id));
+    }
+  });
 }
 function showRenameAsset54(id) {
   const asset=assetBy3(id);if(!asset)return;
@@ -312,7 +435,6 @@ function bindAssetCards3 () {
   $$ ('.asset-grid3 [data-attach-asset3]').forEach (b => b.onclick = () => showAttach3 (b.dataset.attachAsset3));
   $$('[data-rename-asset54]').forEach(b=>b.onclick=()=>showRenameAsset54(b.dataset.renameAsset54));
   $$('[data-move-asset54]').forEach(b=>b.onclick=()=>showMoveAssets54([b.dataset.moveAsset54]));
-  $$('[data-material-check54]').forEach(input=>input.onchange=()=>{input.checked?materialSelection54.add(input.dataset.materialCheck54):materialSelection54.delete(input.dataset.materialCheck54);if($('#materialSelected54'))$('#materialSelected54').textContent=tr('已选 ','Selected ')+materialSelection54.size+' '+tr('项','items');});
 }
 
 function showAttach3 (id) {
@@ -348,20 +470,8 @@ export { ownerObject3, assetBy3, attachmentPanel3, addAsset3, linkAsset3, import
 
 // All controls for this feature, in their original override order.
 function bindMaterialsControls () {
+  materialBrowser61();
   bindAssetCards3();
-  $$('[data-create-folder54]').forEach(button=>button.onclick=()=>showFolderDialog54());
-  $$('[data-rename-folder54]').forEach(button=>button.onclick=()=>showFolderDialog54(button.dataset.renameFolder54));
-  $$('[data-folder54]').forEach(button=>button.onclick=()=>{activeMaterialFolder54=button.dataset.folder54;render();});
-  $$('[data-delete-folder54]').forEach(button=>button.onclick=async()=>{
-    const id=button.dataset.deleteFolder54;
-    if(!await confirmAction(tr('删除这个文件夹？','Delete this folder?'),tr('文件原件和关联都会保留，文件将移回“未分类”。','Original files and their links are kept; files move to Unfiled.'),tr('删除文件夹','Delete folder')))return;
-    removeFolder54(ctx.state,id);activeMaterialFolder54='';changed();
-  });
-  const selectedVisible54=()=>$$('[data-material-check54]').map(input=>input.dataset.materialCheck54);
-  if($('[data-select-materials54]'))$('[data-select-materials54]').onclick=()=>{selectedVisible54().forEach(id=>materialSelection54.add(id));render();};
-  if($('[data-clear-materials54]'))$('[data-clear-materials54]').onclick=()=>{materialSelection54.clear();render();};
-  if($('[data-move-selected54]'))$('[data-move-selected54]').onclick=()=>showMoveAssets54([...materialSelection54]);
-  if($('[data-zip-materials54]'))$('[data-zip-materials54]').onclick=()=>downloadSelection54([...materialSelection54]);
   $$('[data-archive-file54]').forEach(input=>input.onchange=()=>{input.checked?archiveSelection54.add(input.dataset.archiveFile54):archiveSelection54.delete(input.dataset.archiveFile54);updateArchiveSelection54();});
   $$('[data-archive-folder54]').forEach(input=>input.onchange=()=>{for(const asset of ctx.state.assets.filter(a=>(a.folderId||'')===input.dataset.archiveFolder54))input.checked?archiveSelection54.add(asset.id):archiveSelection54.delete(asset.id);updateArchiveSelection54();});
   if($('[data-archive-all54]'))$('[data-archive-all54]').onclick=()=>{ctx.state.assets.forEach(asset=>archiveSelection54.add(asset.id));updateArchiveSelection54();};
@@ -389,15 +499,6 @@ function bindMaterialsControls () {
   });
   $$ ('[data-delete-asset3]').forEach (b => b.onclick = () => deleteAsset3 (b.dataset.deleteAsset3));
   $$ ('[data-attach-asset3]').forEach (b => b.onclick = () => showAttach3 (b.dataset.attachAsset3));
-  if ($ ('#assetSearch3')) $ ('#assetSearch3').oninput = e => {
-    ctx.assetSearch3 = e.target.value;
-    const kind = ctx.state.route === 'images' ? 'image' : ctx.state.route === 'my-resumes' ? 'resume' : 'file';
-    const fresh = document.createElement ('div');
-    fresh.innerHTML = materialsPage3 (kind);
-    $ ('.asset-grid3').innerHTML = fresh.querySelector ('.asset-grid3').innerHTML;
-    $('#materialCount54').textContent=fresh.querySelector('#materialCount54').textContent;
-    bindAssetCards3 ()
-  };
   if ($ ('#packageName3')) $ ('#packageName3').oninput = e => {
     ctx.state.filePackageName = e.target.value;
     scheduleSave ()

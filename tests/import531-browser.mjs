@@ -6,38 +6,102 @@ const server=createServer(async(req,res)=>{try{const u=new URL(req.url,'http://l
 const base='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
 const context=await browser.newContext({serviceWorkers:'block',viewport:{width:1440,height:1000},acceptDownloads:true}),page=await context.newPage(),checks=[],errors=[];page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
 const go=route=>page.evaluate(route=>ResumeStudio.go3(route),route);
-async function settings(){await go('settings');await page.locator('[data-settings-category53="learning"]').click();}
-async function screenshot(name){while(await page.locator('#taskProgress521 button').count())await page.locator('#taskProgress521 button').last().click();await page.waitForFunction(()=>!document.querySelector('#toast')?.classList.contains('show'));await page.screenshot({path:path.join(out,name),fullPage:true});}
-async function openCreate(){await page.locator('details:has(#practiceBankName)').evaluate(el=>el.open=true);}
+async function resourceSettings(){await go('settings:learning');}
+async function screenshot(name){
+ while(await page.locator('#taskProgress521 button').count())await page.locator('#taskProgress521 button').last().click();
+ await page.waitForFunction(()=>!document.querySelector('#toast')?.classList.contains('show'));
+ await page.screenshot({path:path.join(out,name),fullPage:true,animations:'disabled'});
+}
+async function openCreate(){
+ await go('question-bank');
+ await page.getByRole('button',{name:'新建题库',exact:true}).press('Enter');
+ return page.locator('#newPracticeBank531');
+}
 async function bank(name){return page.evaluate(async name=>(await import('/js/resources.js')).listPracticeBankSummaries().find(b=>b.bank.name===name),name);}
-async function check(name,fn){try{await fn();checks.push({name,status:'PASS'});console.log('PASS '+name);}catch(e){checks.push({name,status:'FAIL',error:e.stack});console.log('FAIL '+name+': '+e.message);await page.screenshot({path:path.join(out,'failure-'+checks.length+'.png'),fullPage:true}).catch(()=>{});}}
+async function check(name,fn){
+ try{await fn();checks.push({name,status:'PASS'});console.log('PASS '+name);}
+ catch(error){
+  checks.push({name,status:'FAIL',error:error.stack});console.log('FAIL '+name+': '+error.message);
+  await page.screenshot({path:path.join(out,'failure-'+checks.length+'.png'),fullPage:true}).catch(()=>{});
+ }
+}
 const pack=id=>({schemaVersion:1,bank:{id,name:'导入样例题包 '+id,subject:'custom',section:'custom',version:'1.0.0'},questions:[{id:'Q1',type:'true-false',question:'新增题包中的检索关键词火星',answer:true,explanation:'用于验证全部题目均归入目标题库'}]});
+const choosePack=(selector,id)=>page.locator(selector).setInputFiles({name:id+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack(id)))});
 try{
- await page.goto(base);await page.waitForFunction(()=>window.ResumeStudio);if(await page.locator('#startupChoice52[open]').count())await page.locator('#startupContinue52').click();await settings();
- await check('complete AI instructions download as Markdown and clipboard contains only the short brief',async()=>{
-  await page.locator('details:has([data-resource-sample="ai"])').evaluate(el=>el.open=true);
-  assert.equal(await page.locator('[data-resource-sample="ai"]').textContent(),'下载AI指令md文档');
-  await page.locator('[data-resource-sample="ai"]').click();await page.locator('#downloadDialog[open]').waitFor();
-  const pending=page.waitForEvent('download');await page.locator('#downloadLink').click();const file=await pending;assert.equal(file.suggestedFilename(),'启程-AI出题完整指令.md');
-  const dest=path.join(out,'AI-instructions.md');await file.saveAs(dest);const content=await readFile(dest,'utf8');assert.match(content,/schemaVersion/);assert.match(content,/12 MB/);assert.match(content,/题库的科目用于筛选/);assert.ok(content.length>2500);await page.locator('#closeDownload').click();
+ await page.goto(base);await page.waitForFunction(()=>window.ResumeStudio);
+ if(await page.locator('#startupContinue52').isVisible())await page.locator('#startupContinue52').click();
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await check('complete AI instructions download from Practice and clipboard contains the short brief',async()=>{
+  await go('question-bank');
+  await page.locator('[data-bank-guide61] summary').click();
+  await page.getByRole('button',{name:'AI 出题完整指令',exact:true}).click();
+  await page.locator('#downloadDialog[open]').waitFor();
+  const pending=page.waitForEvent('download');
+  await page.locator('#downloadLink').click();const file=await pending;
+  assert.equal(file.suggestedFilename(),'启程-AI出题完整指令.md');
+  const dest=path.join(out,'AI-instructions.md');await file.saveAs(dest);const content=await readFile(dest,'utf8');
+  assert.match(content,/schemaVersion/);assert.match(content,/12 MB/);assert.match(content,/题库的科目用于筛选/);
+  assert.ok(content.length>2500);await page.locator('#closeDownload').click();
   await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__aiBrief531=text;}}}));
-  await page.locator('[data-resource-sample="ai-brief"]').click();const brief=await page.evaluate(()=>window.__aiBrief531);assert.ok(brief.length<600);assert.match(brief,/启程-AI出题完整指令.md/);assert.match(brief,/主题【填写】/);assert.ok(!brief.includes('"questions": ['));
-  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));await page.locator('[data-resource-sample="ai-brief"]').click();assert.equal(await page.locator('#copyAI52 textarea').inputValue(),brief);await page.locator('#copyAI52 button').click();
+  await page.getByRole('button',{name:'复制 AI 说明',exact:true}).click();
+  const brief=await page.evaluate(()=>window.__aiBrief531);
+  assert.ok(brief.length<600);assert.match(brief,/启程-AI出题完整指令.md/);assert.match(brief,/主题【填写】/);assert.ok(!brief.includes('"questions": ['));
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined}));
+  await page.getByRole('button',{name:'复制 AI 说明',exact:true}).click();
+  assert.equal(await page.locator('#copyAI52 textarea').inputValue(),brief);
+  await page.locator('#copyAI52 button').click();
  });
- await check('settings requires a subject, supports English and creates a named subject reused by practice filters',async()=>{
-  await openCreate();await page.locator('#practiceBankName').fill('English拓展题库');await page.locator('[data-bank-create]').click();assert.match(await page.locator('#toast').textContent(),/请选择题库科目/);assert.equal(await page.locator('#practiceBankName').inputValue(),'English拓展题库');assert.equal(await bank('English拓展题库'),undefined);
-  await page.locator('#practiceBankSubject531').selectOption('english');await page.locator('[data-bank-create]').click();await page.waitForFunction(()=>document.querySelector('#resourceResult').textContent.includes('已新建题库'));assert.equal((await bank('English拓展题库')).bank.subject,'english');
-  await openCreate();await page.locator('#practiceBankName').fill('综合数学题库');await page.locator('#practiceBankSubject531').selectOption('new');assert.equal(await page.locator('#practiceBankSubjectName531').isVisible(),true);await page.locator('#practiceBankSubjectName531').fill('数学');await page.locator('[data-bank-create]').click();await page.waitForFunction(()=>document.querySelector('#resourceResult').textContent.includes('综合数学题库'));const math=await bank('综合数学题库');assert.ok(math.bank.subject.startsWith('subject-'));
-  await go('quiz');await page.locator('#quizSubject531').selectOption(math.bank.subject);assert.equal(await page.locator('[data-quiz-bank]').count(),1);assert.match(await page.locator('[data-quiz-bank]').textContent(),/综合数学题库/);await settings();
+ await check('Practice requires a subject and reuses newly named subjects in regular training',async()=>{
+  let form=await openCreate();
+  await form.locator('[name=name]').fill('English拓展题库');
+  assert.equal(await form.locator('[name=subject]').evaluate(input=>input.checkValidity()),false);
+  assert.equal(await bank('English拓展题库'),undefined);
+  await form.locator('[name=subject]').selectOption('english');
+  await form.locator('[type=submit]').click();
+  await page.getByRole('heading',{name:'English拓展题库',level:1}).waitFor();
+  assert.equal((await bank('English拓展题库')).bank.subject,'english');
+  form=await openCreate();
+  await form.locator('[name=name]').fill('综合数学题库');
+  await form.locator('[name=subject]').selectOption('new');
+  await form.locator('[name=subjectName]').fill('数学');
+  await form.locator('[type=submit]').click();
+  await page.getByRole('heading',{name:'综合数学题库',level:1}).waitFor();
+  const math=await bank('综合数学题库');assert.ok(math.bank.subject.startsWith('subject-'));
+  await go('quiz');await page.locator('#quizSubject531').selectOption(math.bank.subject);
+  assert.equal(await page.locator('[data-quiz-bank]').count(),1);
+  assert.match(await page.locator('[data-quiz-bank]').textContent(),/综合数学题库/);
  });
- await check('local JSON preview imports into the chosen bank and all imported questions are searchable in bank management',async()=>{
-  const math=await bank('综合数学题库');await page.locator('#resourceJSONInput').setInputFiles({name:'import531.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack('import531')))});await page.locator('.quiz-import-preview').waitFor();await page.locator('#quizImportTarget').selectOption(math.bank.id);await page.locator('[data-bank-import-confirm]').click();await page.locator('#confirmDialog[open]').waitFor();await page.locator('#confirmAccept').click();await page.waitForFunction(()=>document.querySelector('#resourceResult').textContent.includes('题目已导入'));assert.equal((await bank('综合数学题库')).questionCount,1);
-  await go('question-bank');await page.locator('#bankSource53').selectOption(math.bank.id);await page.locator('#bankSearch53').fill('火星');await page.locator('[data-bank-search53]').click();await page.locator('.learning-list53').getByText('新增题包中的检索关键词火星',{exact:true}).waitFor();assert.equal(await page.locator('[data-question-edit53]').count(),1);await screenshot('imported-bank-search.png');await settings();
+ await check('legacy Settings file entry delegates to Practice, where chosen bank contents become searchable',async()=>{
+  const math=await bank('综合数学题库');
+  await resourceSettings();
+  assert.equal(await page.locator('.quiz-library').count(),0);
+  await choosePack('#resourceJSONInput','import531');
+  const form=page.locator('#bankImportForm61');
+  await form.locator('[name=target]').selectOption(math.bank.id);
+  await form.locator('[type=submit]').click();await page.locator('#confirmDialog[open]').waitFor();
+  assert.equal((await bank('综合数学题库')).questionCount,0);
+  await page.locator('#confirmAccept').click();
+  await page.getByRole('heading',{name:'综合数学题库',level:1}).waitFor();
+  assert.equal((await bank('综合数学题库')).questionCount,1);
+  await page.locator('#bankSearch53').fill('火星');
+  await page.locator('#bankSearch53').press('Enter');
+  await page.getByRole('link',{name:/新增题包中的检索关键词火星/}).waitFor();
+  await screenshot('imported-bank-search.png');
  });
- await check('create from question pack also requires subject and atomically stores the chosen existing subject',async()=>{
-  await page.locator('#resourceJSONInput').setInputFiles({name:'new-from-pack531.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack('new-from-pack531')))});await page.locator('.quiz-import-preview').waitFor();await page.locator('#quizImportNewName').fill('中文拓展库');await page.locator('[data-bank-import-new]').click();assert.match(await page.locator('#toast').textContent(),/请选择题库科目/);assert.equal(await bank('中文拓展库'),undefined);
-  await page.locator('#quizImportBankSubject531').selectOption('chinese');await page.locator('[data-bank-import-new]').click();await page.locator('#confirmDialog[open]').waitFor();await page.locator('#confirmAccept').click();await page.waitForFunction(()=>document.querySelector('#resourceResult').textContent.includes('中文拓展库'));const created=await bank('中文拓展库');assert.equal(created.bank.subject,'chinese');assert.equal(created.questionCount,1);
-  await go('quiz');await page.locator('#quizSubject531').selectOption('chinese');assert.equal(await page.locator('[data-quiz-bank="'+created.bank.id+'"]').count(),1);await screenshot('subject-bank-pack.png');
+ await check('atomic create and import requires a valid subject and exposes the new bank in practice',async()=>{
+  await go('question-bank');await choosePack('#bankJSON53','new-from-pack531');
+  const form=page.locator('#bankImportForm61');
+  await form.locator('[name=target]').selectOption('new');
+  await form.locator('[name=name]').fill('中文拓展库');
+  assert.equal(await form.locator('[name=subject]').evaluate(input=>input.checkValidity()),false);
+  assert.equal(await bank('中文拓展库'),undefined);
+  await form.locator('[name=subject]').selectOption('chinese');
+  await form.locator('[type=submit]').click();await page.locator('#confirmDialog[open]').waitFor();await page.locator('#confirmAccept').click();
+  await page.getByRole('heading',{name:'中文拓展库',level:1}).waitFor();
+  const created=await bank('中文拓展库');assert.equal(created.bank.subject,'chinese');assert.equal(created.questionCount,1);
+  await go('quiz');await page.locator('#quizSubject531').selectOption('chinese');
+  assert.equal(await page.locator('[data-quiz-bank="'+created.bank.id+'"]').count(),1);
+  await screenshot('subject-bank-pack.png');
  });
 }finally{await context.close();await browser.close();await new Promise(r=>server.close(r));await writeFile(path.join(out,'evidence.json'),JSON.stringify({checks,errors},null,2));}
 console.log(JSON.stringify({passed:checks.filter(c=>c.status==='PASS').length,total:checks.length,errors}));if(checks.some(c=>c.status!=='PASS')||errors.length)process.exitCode=1;

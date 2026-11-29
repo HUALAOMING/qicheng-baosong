@@ -1,7 +1,9 @@
+import {qcButton,qcEmpty,qcGroup,qcMenu,qcRow} from './ui-components.js';
+import {routeHref61} from './navigation61.js';
 import {showQichengDialog} from './utils/browser-dialog.js';
 import {cancelReorderUI53,uiIcon53,colorPalette53,bindColorPalettes53,bindSegments53,bindDisclosures53,enterPanel53,bindReorder53} from './ui53.js';
 import {ctx} from './state.js';
-import { $, $$, esc, uid, toast } from './utils/helpers.js';
+import { $, $$, esc, uid, toast ,tr} from './utils/helpers.js';
 import {save,scheduleSave,updateSaveStatus301,getSaveFeedback53} from './autosave.js';
 import {confirmAction,render,go3} from './app.js';
 import {cleanCrop} from './model.js';
@@ -14,11 +16,46 @@ function prepareResume53(route){
  initializeResumeVersions53();configureResumeResolver53(resolveResume53);
  if(route.startsWith('resume-editor:')||route.startsWith('resume-review:')){const id=route.split(':').slice(1).join(':');if(!getResumeVersion53(id))throw new Error('这份简历不存在或已被删除。');if(ctx.state.activeVersion!==id){editorSelection53={module:'profile',recordId:'',path:''};editorMode53='content';editorSort53=false;}ctx.state.activeVersion=id;ctx.state.sidebarHidden=true;editorReadOnly53=route.startsWith('resume-review:')||isLite53();}
 }
-function readableTime53(value){return value?new Date(value).toLocaleString('zh-CN'):'尚无修改时间';}
+function readableTime53(value){return value?new Intl.DateTimeFormat(ctx.state.uiLang==='en'?'en':'zh-CN',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):tr('尚无修改时间','No modification yet');}
 function resumeManagerPage53(){
- const list=[...ctx.state.versions].sort((a,b)=>Date.parse(b.modifiedAt53||0)-Date.parse(a.modifiedAt53||0)),recent=list[0],lite=isLite53();
- const card=(v,featured=false)=>'<article class="resume-card53 '+(featured?'resume-recent53':'')+'"><div><p class="eyebrow">'+(featured?'最近修改':'RESUME')+'</p><h2>'+esc(v.name)+'</h2><p>'+esc((v.targets53||[]).join(' · ')||v.target||'尚未指定院校')+'</p><small>最后修改：'+esc(readableTime53(v.modifiedAt53))+'</small></div><div class="actions"><button class="primary" data-resume-open53="'+esc(v.id)+'">'+(lite?'只读审阅':featured?'继续编辑':'打开编辑')+'</button>'+(lite?'':'<details class="resume-more53"><summary><span>管理</span><span class="disclosure-chevron53">'+uiIcon53('chevron')+'</span></summary><div class="disclosure-body53"><button data-resume-meta53="'+esc(v.id)+'">名称与院校</button><button data-resume-clone53="'+esc(v.id)+'">复制版本</button><button class="danger-button" data-resume-delete53="'+esc(v.id)+'">删除版本</button></div></details>')+'</div></article>';
- return '<div class="resume-manager53"><header class="explore-heading"><p class="eyebrow">EDIT & EXPORT</p><h1>简历管理中心</h1><p>为不同院校，保存独立的内容与设计。</p></header>'+(recent?card(recent,true):'<section class="panel empty"><h2>还没有简历版本</h2><p>从信息录入底稿建立一份，或从空白开始。</p></section>')+'<section><h2>全部简历版本 <small>'+list.length+'</small></h2><div class="resume-card-list53">'+list.map(v=>card(v)).join('')+'</div></section>'+(lite?'<p class="hint">精简版支持审阅。编辑和排版请在有足够空间的完整版中打开。</p>':'<section class="panel resume-create53"><h2>新建简历版本</h2><p>当前底稿保留不变；新版本可以独立修改、筛选和排版。</p><button class="primary" id="newResume53">＋ 新建简历版本</button></section>')+'</div>';
+ return '<div class="resume-manager53 qc-scope"><header class="explore-heading"><h1>'+tr('简历管理','Resumes')+'</h1></header><div data-resume-list61></div></div>';
+}
+let resumeListMenus61=[];
+function drawResumeManager61(){
+ resumeListMenus61.forEach(menu=>menu.destroy());
+ resumeListMenus61=[];
+ const host=$('[data-resume-list61]');
+ if(!host)return;
+ const lite=isLite53();
+ const versions=[...ctx.state.versions].sort((a,b)=>Date.parse(b.modifiedAt53||0)-Date.parse(a.modifiedAt53||0));
+ const addNew=qcButton({label:tr('新建简历','New resume'),variant:'primary',icon:'plus',onClick:()=>manageResumeForm53()});
+ addNew.id='newResume53';
+ const rows=versions.map(version=>{
+  const route=(lite?'resume-review:':'resume-editor:')+version.id;
+  const link=qcRow({title:version.name,icon:'content',
+   note:[(version.targets53||[]).join(' · ')||version.target,readableTime53(version.modifiedAt53)].filter(Boolean).join(' · '),
+   status:lite?tr('审阅','Review'):tr('编辑','Edit'),href:routeHref61(route),onNavigate:()=>go3(route)});
+  link.dataset.resumeOpen53=version.id;
+  if(lite)return link;
+  const row=document.createElement('div');row.className='material-row61';
+  const menu=qcMenu({label:tr('管理','Manage'),items:[
+   {label:tr('名称与院校','Name & schools'),icon:'edit',onSelect:()=>manageResumeForm53(version.id)},
+   {label:tr('复制版本','Duplicate'),icon:'content',onSelect:()=>{cloneResumeVersion53(version.id);scheduleSave();render();}},
+   {label:tr('只读审阅','Preview'),icon:'file',onSelect:()=>go3('resume-review:'+version.id)},
+   {label:tr('删除版本','Delete version'),icon:'close',danger:true,onSelect:()=>removeResumeVersion61(version)}
+  ]});
+  resumeListMenus61.push(menu);
+  row.append(link,menu.element);return row;
+ });
+ if(rows.length)host.append(qcGroup({title:tr('简历版本','Resume versions'),actions:lite?[]:[addNew],rows}));
+ else host.append(qcEmpty({title:tr('还没有简历版本','No resume versions yet'),message:tr('可以从信息录入底稿或空白简历开始。','Start from your profile or a blank resume.'),action:lite?null:addNew}));
+}
+async function removeResumeVersion61(version){
+ if(!await confirmAction(tr('删除简历“'+version.name+'”？','Delete resume “'+version.name+'”?'),tr('底稿、其他版本、素材库和已导出的文件会保留。','Your profile, other versions, materials and exported files will be kept.'),tr('继续','Continue')))return;
+ if(!await confirmAction(tr('最后确认删除此版本？','Confirm deletion of this version?'),tr('此操作不能撤销。','This cannot be undone.'),tr('删除版本','Delete version')))return;
+ ctx.state.versions=ctx.state.versions.filter(item=>item.id!==version.id);
+ if(ctx.state.activeVersion===version.id)ctx.state.activeVersion=ctx.state.versions[0]?.id||'';
+ scheduleSave();await save();render();
 }
 function resumeToolbar53(v,readOnly=false){const history=historySession53(v.id),feedback=getSaveFeedback53();
  return '<header class="resume-toolbar53"><div class="resume-toolbar-title53"><button class="resume-back53" data-resume-back53>'+uiIcon53('back')+'简历管理</button><span class="toolbar-divider53"></span><strong>'+esc(v.name)+'</strong></div><div class="resume-main-tools53"><div class="resume-toolbar-modes53 segmented53" data-segment53="editor-mode"><span class="segment-thumb53"></span>'+(readOnly?'<span>只读审阅</span>':'<button data-resume-mode53="content" aria-pressed="'+(editorMode53==='content')+'">'+uiIcon53('content')+'编辑内容</button><button data-resume-mode53="design" aria-pressed="'+(editorMode53==='design')+'">'+uiIcon53('design')+'排版设计</button>')+'</div><div class="resume-toolbar-actions53"><div class="global-search-anchor53"><button class="global-search-button53" data-open-search53 aria-label="搜索（Ctrl K）" aria-expanded="false">'+uiIcon53('search')+'</button></div>'+(readOnly?'':'<div class="toolbar-history53"><button data-resume-undo53 title="撤销" '+(!history.undo.length?'disabled':'')+'>'+uiIcon53('undo')+'<span>撤销</span></button><button data-resume-redo53 title="重做" '+(!history.redo.length?'disabled':'')+'>'+uiIcon53('redo')+'<span>重做</span></button></div><button data-resume-restore53>'+uiIcon53('sync')+'与底稿同步</button><button data-resume-save53>'+uiIcon53('save')+'保存</button><span id="resumeSaveStatus53" class="save-feedback53" data-phase="'+feedback.phase+'" role="status"><i aria-hidden="true"></i><span>'+feedback.text+'</span></span>')+'<button class="primary" data-resume-export53>立即导出</button></div></div>'+(readOnly||editorMode53==='design'?'':'<div class="resume-inline-tools53"><div class="type-control53"><label for="selectedBodySize53">正文</label><input id="selectedBodySize53" type="number" data-selected-style53="fontSize" min="6" max="36" step="0.5" value="'+(v.resume53.styles[editorSelection53.path||'module:'+editorSelection53.module]?.fontSize||v.fontSize)+'"><span>pt</span></div><div class="type-control53"><label for="selectedTitleSize53">标题</label><input id="selectedTitleSize53" type="number" data-selected-style53="titleSize" min="6" max="36" value="'+(v.resume53.styles['module:'+editorSelection53.module]?.titleSize||14)+'"><span>pt</span></div><div class="toolbar-color53"><span>文字颜色</span>'+colorPalette53('[data-selected-style53="color"]',v.resume53.styles[editorSelection53.path||'module:'+editorSelection53.module]?.color||'#000000')+'<label class="custom-color53" title="自定义颜色"><input type="color" data-selected-style53="color" aria-label="自定义文字颜色" value="'+(v.resume53.styles[editorSelection53.path||'module:'+editorSelection53.module]?.color||'#000000')+'">自定义</label></div><span class="tool-scope53">'+(editorSelection53.path?'当前选中字段':'当前模块')+'</span></div>')+'</header>';
@@ -69,11 +106,7 @@ function bindResume53(){
  cancelReorderUI53();
  bindSegments53();bindDisclosures53();bindColorPalettes53();
  const view=editorMode53+':'+editorDesignTab53;if($('.resume-workspace53')&&view!==editorLastView53){enterPanel53($('.resume-editor-body53'));editorLastView53=view;}
- $('#newResume53')?.addEventListener('click',()=>manageResumeForm53());
- $$('[data-resume-open53]').forEach(b=>b.onclick=()=>go3((isLite53()?'resume-review:':'resume-editor:')+b.dataset.resumeOpen53));
- $$('[data-resume-meta53]').forEach(b=>b.onclick=()=>manageResumeForm53(b.dataset.resumeMeta53));
- $$('[data-resume-clone53]').forEach(b=>b.onclick=()=>{cloneResumeVersion53(b.dataset.resumeClone53);scheduleSave();render();});
- $$('[data-resume-delete53]').forEach(b=>b.onclick=async()=>{const v=getResumeVersion53(b.dataset.resumeDelete53);if(!v)return;if(!await confirmAction('删除简历“'+v.name+'”？','只删除此简历版本。底稿、其他版本、素材库和已导出的文件保留。','继续'))return;if(!await confirmAction('最后确认删除此版本？','此操作不能撤销，请确认已经保存必要的导出或备份。','删除版本'))return;ctx.state.versions=ctx.state.versions.filter(x=>x.id!==v.id);if(ctx.state.activeVersion===v.id)ctx.state.activeVersion=ctx.state.versions[0]?.id||'';scheduleSave();await save();render();});
+ drawResumeManager61();
  $$('[data-resume-back53]').forEach(b=>b.onclick=()=>go3('resumes'));$$('[data-resume-export53]').forEach(b=>b.onclick=()=>go3('export-center'));
  $$('[data-resume-mode53]').forEach(b=>b.onclick=()=>{if(editorMode53===b.dataset.resumeMode53)return;editorMode53=b.dataset.resumeMode53;render();});
  $$('[data-design-tab53]').forEach(b=>b.onclick=()=>{if(editorDesignTab53===b.dataset.designTab53)return;editorDesignTab53=b.dataset.designTab53;render();});

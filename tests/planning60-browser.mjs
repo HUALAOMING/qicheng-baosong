@@ -22,9 +22,10 @@ const context=await browser.newContext({viewport:{width:1360,height:900},timezon
 const page=await context.newPage(),errors=[];
 page.on('pageerror',err=>errors.push(err.message));
 page.setDefaultTimeout(10000);
-async function ready(){
+async function ready(route='home'){
   await page.waitForFunction(()=>window.ResumeStudio);
-  if(await page.locator('#startupChoice52[open]').count())await page.locator('#startupContinue52').click();
+  if(route==='home')await page.locator('#startupContinue52').click();
+  else await page.waitForFunction(target=>ResumeStudio.getState().route===target,route);
 }
 async function go(route){await page.evaluate(route=>ResumeStudio.go3(route),route);assert.equal(await page.evaluate(()=>ResumeStudio.getState().route),route);}
 async function create(kind,fields){
@@ -41,21 +42,14 @@ async function create(kind,fields){
 }
 try{
   await page.goto(base);await ready();
-  await page.locator('.menu-toggle').click();
-  await page.locator('[data-nav-group="learning-center"]').click();
-  const learning=page.locator('.nav-group').filter({has:page.locator('[data-nav-group="learning-center"]')});
-  const top=learning.locator('.nav-item');
-  assert.equal(await top.first().getAttribute('data-go3'),'explore');
-  assert.equal(await learning.locator('[data-go3="training60"],[data-go3="tasks60"],[data-go3="learning-review"]').count(),0);
-  await top.first().click();
+  const sidebar=page.locator('#sidebar3');
+  const learning=sidebar.locator('[data-go3="explore"]');
+  if(await sidebar.evaluate(element=>element.inert))await page.locator('.menu-toggle').click();
+  assert.equal(await sidebar.locator('[data-go3="training60"],[data-go3="tasks60"],[data-go3="learning-review"]').count(),0);
+  await learning.click();
   await page.waitForFunction(()=>ResumeStudio.getState().route==='explore');
-  await learning.locator('[data-go3="question-bank"]').click();
-  await page.locator('[data-bank-tab53=wrong]').click();
-  await page.locator('#reviewScope53').waitFor();
-  assert.equal(await page.locator('#reviewScope53').inputValue(),'wrong');
-  await page.locator('[data-bank-tab53=favorites]').click();
-  await page.waitForFunction(()=>document.querySelector('#reviewScope53')?.value==='favorites');
-  await go('planning60');
+  await page.locator('[data-center-content61] [href$="#route=planning60"]').click();
+  await page.waitForFunction(()=>ResumeStudio.getState().route==='planning60');
   const today=await page.evaluate(()=>new Date().toLocaleDateString('sv-SE'));
   const end=new Date(Date.parse(today+'T12:00:00Z')+41*86400000).toISOString().slice(0,10);
   const destination=page.locator('.plan-destination60 input');
@@ -111,7 +105,7 @@ try{
   await page.locator('[data-plan-primary60]').first().click();
   await page.locator('[data-plan-primary60]:disabled').waitFor();
   checks.push('ui-create-hierarchy-multiple-milestones');
-  await page.locator('nav[aria-label="学习规划"] [data-go3="tasks60"]').click();
+  await page.locator('.qc-section-nav61 [href$="#route=tasks60"]').click();
   const add=page.locator('.task-quick60');
   await add.locator('details summary').click();
   if(await add.locator('details:not([open]) summary').count())await add.locator('details:not([open]) summary').click();
@@ -143,7 +137,7 @@ try{
   const directTask=page.locator('.task-list60 li').filter({hasText:'直接关联阶段'});
   await directTask.locator('input[type=checkbox]').click();
   await page.waitForFunction(()=>[...document.querySelectorAll('[data-task-check60]')].every(box=>box.checked));
-  await page.locator('nav[aria-label="学习规划"] [data-go3="planning60"]').click();
+  await page.locator('.qc-section-nav61 [href$="#route=planning60"]').click();
   await page.waitForFunction(()=>document.querySelector('#planning60 [data-stage-progress60]')?.textContent.includes('任务完成 2 / 2'));
   await page.waitForFunction(()=>document.querySelector('.plan-meter60 small')?.textContent.includes('1 / 2'));
   await go('home');
@@ -182,9 +176,10 @@ try{
   await page.locator('[data-journal-status=good]').click();
   await page.waitForFunction(d=>document.querySelector('[data-journal-date="'+d+'"]')?.classList.contains('status-good'),today);
 
-  await page.evaluate(()=>navigator.serviceWorker.ready);
-  await page.reload();await ready();await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  await context.setOffline(true);await page.reload();await ready();
+  await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.active),null,{timeout:45000});
+  await page.reload();await ready('calendar');await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await context.setOffline(true);await page.reload();await ready('calendar');
+  await go('home');
   await page.waitForFunction(d=>document.querySelector('.home-countdown .hint')?.textContent.includes(d)&&document.querySelector('.home-countdown h2')?.textContent==='模拟面试',end);
   assert.equal(await homeGoal.isChecked(),true);
   await go('explore');
@@ -210,7 +205,7 @@ try{
   await page.waitForFunction(d=>document.querySelector('[data-journal-date="'+d+'"]')?.classList.contains('status-steady'),today);
   checks.push('daily-reflection-save-reload-custom-clear');
   await context.setOffline(false);
-  for(const [device,width,height] of [['desktop',1360,900],['phone',390,844],['mini',744,1133],['mini-wide',1133,744]]){
+  for(const [device,width,height] of [['desktop',1360,900],['tablet',820,1180],['tablet-wide',1024,768]]){
     await page.setViewportSize({width,height});
     for(const theme of ['pudding','obsidian']){
       await page.evaluate(theme=>{const s=ResumeStudio.getState();s.theme=theme;ResumeStudio.setState(s);},theme);
@@ -227,7 +222,7 @@ try{
       }
     }
   }
-  checks.push('four-viewports-two-themes-six-routes');
+  checks.push('desktop-and-regular-tablet-two-themes-six-routes');
   const portable=await context.newPage();await portable.goto(pathToFileURL(path.join(root,'assets/editable-template.html')).href);
   await portable.waitForFunction(()=>!!window.ResumeStudio);await portable.locator('#startupContinue52').click();
   for(const r of ['planning60','tasks60','focus60','training60','safety60'])await portable.evaluate(r=>ResumeStudio.go3(r),r);

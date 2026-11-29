@@ -22,9 +22,10 @@ try{
   const page=await context.newPage();
   page.setDefaultTimeout(9000);page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
   page.on('console',msg=>{if(msg.type()==='error')console.error(msg.text());});
-  async function ready(p=page){
+  async function ready(p=page,expectedRoute='home'){
     await p.waitForFunction(()=>window.ResumeStudio,null,{timeout:15000});
-    if(await p.locator('#startupChoice52[open]').count())await p.locator('#startupContinue52').click();
+    if(expectedRoute==='home')await p.locator('#startupContinue52').click();
+    else await p.waitForFunction(route=>ResumeStudio.getState().route===route,expectedRoute);
   }
   const route=(name,p=page)=>p.evaluate(name=>window.ResumeStudio.go3(name),name);
   const state=()=>page.evaluate(async()=>{const db=await import('/js/workbench-data60.js');return {tasks:await db.list60('tasks'),instances:await db.list60('taskInstances'),timer:await db.get60('focusState','active'),sessions:await db.list60('focusSessions')};});
@@ -73,7 +74,7 @@ try{
   const frozen=await offset();
   await page.waitForTimeout(650);
   assert.equal(await offset(),frozen);
-  await page.reload();await ready();await route('focus60');assert.equal((await state()).timer.status,'paused');
+  await page.reload();await ready(page,'focus60');assert.equal((await state()).timer.status,'paused');
   await clickFocus('start');await route('tasks60');await route('focus60');
   await clickFocus('reset');await page.locator('#confirmDialog[open]').waitFor();
   assert.match(await page.locator('#confirmAccept').getAttribute('class'),/danger-button/);
@@ -88,7 +89,10 @@ try{
   await page.waitForFunction(()=>document.querySelector('[data-focus-action60=skip]'));
   const complete=await state();assert.equal(complete.sessions.length,2);assert.equal(complete.timer.phase,'short');assert.equal(complete.timer.status,'ready');
   await clickFocus('skip');await page.waitForFunction(()=>!document.querySelector('[data-focus-action60=skip]'));await peer.close();
-  for(const [width,height,name] of [[390,844,'phone'],[1133,744,'ipad-mini-landscape'],[1366,900,'desktop']]){
+  const viewports=process.argv.includes('--desktop-tablet')?
+    [[820,1180,'tablet'],[1024,768,'tablet-landscape'],[1366,900,'desktop']]:
+    [[390,844,'phone'],[1133,744,'ipad-mini-landscape'],[1366,900,'desktop']];
+  for(const [width,height,name] of viewports){
     await page.setViewportSize({width,height});
     for(const theme of ['pudding','obsidian']){
       await page.evaluate(async theme=>{(await import('/js/state.js')).ctx.state.theme=theme;},theme);

@@ -40,8 +40,7 @@ function showStartupChoice52(){
   input.onchange=async event=>{
     if(!event.target.files?.length)return;
     dialog.close();
-    const restored=await restoreBackup(event);
-    if(!restored)showQichengDialog(dialog);
+    await restoreBackup(event);
   };
   showQichengDialog(dialog);
 }

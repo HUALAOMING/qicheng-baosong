@@ -105,7 +105,7 @@ function organizationPage3 (kind) {
     '</strong><p>' + esc ([x.scope, x.category, x.role, x.date].filter (Boolean).join (' · ')) + '</p></div><div class="order-record-actions3"><button data-record-move3="' +
     x.id + ':-1" aria-label="' + tr ('上移', 'Move up') + '" ' + (! i ? 'disabled' : '') + '>↑</button><button data-record-move3="' +
     x.id + ':1" aria-label="' + tr ('下移', 'Move down') + '" ' + (i === list.length - 1 ? 'disabled' : '') + '>↓</button><button data-edit3="' +
-    kind + ':' + x.id + '">' + tr ('编辑', 'Edit') + '</button></div></article>').join ('') + '<div class="order-dropzone3">' +
+    kind + ':' + x.id + '">' + tr ('编辑', 'Edit') + '</button><button data-delete3="'+kind+':'+esc(x.id)+'">'+tr('移除','Remove')+'</button></div></article>').join ('') + '<div class="order-dropzone3">' +
     tr ('拖动到这里', 'Drop here') + '</div></div></section>'
   }).join ('') : '<div class="empty3">' + tr ('还没有记录。先录入，再整理。', 'Add some records before organizing.') + '<button data-go3="' +
   kind + '">' + tr ('去录入', 'Add a record') + '</button></div>') + '</div></section>'

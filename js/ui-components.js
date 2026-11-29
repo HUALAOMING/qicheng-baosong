@@ -99,7 +99,7 @@ function qcSafeHref(href) {
   const url = new URL(href, document.baseURI); return ['http:', 'https:', 'file:'].includes(url.protocol) ? url.href : '#';
 }
 function qcPlainClick(event) {return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;}
-function qcBreadcrumb({items = [], label = '路径', onNavigate, onBack, onUp, maxVisible = 4} = {}) {
+function qcBreadcrumb({items = [], label = '路径', overflowLabel = label === 'Path' ? 'Show parent paths' : '展开上级路径', onNavigate, onBack, onUp, maxVisible = 4} = {}) {
   const element = qcNode('nav', 'qc-breadcrumb'); element.setAttribute('aria-label', label); let path = items;
   function link(item, index, current = false) {
     const node = qcNode(current ? 'span' : 'a', '', item.label); node.title = item.label;
@@ -114,7 +114,7 @@ function qcBreadcrumb({items = [], label = '路径', onNavigate, onBack, onUp, m
     indices.forEach((index, position) => {
       const li = qcNode('li'); if (position) {const arrow = qcIcon('right'); arrow.classList.add('qc-disclosure'); li.append(arrow);}
       if (index < 0) {
-        const details = qcNode('details', 'qc-crumb-collapse'), summary = qcNode('summary', '', '…'); summary.setAttribute('aria-label', label === 'Path' ? 'Show parent paths' : '展开上级路径');
+        const details = qcNode('details', 'qc-crumb-collapse'), summary = qcNode('summary', '', '…'); summary.setAttribute('aria-label', overflowLabel);
         const pop = qcNode('div', 'qc-crumb-overflow'); path.slice(1, -(limit - 2)).forEach((item, i) => {const anchor = link(item, i + 1); anchor.addEventListener('click', () => {details.open = false;}); pop.append(anchor);});
         details.addEventListener('keydown', event => {if (event.key === 'Escape') {details.open = false; summary.focus();}}); details.addEventListener('focusout', event => {if (!details.contains(event.relatedTarget)) details.open = false;}); details.append(summary, pop); li.append(details);
       } else li.append(link(path[index], index, index === path.length - 1)); list.append(li);

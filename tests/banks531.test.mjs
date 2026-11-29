@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setup} from './support.mjs';
+import {practiceBankRoute61,parsePracticeRoute61} from '../js/practice-route61.js';
 await setup();
 const {storage}=await import('../js/storage.js'),{ctx}=await import('../js/state.js'),{fresh}=await import('../js/model.js');
 await(await import('../js/data.js')).loadBuiltinData();ctx.state=fresh();
@@ -21,7 +22,14 @@ test('a bank aggregates later imports, accurately pages and searches every conta
  assert.equal(new Set(pages.flatMap(p=>p.items).map(q=>JSON.stringify([q.sourceBankId,q.id]))).size,70);
  for(const keyword of ['中文关键字','选项检索','解析检索'])assert.equal((await r.queryPracticeQuestions(bank.id,{keyword})).total,70);
  const filtered=await r.queryPracticeQuestions(bank.id,{keyword:'解析检索',category:'前二十',offset:30});assert.equal(filtered.total,40);assert.equal(filtered.items.length,10);assert.equal(filtered.nextOffset,null);
- await learn.prepareLearning53('question-bank');const html=learn.learningPage53('question-bank');assert.doesNotMatch(html,/>来源题包</);assert.match(html,/id="bankSource53"/);
+ await learn.prepareLearning53('question-bank');
+ const library=learn.learningPage53('question-bank');
+ assert.match(library,/data-bank-groups61/);
+ assert.doesNotMatch(library,/id="bankSearch53"|data-question-groups61/);
+ const single=await r.queryPracticeQuestions(bank.id,{sourceBankId:'second-531',keyword:'解析检索',category:'前二十'});
+ assert.equal(single.total,20);
+ assert.ok(single.items.every(item=>item.sourceBankId==='second-531'));
+ await assert.rejects(r.queryPracticeQuestions('english-grammar',{sourceBankId:'second-531'}),/不属于/);
 });
 test('editing and deleting identical question IDs touches only the selected source and preserves notes',async()=>{
  const first=await r.readQuestion('first-531','shared-0');await r.updateQuestion('first-531','shared-0',{question:'只修改第一包'},{expectedRevision:first.revision});
@@ -29,6 +37,22 @@ test('editing and deleting identical question IDs touches only the selected sour
  const note=await r.getQuestionLearning('first-531','shared-0');await r.saveQuestionNote('first-531','shared-0','仍需保留',{expectedRevision:note.noteRevision});
  const updated=await r.readQuestion('first-531','shared-0');await r.deleteQuestion('first-531','shared-0',{expectedRevision:updated.revision});
  assert.equal((await r.queryPracticeQuestions(bank.id)).total,69);assert.ok((await r.readQuestion('second-531','shared-0')).question);assert.equal((await r.getQuestionLearning('first-531','shared-0')).note.text,'仍需保留');
+});
+test('question paths use real subject, bank, pack and question names and follow moved packs',async()=>{
+ const route=learn.questionRoute53('second-531','shared-0');
+ await learn.prepareLearning53(route);
+ const path=learn.practicePath53(route);
+ assert.deepEqual(path.map(item=>item.route),['question-bank',practiceBankRoute61('subject','english'),practiceBankRoute61('bank',bank.id),practiceBankRoute61('pack',bank.id,'second-531'),route]);
+ assert.equal(path[2].zh,'英语专题');
+ assert.equal(path[4].zh,'中文关键字 second-531 0');
+ await learn.renamePracticeBank53(bank.id,'英语专题新名称');
+ assert.equal(learn.practicePath53(route)[2].zh,'英语专题新名称');
+ const other=await r.createPracticeBank({name:'移动目标',subject:'chinese'});
+ await r.moveImportedQuizPack('second-531',other.id);
+ assert.equal(learn.practicePath53(route)[2].route,practiceBankRoute61('bank',other.id));
+ assert.equal(learn.practicePath53(practiceBankRoute61('pack',bank.id,'second-531'))[2].route,practiceBankRoute61('bank',other.id));
+ await r.moveImportedQuizPack('second-531',bank.id);
+ assert.deepEqual(parsePracticeRoute61('question-bank:pack/%00/%ZZ'),{kind:'library'});
 });
 test('practice restricts packs to the chosen bank, includes built-ins and supports whole-bank selection',async()=>{
  const all=await r.loadPracticeSample(bank.id,{size:200});assert.equal(all.questions.length,69);assert.equal(new Set(all.questions.map(q=>q.id)).size,69);

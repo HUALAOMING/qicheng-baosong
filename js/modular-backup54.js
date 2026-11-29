@@ -1,15 +1,17 @@
-import {validateRecords60} from './safety60-merge.js';
-import {createSnapshot60} from './safety60.js';
+import {validateRecords60,diffRecords60,planRecovery60,commitRecovery60,ensureRecoveryIdle61} from './safety60-merge.js';
+import {recoveryEqual61} from './safety61-semantics.js';
+import {showRecoveryPreview61} from './modules/safety61-preview.js';
+import {createSnapshot60,safetyHash60} from './safety60.js';
 import {ctx} from './state.js';
 import {VERSION} from './constants.js';
 import {storage} from './storage.js';
 import {snapshot3,fresh,synchronizeEditing} from './model.js';
 import {assertJSON,validateDraft} from './utils/validation.js';
-import {$,$$,esc,download,toast} from './utils/helpers.js';
+import {$,$$,esc,download,toast,tr} from './utils/helpers.js';
 import {ensureVendors} from './lazy-runtime.js';
-import {saveAllLocal,verifyBackup521,commitBackup} from './backup.js';
+import {saveAllLocal,verifyBackup521} from './backup.js';
 import {initializeSaving301,cancelPendingSave} from './autosave.js';
-import {confirmAction,render} from './app.js';
+import {render} from './app.js';
 import {validateResourceRecords,reloadResources} from './resources.js';
 import {validateQuizRecords,initializeQuiz,getQuizDraftRecord,QUIZ_DRAFT_KEY} from './modules/quiz.js';
 import {validateHomeRecords,initializeHome} from './modules/home.js';
@@ -186,15 +188,47 @@ async function planParts54(parts,archives,workspace,records){
  const checked=validateDraft(next,{trustedLocal:true});validateRecords54({...records,...writes});validateRecords60({...records,...writes});
  return {next:checked,writes,added,parts:[...seen,...(archives.length?['files']:[])]};
 }
-async function commitParts54(parts,archives=[]){
+async function planPartsPreview61(parts,archives){
+ ensureRecoveryIdle61();
+ const {clock,records}=await storage.getAll({withClock:true,lazyAssets:true});
+ const workspace=records.current||snapshot3({forStorage:true});
+ const incoming=await planParts54(parts,archives,workspace,records);
+ const diff=diffRecords60({...records,current:workspace},{...records,...incoming.writes,current:incoming.next},{allowMissingRemoval:false});
+ return {clock,diff};
+}
+async function commitParts54(parts,archives=[],preview){
  if(ctx.busy||ctx.uploadBusy||ctx.persistencePaused)throw new Error('请等待当前操作完成。');
  // Revalidate public API inputs immediately before any database mutation.
  const checked=await Promise.all(parts.map(verifyPart54));for(const archive of archives){await verifyPart54(archive.manifest);if(archive.files.length!==archive.manifest.data.assets.length)throw new Error('附件内容清单不完整。');for(let i=0;i<archive.files.length;i++){const entry=archive.files[i],registered=archive.manifest.data.assets[i];if(JSON.stringify(entry.meta)!==JSON.stringify(registered)||entry.bytes.byteLength!==registered.size||await digestBytes54(entry.bytes)!==registered.sha256)throw new Error('附件内容校验失败，原数据未更改。');}}
- await saveAllLocal();ctx.busy=true;ctx.persistencePaused=true;cancelPendingSave();document.body.inert=true;
+ if(preview){
+  ensureRecoveryIdle61();
+  if(preview.clock!==(await storage.get('@521:clock')||0))throw new Error('预览后本机资料已改变，请重新比较。');
+ }else await saveAllLocal();
+ if(preview)ensureRecoveryIdle61();
+ ctx.busy=true;ctx.persistencePaused=true;cancelPendingSave();document.body.inert=true;
  try{
-  const expectedClock=await storage.get('@521:clock')||0,workspace=snapshot3({forStorage:true}),records=await storage.getUserRecords(),plan=await planParts54(checked,archives,workspace,records),expected={current:storage.revision('current')},writes={...plan.writes,current:plan.next};
-  for(const key of Object.keys(plan.writes)){await storage.get(key);expected[key]=storage.revision(key);}
+  const snapshot=preview?await storage.getAll({withClock:true,lazyAssets:true}):null;
+  const expectedClock=snapshot?.clock??((await storage.get('@521:clock'))||0);
+  if(preview&&preview.clock!==expectedClock)throw new Error('预览后本机资料已改变，请重新比较。');
+  const workspace=snapshot?.records.current||snapshot3({forStorage:true});
+  const records=snapshot?.records||await storage.getUserRecords();
+  const plan=await planParts54(checked,archives,workspace,records);
   const removals=[];
+  if(preview){
+   const diff=diffRecords60({...records,current:workspace},{...records,...plan.writes,current:plan.next},{allowMissingRemoval:false});
+   const impact=diff.impact(preview.selection);
+   if(impact.requiresConfirmation&&!preview.confirmedDestructive)throw new Error('请先确认所选覆盖或删除项。');
+   if(!impact.selected)return plan;
+   const resolved=diff.resolve(preview.selection);
+   plan.next=validateDraft(resolved.current,{trustedLocal:true});
+   validateRecords54(resolved);
+   validateRecords60(resolved,{trustedLocal:true});
+   plan.writes=Object.fromEntries(Object.entries(resolved).filter(([key,value])=>key!=='current'&&!recoveryEqual61(records[key],value)));
+   removals.push(...Object.keys(records).filter(key=>key!=='current'&&!Object.hasOwn(resolved,key)));
+  }
+  const expected={current:storage.revision('current')},writes={...plan.writes,current:plan.next};
+  for(const key of Object.keys(plan.writes)){await storage.get(key);expected[key]=storage.revision(key);}
+  for(const key of removals){await storage.get(key);expected[key]=storage.revision(key);}
   for(const [key,value]of Object.entries(plan.writes))if(key.startsWith('resource:')&&value?.bank){const delta=bankDelta521(value,records[key]);delete writes[key];Object.assign(writes,delta.writes);removals.push(...delta.removals,key);for(const name of [...Object.keys(delta.writes),...delta.removals]){await storage.get(name);expected[name]=storage.revision(name);}}
   if(plan.parts.includes('learning'))removals.push('@521:quiz:overview','meta:journal-overview','settings:learning-overview53');
   writes['meta:device']={...(await storage.get('meta:device')),lastImportedAt:new Date().toISOString(),lastSavedAt:new Date().toISOString()};
@@ -202,12 +236,35 @@ async function commitParts54(parts,archives=[]){
   if(protection.clock!==expectedClock)throw new Error('预览后本机资料已改变，请重新导入。');
   await storage.setMany(writes,removals,{expected,expectedClock});
   // The transaction has committed; failure to repaint must never claim rollback.
-  ctx.state=validateDraft(await storage.getCurrent({lazyAssets:true}),{trustedLocal:true});resetLoadedFeatures53();
+  const liveNavigation=Object.fromEntries(['route','section','step','sidebarHidden','menuOpen'].map(key=>[key,ctx.state[key]]));
+  ctx.state=validateDraft(await storage.getCurrent({lazyAssets:true}),{trustedLocal:true});
+  Object.assign(ctx.state,liveNavigation);
+  resetLoadedFeatures53();
   try{await reloadResources();const all=await storage.getUserRecords();await Promise.all([initializeQuiz(all),initializeHome(all),initializeJournal(all),initializeExamCalendar(all),initializeTimer53(all['settings:timer53']||null)]);synchronizeEditing();initializeSaving301();}catch{location.reload();}
   return plan;
  }finally{ctx.busy=false;ctx.persistencePaused=false;document.body.inert=false;}
 }
-function modularBackupMarkup54(){return '<section class="settings-section" id="modularBackup54"><p class="eyebrow">YOUR DATA / IMPORT & EXPORT</p><h2>导入与导出</h2><p>按需选择模块。个人资料和学习记录分别保存为 JSON，附件与照片以原始文件保存为 ZIP。默认不选中任何模块。</p><fieldset><legend>选择导出内容</legend>'+PARTS54.map(part=>'<label class="check"><input type="checkbox" data-backup-part54="'+part+'">'+PART_LABELS54[part]+(part==='files'?' ZIP（全部文件；可到文件管理选择文件夹或单个文件）':' JSON')+'</label>').join('')+'</fieldset><div class="actions"><button class="primary" data-backup-export54 disabled>导出所选模块</button><button data-go3="archive">选择文件夹或文件导出</button></div><h3>导入备份</h3><p class="hint">单独导入个人资料或学习 JSON 时，所引用的附件需已在本机；也可将 JSON 与附件 ZIP 一起上传。学习记录按编号合并，同编号内容会更新，其他模块和本机附件保留。全部文件先校验，通过确认后一次提交；失败不写入任何内容。</p><div class="actions">'+[['profile','上传个人资料 JSON','.json,application/json'],['learning','上传学习中心 JSON','.json,application/json'],['files','上传附件 ZIP','.zip,application/zip'],['batch','一并上传多个备份','.json,.zip,application/json,application/zip'],['legacy','导入旧版完整 JSON','.json,application/json']].map(([id,label,accept])=>'<button type="button" data-backup-pick54="'+id+'">'+label+'</button><input type="file" data-backup-import54="'+id+'" aria-label="'+label+'" accept="'+accept+'" '+(id==='batch'?'multiple ':'')+'hidden>').join('')+'</div><p data-backup-notice54 class="hint" role="status">'+esc(backupNotice54)+'</p><p class="hint">旧版完整 JSON 继续支持，恢复旧备份会完整替换当前资料；导入前会单独提示。新备份不再默认生成包含所有附件的大 JSON。</p></section>';}
+function modularBackupMarkup54(){
+ const choices=[
+  ['profile',tr('个人资料与简历 JSON','Profile and résumé JSON'),tr('上传个人资料 JSON','Upload profile JSON'),'.json,application/json'],
+  ['learning',tr('学习中心 JSON','Learning JSON'),tr('上传学习中心 JSON','Upload learning JSON'),'.json,application/json'],
+  ['files',tr('全部附件与照片 ZIP','All files and photos ZIP'),tr('上传附件 ZIP','Upload files ZIP'),'.zip,application/zip'],
+  ['batch',null,tr('一并上传多个备份','Upload multiple backup files'),'.json,.zip,application/json,application/zip'],
+  ['legacy',null,tr('导入旧版完整 JSON','Import legacy full JSON'),'.json,application/json']
+ ];
+ const exportOptions=choices.filter(([,label])=>label).map(([part,label])=>
+  '<label class="check"><input type="checkbox" data-backup-part54="'+part+'">'+esc(label)+'</label>').join('');
+ const uploads=choices.map(([id,,label,accept])=>
+  '<button type="button" data-backup-pick54="'+id+'">'+esc(label)+'</button>'+
+  '<input type="file" data-backup-import54="'+id+'" aria-label="'+esc(label)+'" accept="'+accept+'" '+(id==='batch'?'multiple ':'')+'hidden>').join('');
+ return '<section class="settings-section" id="modularBackup54"><h2>'+tr('导入与导出','Import & export')+'</h2>'+
+  '<fieldset><legend>'+tr('选择导出内容','Select what to export')+'</legend>'+exportOptions+'</fieldset>'+
+  '<div class="actions"><button class="primary" data-backup-export54 disabled>'+tr('导出所选模块','Export selected modules')+'</button>'+
+  '<button data-go3="archive">'+tr('选择文件夹或文件导出','Choose files or folders to export')+'</button></div>'+
+  '<h3>'+tr('导入备份','Import a backup')+'</h3><p class="hint">'+
+  tr('资料引用的附件需要已经保存在本机，或随 JSON 一并上传。选定差异后一次提交。','Referenced files must already be on this device or uploaded with the JSON. Apply the selected changes together.')+'</p>'+
+  '<div class="actions">'+uploads+'</div><p data-backup-notice54 class="hint" role="status">'+esc(backupNotice54)+'</p><div data-modular-diff61></div></section>';
+}
 function bindModularBackup54(){
  const exportButton=$('[data-backup-export54]');if(!exportButton)return;
  $$('[data-backup-pick54]').forEach(button=>button.onclick=()=>{if(!ctx.busy&&!ctx.uploadBusy)$('[data-backup-import54="'+button.dataset.backupPick54+'"]').click();});
@@ -224,17 +281,36 @@ function bindModularBackup54(){
    backupNotice54='已生成 '+selected.map(part=>PART_LABELS54[part]).join('、')+'。多个模块会放入同一外层 ZIP，保留各自独立文件。'+(saveWarning?' 本机进度保存未完成；本次备份已包含当前可读取的修改和答题草稿，请妥善保存下载文件。':'');await noteExternalBackup521('download','分模块备份：'+selected.join(',')).catch(()=>{});
   }catch(error){backupNotice54=error.message;toast(error.message);}finally{exportButton.disabled=!checks.some(node=>node.checked);$('[data-backup-notice54]').textContent=backupNotice54;}
  };
+ let previewUI,importRun=0;
+ const diffArea=$('[data-modular-diff61]');
  $$('[data-backup-import54]').forEach(input=>input.onchange=async()=>{
   const files=[...input.files];input.value='';if(!files.length||ctx.busy||ctx.uploadBusy)return;
+  const run=++importRun;
+  const active=()=>diffArea.isConnected&&run===importRun;
   try{
+   previewUI?.destroy();
    const prepared=await readBackupFiles54(files,input.dataset.backupImport54);
-   const details=prepared.legacy?'这是一份旧版完整备份，将完整替换本机资料。请确认已备份当前内容。':'将导入：'+prepared.parts.map(p=>PART_LABELS54[p.part]).concat(prepared.archives.length?['附件与照片（'+prepared.archives[0].files.length+' 个文件）']:[]).join('、')+'。同编号内容更新，其他模块和现有附件保留。';
-   const previewClock=await storage.get('@521:clock')||0;
-   if(!await confirmAction('确认导入已校验的备份？',details,'导入'))return;
-   if(previewClock!==(await storage.get('@521:clock')||0))throw new Error('预览后本机资料已改变，请重新选择备份。');
-   if(prepared.legacy)await commitBackup(prepared.legacy,{previewClock});else await commitParts54(prepared.parts,prepared.archives);
-   backupNotice54='导入成功，已保存到本机。';render();toast(backupNotice54);
-  }catch(error){backupNotice54='导入未完成：'+error.message;const notice=$('[data-backup-notice54]');if(notice)notice.textContent=backupNotice54;toast(backupNotice54);}
+   if(!active())return;
+   const source=files.length===1?files[0].name:tr(files.length+' 份分模块备份',files.length+' module backups');
+   const onCancel=()=>previewUI?.destroy();
+   const afterApply=()=>{previewUI?.destroy();backupNotice54=tr('导入成功，已保存到本机。','Imported and saved locally.');render();toast(backupNotice54);};
+   if(prepared.legacy){
+    const {backup,draft}=await verifyBackup521(prepared.legacy);
+    const payload={app:'Qicheng',backupVersion:4,createdAt:backup.createdAt,id:crypto.randomUUID(),reason:'旧版完整 JSON',clock:0,records:{...backup.data,current:draft}};
+    const plan=await planRecovery60({...payload,sha256:await safetyHash60(JSON.stringify(payload))},{legacyVersion:backup.backupVersion});
+    if(!active())return;
+    previewUI=showRecoveryPreview61(diffArea,{diff:plan.diff,source,createdAt:backup.createdAt,
+     integrity:backup.backupVersion===1?tr('旧版文件无 SHA-256，格式和业务记录已校验。','This legacy format has no SHA-256. Its structure and records were checked.'):undefined,
+     onCancel,onApply:(selection,options)=>commitRecovery60(plan,selection,options),afterApply:()=>location.reload()});
+    return;
+   }
+   const compare=await planPartsPreview61(prepared.parts,prepared.archives);
+   if(!active())return;
+   const dates=prepared.parts.map(part=>part.createdAt).concat(prepared.archives.map(archive=>archive.manifest.createdAt)).sort();
+   const createdAt=dates.at(-1);
+   previewUI=showRecoveryPreview61(diffArea,{diff:compare.diff,source,createdAt,allowReplacement:false,onCancel,afterApply,
+    onApply:(selection,options)=>commitParts54(prepared.parts,prepared.archives,{...options,clock:compare.clock,selection})});
+  }catch(error){if(!active())return;backupNotice54=tr('导入未完成：','Import not completed: ')+error.message;const notice=$('[data-backup-notice54]');if(notice)notice.textContent=backupNotice54;toast(backupNotice54);}
  });
 }
 async function readBackupFiles54(files,expected='batch'){
@@ -262,4 +338,4 @@ async function readBackupFiles54(files,expected='batch'){
  if(!legacy.length){const workspace=snapshot3({forStorage:true}),records=await storage.getUserRecords();await planParts54(parts,archives,workspace,records);}
  return {parts,archives,legacy:legacy[0]};
 }
-export {learningKey54,metadata54,partDigest54,createPart54,verifyPart54,createFilesArchive54,generateFilesArchive54,getExportSource54,readArchive54,planParts54,commitParts54,readBackupFiles54,modularBackupMarkup54,bindModularBackup54};
+export {learningKey54,metadata54,partDigest54,createPart54,verifyPart54,createFilesArchive54,generateFilesArchive54,getExportSource54,readArchive54,planParts54,commitParts54,planPartsPreview61,readBackupFiles54,modularBackupMarkup54,bindModularBackup54};

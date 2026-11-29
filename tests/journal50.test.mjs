@@ -15,6 +15,7 @@ async function harness() {
   const values={
     '../storage.js':{storage},'../state.js':{ctx},'../app.js':{confirmAction:async()=>true,go3(){}},
     './planning60.js':{readMainPlanEvent60:async()=>({title:countdown.name,date:countdown.date})},
+    '../ui-components.js':Object.fromEntries(['qcButton','qcChoice','qcDisclosure','qcEmpty','qcGroup','qcRow'].map(name=>[name,()=>{}])),
     './home.js':{getHomeCountdown:()=>({...countdown}),saveHomeCountdown:async value=>{countdown={...value};}},
     '../utils/helpers.js':{$:()=>null,$$:()=>[],esc:value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char])),tr:(zh,en)=>ctx.state.uiLang==='en'?en:zh,toast(){},uid:()=> 'entry-'+(++sequence)}
   };
@@ -33,7 +34,7 @@ test('journal is read only until an explicit content action, including calendar 
   const {journal,storage,writes}=await harness();
   assert.equal(journal.getLatestReading(),null);
   assert.equal(journal.getReadingProgress().length,0);
-  assert.match(journal.calendarPage(),/学习日历/);assert.match(journal.progressPage(),/每一页，都算数/);
+  assert.match(journal.calendarPage(),/学习日历/);assert.match(journal.progressPage('reading-progress'),/阅读进度/);
   assert.equal(journal.getCalendarDays('week','2026-10-22').length,7);
   assert.equal(journal.getCalendarDays('month','2026-10-22').length,42);
   journal.homeRecentStatusMarkup(new Date(2026,9,22));
@@ -159,7 +160,8 @@ test('home five-day board distinguishes unrecorded days and safely escapes user 
   await journal.saveJournalPreferences({motto:'<script>unsafe</script>'});
   const home=journal.homeRecentStatusMarkup(new Date(2026,9,22));
   assert.equal((home.match(/class="home-status-day[ "]/g)||[]).length,5);assert.match(home,/尚未记录/);assert.match(home,/完美/);assert.match(home,/data-go3="calendar"/);
-  assert.ok(!journal.progressPage().includes('<img src=x'));assert.match(journal.progressPage(),/&lt;img/);
+  const detail=journal.progressPage(journal.readingBookRoute61(journal.readingBookKey('<img src=x onerror=alert(1)>')));
+  assert.ok(!detail.includes('<img src=x'));assert.match(detail,/&lt;img/);
   assert.ok(!journal.calendarPage().includes('<script>'));assert.match(journal.calendarPage(),/&lt;script&gt;/);
 });
 
@@ -171,12 +173,13 @@ test('calendar reuses the existing countdown date and renders accessible date an
   assert.equal((html.match(/data-journal-date=/g)||[]).length,42);
 });
 
-test('large reading history is paginated for mobile rendering; backups retain all records and enforce limits',async()=>{
+test('large reading history keeps every book and record available to backups and enforces limits',async()=>{
   const {journal}=await harness();
   const records=Object.fromEntries(Array.from({length:10001},(_,index)=>['journal:reading:r'+index,storedReading({id:'r'+index,book:'书目 '+index})]));
   assert.throws(()=>journal.validateJournalRecords(records),/上限/);delete records['journal:reading:r10000'];
   await journal.initializeJournal(records);
   assert.equal(journal.getReadingProgress().length,10000);
-  const html=journal.progressPage();assert.equal((html.match(/class="journal-reading-row"/g)||[]).length,30);assert.match(html,/查看更多阅读记录/);
+  assert.equal(journal.getReadingBooks().length,10000);
+  assert.deepEqual(journal.readingBookForRoute61(journal.readingBookRoute61('书目9999')).title,'书目 9999');
   await assert.rejects(journal.saveReadingProgress(reading({id:'new'})),/10,000/);
 });

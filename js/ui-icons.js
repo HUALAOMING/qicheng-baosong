@@ -28,6 +28,12 @@ const qcIconPaths = {
   "file": "M5 3h9l5 5v13H5V3Zm9 0v6h5",
   "spark": "m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z",
   "edit": "m5 16-1 4 4-1L20 7l-3-3L5 16Z",
-  "close": "m6 6 12 12M6 18 18 6"
+  "close": "m6 6 12 12M6 18 18 6",
+  "download": "M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5",
+  "upload": "M12 16V3m-5 5 5-5 5 5M4 14v7h16v-7",
+  "calendar": "M7 3v4m10-4v4M3 10h18M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2Z",
+  "chart": "M4 3v17h17M8 16v-5m5 5V7m5 9V4",
+  "home": "m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9",
+  "globe": "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3c-5 6-5 12 0 18 5-6 5-12 0-18Z"
 };
 export {qcIconPaths};

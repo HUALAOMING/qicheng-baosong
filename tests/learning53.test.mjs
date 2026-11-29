@@ -22,6 +22,7 @@ test('category/tags roundtrip and atomic incoming conflict resolution preserve n
 test('unsubmitted group blocks question detail, search snippets and notes across shared identity',async()=>{
  await quiz.initializeQuiz();const sample=await r.loadPracticeSample(target,{size:2});quiz.quizStart(target,'random',2,()=>0,{sampleResource521:sample});await quiz.waitForQuizWrites();
  assert.equal(await learn.isQuestionProtected53(pack.bank.id,'one'),true);await learn.prepareLearning53(learn.questionRoute53(pack.bank.id,'one'));const html=learn.learningPage53(learn.questionRoute53(pack.bank.id,'one'));assert.match(html,/先完成正在进行的练习/);assert.doesNotMatch(html,/PRIVATE_NOTE|上游新解析|正确答案/);
+ assert.equal(learn.practicePath53(learn.questionRoute53(pack.bank.id,'one')).at(-1).zh,'题目详情');
  assert.equal((await learn.searchLearning53('PRIVATE_NOTE')).length,0);assert.equal((await learn.searchLearning53('关键字')).length,0);
 });
 test('submission deduplicates wrongs, timestamps errors and keeps mastery independent of favorite',async()=>{

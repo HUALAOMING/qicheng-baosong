@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {FakeFactory} from './support.mjs';
+import {practiceHistoryRoute61,parsePracticeRoute61} from '../js/practice-route61.js';
 
 async function harness() {
   const factory = new FakeFactory(), ctx = {state:{route:'home',uiLang:'zh'},persistencePaused:false};
@@ -15,6 +16,7 @@ async function harness() {
   const storage=storeModule.namespace.storage;
   for(const method of ['set','setMany','update','remove']){const original=storage[method];storage[method]=(...args)=>{writes.push({method,key:args[0]});return original(...args);};}
   const dependencies={
+    '../practice-route61.js':{practiceHistoryRoute61,parsePracticeRoute61},
     '../workbench-data60.js':{sourceId60:()=>'test-device'},'../storage.js':{storage},'../resources.js':{listPracticeSubjects:()=>[{id:'english',name:'英语'},{id:'chinese',name:'语文'}],listImportedQuizPackSummaries:()=>[],listPracticeBankSummaries:()=>banks.map(b=>({...b,questionCount:b.questions.length,sourceBankIds:[b.bank.id]})),getPracticeBank:id=>banks.find(b=>b.bank.id===id),loadPracticeSample:async id=>banks.find(b=>b.bank.id===id),countPracticeMarks:(id,field,marks)=>marks.filter(mark=>mark.bankId===id&&mark[field]&&banks.find(b=>b.bank.id===id)?.questions.some(q=>q.id===mark.questionId)).length},'../state.js':{ctx},
     '../app.js':{render(){},confirmAction:async()=>true,go3:route=>{ctx.state.route=route;}},
     '../utils/helpers.js':{$:()=>null,$$:selector=>controls.get(selector)||[],esc:value=>String(value??''),tr:zh=>zh,toast:message=>messages.push(message),uid:()=> 'draft-'+(++nextId)}
@@ -102,7 +104,7 @@ test('replacing an in-flight draft is serialized; pausing persistence blocks new
 });
 
 test('old history loads question snapshots on demand and reviewing never replaces an unfinished draft',async()=>{
-  const {quiz,storage,writes,controls}=await harness();let first;
+  const {quiz,storage,writes,ctx}=await harness();let first;
   for(const size of [7,3]){
     const session=quiz.quizStart('bank','random',size);
     for(let index=0;index<session.questions.length;index++)quiz.quizAnswer(index,session.questions[index].answer);
@@ -112,8 +114,13 @@ test('old history loads question snapshots on demand and reviewing never replace
   assert.ok(quiz.getQuizDashboard().recent.every(summary=>!('questions' in summary)));
   const session=quiz.quizStart('bank','random',7);quiz.quizAnswer(0,session.questions[0].answer);await quiz.waitForQuizWrites();
   let reads=0;const originalGet=storage.get;storage.get=key=>{if(key==='quiz:record:'+first.id)reads++;return originalGet(key);};
-  const button={dataset:{quizReview:first.id},disabled:false};controls.set('[data-quiz-review]',[button]);quiz.bindQuizControls();
-  const beforeWrites=writes.length;await button.onclick();assert.equal(reads,1);assert.doesNotMatch(quiz.quizPage(),/PRIVATE_EXPLANATION/);assert.match(quiz.quizPage(),/先完成正在进行的练习/);
+  const beforeWrites=writes.length;
+  await quiz.openQuizHistory53(first.id);
+  assert.equal(ctx.state.route,practiceHistoryRoute61(first.id));
+  await quiz.prepareQuizHistory61(first.id);
+  assert.equal(reads,1);
+  assert.doesNotMatch(quiz.quizHistoryDetail61(),/PRIVATE_EXPLANATION/);
+  assert.match(quiz.quizHistoryDetail61(),/先完成正在进行的练习/);
   assert.equal(quiz.getUnfinishedQuiz().id,session.id);assert.equal(quiz.getUnfinishedQuiz().answered,1);
   quiz.quizResume();assert.ok(!quiz.quizPage().includes('PRIVATE_EXPLANATION'));assert.equal(writes.length,beforeWrites);
   assert.equal((await storage.get('quiz:record:'+first.id)).questions.length,7);

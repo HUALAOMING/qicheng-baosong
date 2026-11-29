@@ -1,9 +1,9 @@
+import {openSafetyFile61} from './modules/safety60.js';
 import {showQichengDialog} from './utils/browser-dialog.js';
 import {validateRecords60} from './safety60-merge.js';
 import {initializeTimer53,waitForTimerWrites53} from './timer53.js';
 import {pendingFeatureRecords53,resetLoadedFeatures53,flushLoadedFeatures53} from './features53.js';
 import {tasks} from './tasks.js';
-import {parseTaskFile} from './json-tasks.js';
 import {noteExternalBackup521} from './storage-status.js';
 import { scheduleSave, save, cancelPendingSave, initializeSaving301, updateSaveStatus301 } from './autosave.js';
 import { ctx } from './state.js';
@@ -12,7 +12,7 @@ import { storage } from './storage.js';
 import { clone, $, download, toast, tr, uid } from './utils/helpers.js';
 import { validateDraft, assertJSON } from './utils/validation.js';
 import { fresh, snapshot3, photoRefs3, synchronizeEditing } from './model.js';
-import { confirmAction, render, resetViewMemory50 } from './app.js';
+import { confirmAction, go3, render, resetViewMemory50 } from './app.js';
 import { resourceFetch } from './data.js';
 import { validateResourceRecords, reloadResources, waitForResourceWrites } from './resources.js';
 import { validateQuizRecords, initializeQuiz, waitForQuizWrites,getQuizDraftRecord,QUIZ_DRAFT_KEY,flushQuizDraft,hasPendingQuizWrites } from './modules/quiz.js';
@@ -20,7 +20,7 @@ import { validateHomeRecords, initializeHome, waitForHomeWrites } from './module
 import {validateJournalRecords,initializeJournal,waitForJournalWrites} from './modules/journal.js';
 import {initializeExamCalendar,validateExamCalendarRecords,waitForExamCalendarWrites} from './modules/exam-calendar.js';
 import {resetIntroductions52} from './modules/introductions.js';
-import {openSettings,selectSettingsCategory53} from './modules/settings.js';
+import {selectSettingsCategory53} from './modules/settings.js';
 const BACKUP_VERSION = 2;
 let manualSavePending = null;
 function saveAllLocal() {
@@ -127,8 +127,7 @@ function backupFilename () {
 }
 async function exportBackup () {
   if (ctx.busy || ctx.uploadBusy) return;
-  openSettings();
-  selectSettingsCategory53('importexport');
+  return selectSettingsCategory53('importexport');
 }
 
 function resetTransientState () {
@@ -196,35 +195,12 @@ async function commitBackup(input,{previewClock}={}) {
   }
 }
 async function restoreBackup (event) {
-  const file = event?.target?.files?.[0];
-  if (! file) return;
-  const transferRequested=!!ctx.transferImportRequested;ctx.transferImportRequested=false;
-  try {
-    if (ctx.busy || ctx.uploadBusy) throw new Error ('请等待当前操作完成。');
-    const task=tasks.start('预检备份文件');
-    let parsed;try{const data=await parseTaskFile(file,task);task.stage('校验结构、版本与完整性');parsed=await verifyBackup521(data);task.succeed('备份校验通过，等待确认覆盖。');}catch(error){task.fail(error);throw error;}
-    const previewClock=await storage.get('@521:clock')||0;
-    if (! await confirmAction (tr ('从备份恢复？', 'Restore this backup?'), backupSummary (parsed.backup, parsed.draft), tr ('恢复',
-    'Restore'))) return;
-    await commitBackup (parsed.backup,{previewClock});
-    if(transferRequested)ctx.state.route='settings';
-    for (const dialog of document.querySelectorAll ('dialog[open]')) dialog.close ();
-    try {
-      render ();
-      if(transferRequested)$('#transferSettings')?.scrollIntoView({block:'start'});
-      toast (tr ('全部数据已恢复', 'All data restored'));
-    }
-    catch {
-      location.reload ();
-    }
-    return true;
-  }
-  catch (error) {
-    toast (error.message);
-  }
-  finally {
-    if (event?.target) event.target.value = '';
-  }
+  const file=event?.target?.files?.[0];
+  if(!file)return false;
+  event.target.value='';
+  ctx.transferImportRequested=false;
+  if(!await go3('safety60'))return false;
+  return openSafetyFile61(file);
 }
 async function clearAll() {
   if (ctx.busy || ctx.uploadBusy) return false;
@@ -281,19 +257,9 @@ async function openBackupText () {
     };
     $ ('#closeBackupText').onclick = () => dialog.close ();
     $ ('#restoreBackupText').onclick = async () => {
-      try {
-        const parsed = await verifyBackup521 ($ ('#backupTextValue').value);
-        const previewClock=await storage.get('@521:clock')||0;
-        if (! await confirmAction (tr ('从备份文本恢复？', 'Restore backup text?'), backupSummary (parsed.backup, parsed.draft), tr ('恢复',
-        'Restore'))) return;
-        await commitBackup (parsed.backup,{previewClock});
-        dialog.close ();
-        render ();
-        toast (tr ('全部数据已恢复', 'All data restored'));
-      }
-      catch (error) {
-        toast (error.message);
-      }
+      const file=new File([$ ('#backupTextValue').value],tr('备份文本.json','Backup text.json'),{type:'application/json'});
+      dialog.close();
+      if(await go3('safety60'))await openSafetyFile61(file);
     };
     showQichengDialog(dialog);
   }

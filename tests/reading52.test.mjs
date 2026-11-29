@@ -21,18 +21,17 @@ test('5.2 reading requires date, title, author, language and chapters; all optio
   const saved=await journal.saveReadingProgress(entry());
   assert.equal(saved.schemaVersion,2);assert.equal(saved.pages,'');assert.equal(saved.edition,'');assert.equal(saved.note,'');
   assert.equal(Object.hasOwn(saved,'startPage'),false);
-  const html=journal.progressPage();
-  for(const key of ['date','book','author','language','chapter'])assert.match(html,new RegExp('name="'+key+'"[^>]*required'));
-  assert.doesNotMatch(html,/name="(?:startPage|endPage)"/);
-  assert.equal((html.match(/class="reading-book52"/g)||[]).length,1);
-  assert.match(html,/reading-axis52/);
+  assert.equal(journal.getReadingBooks().length,1);
+  assert.match(journal.progressPage('reading-progress'),/data-journal-reading-group61/);
+  assert.doesNotMatch(journal.progressPage('reading-progress'),/journalReadingForm|学而篇/);
   await journal.deleteReadingProgress(saved.id);
 });
 
 test('legacy page records load unchanged and new chapter records round-trip through persistence',async()=>{
   const legacy={id:'legacy52',date:'2026-10-20',book:'旧书',startPage:3,endPage:20,updatedAt:'2026-10-20T00:00:00Z'};
   await journal.initializeJournal({'journal:reading:legacy52':legacy});
-  assert.deepEqual(journal.getLatestReading(),legacy);assert.match(journal.progressPage(),/旧版页码记录/);assert.match(journal.progressPage(),/3 — 20 页/);
+  assert.deepEqual(journal.getLatestReading(),legacy);
+  assert.match(journal.progressPage(journal.readingBookRoute61('旧书')),/<h1>旧书<\/h1>/);
   const saved=await journal.saveReadingProgress(entry({id:'roundtrip52',pages:'序言 iii—v；12—30 页',edition:'2025 修订版',note:'慢读。'}));
   assert.deepEqual(await storage.get('journal:reading:roundtrip52'),saved);
   await journal.initializeJournal();assert.equal(journal.getReadingProgress().find(row=>row.id==='roundtrip52').note,'慢读。');
@@ -48,7 +47,9 @@ test('same book titles group into one timeline; latest input order is independen
   assert.equal(journal.getLatestReading().id,'r52b');
   const books=journal.getReadingBooks();assert.equal(books.length,2);assert.equal(books[0].records.length,2);
   books[0].records[0].chapter='changed';assert.equal(journal.getLatestReading().chapter,'为政篇');
-  assert.equal((journal.progressPage().match(/class="reading-book52"/g)||[]).length,2);
+  const route=journal.readingBookRoute61(journal.readingBookKey('论 语'));
+  assert.deepEqual(journal.readingBookForRoute61(route),{key:'论语',title:'论语'});
+  assert.equal(journal.readingBookForRoute61('reading-book:%E0'),null);
 });
 
 test('integration combines every note of the selected book chronologically and remains independently editable',async()=>{
@@ -98,6 +99,7 @@ test('weekly quotes persist with the existing home backup record and malformed r
 
 test('reading text stays escaped and daily quote customization is reachable from home, daily quote and settings',async()=>{
   await journal.initializeJournal({});await journal.saveReadingProgress(entry({book:'<img src=x>',chapter:'<script>chapter</script>',note:'<b>notes</b>'}));
-  const html=journal.progressPage();assert.doesNotMatch(html,/<script>|<img src=x>|<b>notes/);assert.match(html,/&lt;script&gt;chapter/);
+  const route=journal.readingBookRoute61(journal.readingBookKey('<img src=x>'));
+  const html=journal.progressPage(route);assert.doesNotMatch(html,/<script>|<img src=x>|<b>notes/);assert.match(html,/&lt;img src=x&gt;/);
   for(const page of [home.homePage(),home.dailyQuotePage(),home.homeSettingsMarkup()])assert.match(page,/data-home-weekly-open/);
 });

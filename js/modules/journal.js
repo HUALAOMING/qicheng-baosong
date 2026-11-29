@@ -4,6 +4,7 @@ import { ctx } from '../state.js';
 import { confirmAction, go3 } from '../app.js';
 import { getHomeCountdown } from './home.js';
 import { readMainPlanEvent60 } from './planning60.js';
+import { qcButton, qcChoice, qcDisclosure, qcEmpty, qcGroup, qcRow } from '../ui-components.js';
 
 // Learning records have their own small keys. Calendar navigation is deliberately temporary.
 const JOURNAL_LIMIT = 10000;
@@ -17,8 +18,8 @@ let readingRecords = new Map(), dayRecords = new Map(), journalPreferences = {mo
 let journalWriteChain = Promise.resolve(), pendingWrites = new Set();
 let calendarView = 'month', calendarAnchor = journalDateKey(), selectedDate = journalDateKey();
 let journalCountdown;
-let readingDraft = null, readingVisible = 30, bindingAbort = null;
-let readingView = 'time', readingBookFilter = '';
+const readingDrafts61 = new Map();
+let readingVisible = 30, readingViewRoute61 = '', bindingAbort = null, calendarChoice61;
 const READING_FIELDS = ['id','date','book','author','language','chapter','edition','pages','note'];
 
 function journalDateKey(date = new Date()) {
@@ -87,7 +88,7 @@ async function initializeJournal(records) {
   }
   readingRecords=readings; dayRecords=days; sortedReadingCache=null;
   journalPreferences={motto:loaded['settings:journal']?.motto||''};
-  readingDraft=null; readingVisible=30; readingView='time'; readingBookFilter='';
+  readingDrafts61.clear(); readingVisible=30; readingViewRoute61='';
 }
 function journalWrite(operation) {
   const write=journalWriteChain.then(()=>{
@@ -127,15 +128,30 @@ function deleteReadingProgress(id) {
 function journalSortedReadings() { return sortedReadingCache??=( [...readingRecords.values()].sort((a,b)=>(b.createdAt||b.updatedAt).localeCompare(a.createdAt||a.updatedAt)||b.updatedAt.localeCompare(a.updatedAt)||a.id.localeCompare(b.id)) ); }
 function getReadingProgress() { return journalSortedReadings().map(journalClone); }
 function getLatestReading() { return journalClone(journalSortedReadings()[0]||null); }
-function readingBookKey(book) { return String(book||'').normalize('NFKC').replace(/\s+/g,'').toLocaleLowerCase(); }
-function getReadingBooks() {
+function readingBookKey(book) { return String(book||'').replace(/[\uD800-\uDFFF]/gu,'\uFFFD').normalize('NFKC').replace(/\s+/g,'').toLocaleLowerCase(); }
+function journalBookGroups61() {
   const books=new Map();
   for(const reading of journalSortedReadings()) {
     const key=readingBookKey(reading.book);
     if(!books.has(key))books.set(key,{key,title:reading.book,author:reading.author||'',language:reading.language||'',records:[]});
-    books.get(key).records.push(journalClone(reading));
+    books.get(key).records.push(reading);
   }
   return [...books.values()];
+}
+function getReadingBooks() { return journalBookGroups61().map(journalClone); }
+function readingBookRoute61(key) {
+  const encoded=encodeURIComponent(key).replace(/[!'()*]/g,char=>'%'+char.charCodeAt(0).toString(16).toUpperCase());
+  return 'reading-book:'+encoded;
+}
+function journalBookForRoute61(route) {
+  if(!route?.startsWith('reading-book:')) return null;
+  let key;
+  try { key=decodeURIComponent(route.slice('reading-book:'.length)); } catch { return null; }
+  return journalBookGroups61().find(book=>book.key===key)||null;
+}
+function readingBookForRoute61(route) {
+  const book=journalBookForRoute61(route);
+  return book?{key:book.key,title:book.title}:null;
 }
 function getReadingIntegration(book,date=journalDateKey()) {
   const group=getReadingBooks().find(row=>row.key===readingBookKey(book));
@@ -216,29 +232,113 @@ function journalCalendarGrid() {
 function calendarPage() {
   const days=getCalendarDays(), month=journalDateLabel(calendarAnchor,{year:'numeric',month:'long'});
   const title=calendarView==='month'?month:journalDateLabel(days[0],{month:'short',day:'numeric'})+' — '+journalDateLabel(days[6],{month:'short',day:'numeric'});
-  return '<div class="journal-page journal-calendar-page" id="journalCalendarPage"><header class="journal-heading"><div><p class="eyebrow">QICHENG / YOUR RHYTHM</p><h1>'+tr('学习日历','Learning calendar')+'</h1><p>'+tr('不必记录每一件事，留意每天的自己。','A small moment to reflect on your day.')+'</p></div><button data-go3="reading-progress">'+tr('阅读进度','Reading progress')+' ↗</button></header><section class="journal-calendar-panel"><div class="journal-calendar-motto"><h2>'+esc(journalPreferences.motto||tr('今日事，今日毕。','Make today count.'))+'</h2><details><summary>'+tr('自定义鼓励','Your encouragement')+'</summary><form id="journalMottoForm"><label class="field"><span>'+tr('日历标语','Calendar message')+'</span><input name="motto" maxlength="120" value="'+esc(journalPreferences.motto)+'" placeholder="'+tr('今日事，今日毕。','Make today count.')+'"></label><button type="submit">'+tr('保存标语','Save message')+'</button></form></details></div><div class="journal-calendar-toolbar"><div class="journal-calendar-navigation"><button type="button" data-journal-period="-1" aria-label="'+tr('上一段日期','Previous period')+'">‹</button><h2 aria-live="polite">'+esc(title)+'</h2><button type="button" data-journal-period="1" aria-label="'+tr('下一段日期','Next period')+'">›</button><button type="button" class="journal-today-button" data-journal-today>'+tr('今天','Today')+'</button></div><div class="journal-view-switch" role="group" aria-label="'+tr('日历视图','Calendar view')+'"><button type="button" data-journal-view="week" aria-pressed="'+(calendarView==='week')+'">'+tr('周','Week')+'</button><button type="button" data-journal-view="month" aria-pressed="'+(calendarView==='month')+'">'+tr('月','Month')+'</button></div></div>'+journalCalendarGrid()+'<p class="journal-calendar-hint">'+tr('选择日期，记录或修改当天学习状态。','Choose a date to record or update your study reflection.')+'</p></section><div id="journalDayPopover" class="journal-popover" popover="auto" role="dialog" aria-modal="false" aria-labelledby="journalPopoverTitle" hidden></div></div>';
+  return '<div class="journal-page journal-calendar-page qc-scope" id="journalCalendarPage"><header class="journal-heading"><div><h1>'+tr('学习日历','Learning calendar')+'</h1></div></header><section class="journal-calendar-panel"><div class="journal-calendar-motto"><h2>'+esc(journalPreferences.motto||tr('今日事，今日毕。','Make today count.'))+'</h2><details><summary>'+tr('自定义鼓励','Your encouragement')+'</summary><form id="journalMottoForm"><label class="field"><span>'+tr('日历标语','Calendar message')+'</span><input name="motto" maxlength="120" value="'+esc(journalPreferences.motto)+'" placeholder="'+tr('今日事，今日毕。','Make today count.')+'"></label><button type="submit">'+tr('保存标语','Save message')+'</button></form></details></div><div class="journal-calendar-toolbar"><div class="journal-calendar-navigation"><button type="button" data-journal-period="-1" aria-label="'+tr('上一段日期','Previous period')+'">‹</button><h2 aria-live="polite">'+esc(title)+'</h2><button type="button" data-journal-period="1" aria-label="'+tr('下一段日期','Next period')+'">›</button><button type="button" class="journal-today-button" data-journal-today>'+tr('今天','Today')+'</button></div><div data-journal-calendar-choice61></div></div>'+journalCalendarGrid()+'<p class="journal-calendar-hint">'+tr('选择日期，记录或修改当天学习状态。','Choose a date to record or update your study reflection.')+'</p></section><div id="journalDayPopover" class="journal-popover" popover="auto" role="dialog" aria-modal="false" aria-labelledby="journalPopoverTitle" hidden></div></div>';
 }
 function journalBlankReading() { return {id:'',date:journalDateKey(),book:'',author:'',language:'',chapter:'',edition:'',pages:'',note:''}; }
-function readingEntryMarkup(row) {
-  const pages=row.pages||(row.startPage?row.startPage+' — '+row.endPage+' 页':'');
-  return '<article class="journal-reading-row"><time class="journal-reading-date" datetime="'+esc(row.date)+'"><strong>'+esc(row.date.slice(5).replace('-',' / '))+'</strong><small>'+esc(row.date.slice(0,4))+'</small></time><div class="journal-reading-detail"><h3>'+esc(row.chapter||tr('旧版页码记录','Legacy page entry'))+'</h3><p>'+esc([row.author,row.language,row.edition,pages].filter(Boolean).join(' · '))+'</p>'+(row.note?'<p class="reading-note52">'+esc(row.note)+'</p>':'')+'</div><div class="journal-reading-actions"><button type="button" data-journal-reading-edit="'+esc(row.id)+'" aria-label="'+esc(tr('编辑《'+row.book+'》阅读记录','Edit reading entry for '+row.book))+'">'+tr('编辑','Edit')+'</button><button type="button" data-journal-reading-delete="'+esc(row.id)+'" aria-label="'+esc(tr('删除《'+row.book+'》阅读记录','Delete reading entry for '+row.book))+'">'+tr('删除','Delete')+'</button></div></article>';
+function readingBookMeta61(book) { return [book.author,book.language].filter(Boolean).join(' · '); }
+function readingForm61(draft, books) {
+  const field=(name,label,max,required=false,type='text',placeholder='')=>
+    '<label class="field'+(name==='chapter'?' reading-chapter52':'')+'"><span>'+tr(...label)+(required?' *':'')+'</span>'+
+    '<input type="'+type+'" name="'+name+'" maxlength="'+max+'"'+(required?' required':'')+' value="'+esc(draft[name])+'"'+
+    (name==='book'?' list="journalBookNames"':'')+' placeholder="'+esc(placeholder)+'"></label>';
+  const title=tr(draft.id?'编辑阅读记录':'新增阅读记录',draft.id?'Edit reading entry':'New reading entry');
+  return '<section class="journal-reading-entry" id="journalReadingEditor61"><h2>'+title+'</h2><form id="journalReadingForm">'+
+    '<input type="hidden" name="id" value="'+esc(draft.id)+'"><div class="journal-reading-fields">'+
+    field('date',['阅读日期','Reading date'],10,true,'date')+field('book',['书名','Book title'],200,true)+
+    field('author',['作者','Author'],200,true)+field('language',['阅读语言','Reading language'],80,true)+
+    field('chapter',['阅读章节','Chapters read'],1000,true)+field('edition',['书的版本','Edition'],200)+
+    field('pages',['页码范围','Page range'],200,false,'text',tr('例如：12–30 页','For example: pages 12–30'))+'</div>'+
+    '<datalist id="journalBookNames">'+books.map(book=>'<option value="'+esc(book.title)+'"></option>').join('')+'</datalist>'+
+    '<label class="field"><span>'+tr('阅读小记','Reading note')+'</span><textarea name="note" rows="4" maxlength="20000">'+esc(draft.note)+'</textarea></label>'+
+    '<div class="journal-form-actions"><button class="qc-button qc-button--primary" type="submit">'+tr('保存阅读记录','Save reading entry')+'</button>'+
+    '<button class="qc-button" type="button" data-journal-reading-cancel>'+tr('取消','Cancel')+'</button></div></form></section>';
 }
-function readingTimelineMarkup(rows,book) {
-  return '<article class="reading-book52"><header><span class="reading-book-mark52" aria-hidden="true">'+esc(book.title.slice(0,1))+'</span><div><h3>《'+esc(book.title)+'》</h3><p>'+esc([book.author,book.language].filter(Boolean).join(' · '))+'</p></div><span class="badge">'+rows.length+tr(' 次阅读',' entries')+'</span></header><div class="reading-axis52">'+rows.map(readingEntryMarkup).join('')+'</div></article>';
+function progressPage(route=ctx.state.route) {
+  if(route!==readingViewRoute61){readingVisible=30;readingViewRoute61=route;}
+  const book=journalBookForRoute61(route), saved=readingDrafts61.get(route);
+  const title=book?.title||(route.startsWith('reading-book:')?tr('未找到这本书的阅读记录','Reading book not found'):tr('阅读进度','Reading progress'));
+  const header='<header class="journal-heading"><div><h1>'+esc(title)+'</h1>'+
+    (book?'<p>'+esc(readingBookMeta61(book))+'</p>':'')+'</div></header>';
+  const draft=saved?{...journalBlankReading(),...saved}:null;
+  if(draft&&!draft.pages&&draft.startPage)draft.pages=draft.startPage+' – '+draft.endPage;
+  return '<div class="journal-page journal-progress-page qc-scope" id="journalProgressPage">'+header+
+    '<div class="reading-center-groups61" data-journal-reading-group61></div>'+
+    '<p id="journalReadingFeedback" class="hint" role="status"></p>'+
+    (draft?readingForm61(draft,journalBookGroups61()):'')+'</div>';
 }
-function readingFootprintsMarkup() {
-  const readings=journalSortedReadings(),books=getReadingBooks();
-  if(readingBookFilter&&!books.some(book=>book.key===readingBookFilter))readingBookFilter='';
-  const filtered=readingView==='book'&&readingBookFilter?readings.filter(row=>readingBookKey(row.book)===readingBookFilter):readings;
-  const shown=filtered.slice(0,readingVisible),groups=new Map();
-  for(const row of shown){const key=readingBookKey(row.book);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
-  return '<section class="journal-reading-history"><div class="journal-list-heading"><div><p class="eyebrow">READING FOOTPRINTS</p><h2>'+tr('阅读足迹','Your reading log')+'</h2></div><span>'+filtered.length+tr(' 条记录',' entries')+'</span></div><div class="reading-filters52"><label class="field"><span>'+tr('查看方式','View')+'</span><select id="readingHistoryView"><option value="time"'+(readingView==='time'?' selected':'')+'>'+tr('按时间排序 · 最近录入','By time · newest entries')+'</option><option value="book"'+(readingView==='book'?' selected':'')+'>'+tr('按书筛选','Filter by book')+'</option></select></label>'+(readingView==='book'?'<label class="field"><span>'+tr('选择书目','Choose a book')+'</span><select id="readingHistoryBook"><option value="">'+tr('全部书目','All books')+'</option>'+books.map(book=>'<option value="'+esc(book.key)+'"'+(book.key===readingBookFilter?' selected':'')+'>'+esc(book.title)+'</option>').join('')+'</select></label>':'')+'</div>'+(shown.length?'<p class="hint">'+tr('书目按最近录入时间排列，同一本书的阅读记录汇成一条纵向阅读轴。','Books appear by their latest entry, with each book collected on one reading timeline.')+'</p><div class="reading-timelines52">'+[...groups].map(([key,rows])=>readingTimelineMarkup(rows,books.find(book=>book.key===key))).join('')+'</div>'+(filtered.length>readingVisible?'<button class="journal-show-more" type="button" data-journal-reading-more>'+tr('查看更多阅读记录','Show more reading')+'</button>':''):'<div class="journal-empty"><strong>'+tr('每一页，都算数。','Every page counts.')+'</strong><p>'+tr('记下今天读到的章节，开始积累自己的阅读足迹。','Begin your reading trail with the chapter you reached today.')+'</p></div>')+'</section>';
+function openJournalReading61(route, book, row) {
+  const existing=readingDrafts61.get(route);
+  if(!existing||existing.id!==(row?.id||'')){
+    const defaults=book?{book:book.title,author:book.author,language:book.language}:{};
+    readingDrafts61.set(route,row?journalClone(row):{...journalBlankReading(),...defaults});
+  }
+  journalRefresh('journalProgressPage',progressPage,'#journalReadingForm [name="chapter"]');
+  $('#journalReadingEditor61')?.scrollIntoView({block:'nearest'});
 }
-function progressPage() {
-  const draft={...journalBlankReading(),...(readingDraft||{})},books=getReadingBooks();
-  if(!draft.pages&&draft.startPage)draft.pages=draft.startPage+' — '+draft.endPage;
-  const field=(name,label,max,required=false,type='text',placeholder='')=>'<label class="field'+(name==='chapter'?' reading-chapter52':'')+'"><span>'+tr(...label)+(required?' *':tr('（选填）',' (optional)'))+'</span><input type="'+type+'" name="'+name+'" maxlength="'+max+'"'+(required?' required':'')+' value="'+esc(draft[name])+'"'+(name==='book'?' list="journalBookNames"':'')+' placeholder="'+esc(placeholder)+'"></label>';
-  return '<div class="journal-page journal-progress-page" id="journalProgressPage"><header class="journal-heading"><div><p class="eyebrow">QICHENG / READING LOG</p><h1>'+tr('每日阅读进度','Reading progress')+'</h1><p>'+tr('以章节记录阅读，把每一天的思考连成足迹。','Keep chapters and thoughts together, one reading day at a time.')+'</p></div><button data-go3="calendar">'+tr('学习日历','Learning calendar')+' ↗</button></header><section class="journal-reading-entry"><h2>'+tr(draft.id?'编辑阅读记录':'记下今天的阅读',draft.id?'Edit reading entry':'What did you read?')+'</h2><form id="journalReadingForm"><input type="hidden" name="id" value="'+esc(draft.id)+'"><div class="journal-reading-fields">'+field('date',['阅读日期','Reading date'],10,true,'date')+field('book',['书名','Book title'],200,true)+field('author',['作者','Author'],200,true)+field('language',['阅读语言','Reading language'],80,true)+field('chapter',['阅读章节','Chapters read'],1000,true,'text',tr('例如：第一章；学而篇 1—6 则','For example: Chapter 1; sections 1–6'))+field('edition',['书的版本','Edition'],200)+field('pages',['页码范围','Page range'],200,false,'text',tr('可自由填写，例如 12—30 页','For example: pages 12–30'))+'</div><datalist id="journalBookNames">'+books.map(book=>'<option value="'+esc(book.title)+'"></option>').join('')+'</datalist><label class="field"><span>'+tr('阅读小记（选填）','Reading note (optional)')+'</span><textarea name="note" rows="4" maxlength="20000" placeholder="'+tr('留下一点想法，之后可一键整合为阅读心得。','Save a thought to combine into your reading reflection later.')+'">'+esc(draft.note)+'</textarea></label><div class="journal-form-actions"><button class="primary" type="submit">'+tr(draft.id?'保存修改':'保存阅读记录',draft.id?'Save changes':'Save reading')+'</button>'+(draft.id?'<button type="button" data-journal-reading-cancel>'+tr('取消编辑','Cancel edit')+'</button>':'')+'<span class="hint" id="journalReadingFeedback" role="status"></span></div></form><p class="hint">'+tr('仅日期、书名、作者、阅读语言与章节必填。保存后自动加入阅读足迹。','Only date, title, author, reading language and chapters are required. Saved entries join your reading timeline.')+'</p><button class="journal-reading-transfer" data-go3="learning">'+tr('整合为阅读经历','Create a reading experience')+' ↗</button></section>'+readingFootprintsMarkup()+'</div>';
+function journalReadingDetails61(row, route, book) {
+  const detail=document.createElement('div');
+  const meta=[row.author,row.language,row.edition].filter(Boolean).join(' · ');
+  if(meta){const info=document.createElement('p');info.textContent=meta;detail.append(info);}
+  if(row.note){const note=document.createElement('p');note.className='reading-note61';note.textContent=row.note;detail.append(note);}
+  const actions=document.createElement('div');actions.className='actions';
+  const edit=qcButton({label:tr('编辑','Edit'),onClick:()=>openJournalReading61(route,book,row)});
+  edit.dataset.journalReadingEdit=row.id;
+  const remove=qcButton({label:tr('删除','Delete'),variant:'quiet',onClick:()=>removeJournalReading61(route,row)});
+  remove.dataset.journalReadingDelete=row.id;
+  actions.append(edit,remove);detail.append(actions);
+  const pages=row.pages||(row.startPage?row.startPage+' – '+row.endPage:'');
+  return qcDisclosure({
+    title:row.chapter||tr('旧版页码记录','Legacy page entry'),
+    note:[row.date,pages].filter(Boolean).join(' · '),icon:'content',content:detail
+  });
+}
+async function removeJournalReading61(route,row) {
+  const confirmed=await confirmAction(tr('删除阅读记录','Delete reading entry'),
+    tr('删除《'+row.book+'》在 '+row.date+' 的阅读记录？','Delete the entry for '+row.book+' on '+row.date+'?'),
+    tr('删除记录','Delete entry'),{danger:true});
+  if(!confirmed)return;
+  try{
+    await deleteReadingProgress(row.id);
+    if(readingDrafts61.get(route)?.id===row.id)readingDrafts61.delete(route);
+    if(ctx.state.route===route){
+      if(!journalBookForRoute61(route))await go3('reading-progress');
+      else journalRefresh('journalProgressPage',progressPage);
+    }
+    toast(tr('阅读记录已删除','Reading entry deleted'));
+  }catch(error){toast(error.message);}
+}
+function bindJournalReadingList61(root,route) {
+  const groupRoot=root.querySelector('[data-journal-reading-group61]');
+  if(!groupRoot)return;
+  const book=journalBookForRoute61(route);
+  if(!book&&route.startsWith('reading-book:')){
+    groupRoot.append(qcEmpty({title:tr('这本书暂无记录','No entries for this book'),
+      action:qcButton({label:tr('查看全部书目','View all books'),onClick:()=>go3('reading-progress')})}));
+    return;
+  }
+  const books=book?[]:journalBookGroups61();
+  const actions=[qcButton({label:tr('新增阅读记录','New reading entry'),variant:'primary',icon:'plus',
+    onClick:()=>openJournalReading61(route,book)})];
+  actions[0].dataset.journalReadingNew61='';
+  if(book)actions.push(qcButton({label:tr('整理为简历阅读经历','Create a resume reading experience'),variant:'quiet',
+    onClick:()=>go3('learning')}));
+  const entries=book?book.records:books;
+  const rows=entries.slice(0,readingVisible).map(entry=>{
+    if(book)return journalReadingDetails61(entry,route,book);
+    const destination=readingBookRoute61(entry.key);
+    const count=entry.records.length;
+    return qcRow({title:entry.title,note:readingBookMeta61(entry),icon:'learning',
+      status:count+tr(' 条记录',count===1?' entry':' entries'),href:'#route='+encodeURIComponent(destination),
+      onNavigate:()=>go3(destination)});
+  });
+  groupRoot.append(qcGroup({title:book?tr('阅读记录','Reading entries'):tr('书目','Books'),actions,rows}));
+  if(!rows.length)groupRoot.append(qcEmpty({title:tr('暂无阅读记录','No reading entries yet'),
+    message:tr('新增一条记录，开始跟踪阅读进度。','Add an entry to start tracking your reading progress.')}));
+  if(entries.length>readingVisible){
+    const more=qcButton({label:book?tr('查看更多记录','Show more entries'):tr('查看更多书目','Show more books'),
+      onClick:()=>{readingVisible+=30;journalRefresh('journalProgressPage',progressPage);}});
+    more.dataset.journalReadingMore='';groupRoot.append(more);
+  }
 }
 function journalPage() { return calendarPage(); }
 function journalRefresh(id,markup,focus) {
@@ -326,13 +426,24 @@ function journalOpenDay(button) {
 }
 function bindJournalControls() {
   bindingAbort?.abort(); bindingAbort=null;
+  calendarChoice61?.destroy(); calendarChoice61=null;
   const calendar=$('#journalCalendarPage'), progress=$('#journalProgressPage');
   if (!calendar && !progress) return;
   bindingAbort=new AbortController(); const signal=bindingAbort.signal;
   // These page-local links are replaced with the calendar/form, so bind them here too.
   (calendar||progress).querySelectorAll('[data-go3]').forEach(button=>button.onclick=()=>go3(button.dataset.go3));
   if (calendar) {
-    $$('[data-journal-view]').forEach(button=>button.onclick=()=>{if(calendarView===button.dataset.journalView)return;calendarView=button.dataset.journalView;journalRefresh('journalCalendarPage',calendarPage,'[data-journal-view="'+calendarView+'"]');});
+    const viewPicker=calendar.querySelector('[data-journal-calendar-choice61]');
+    if(viewPicker){
+      calendarChoice61=qcChoice({
+        label:tr('日历视图','Calendar view'),value:calendarView,
+        options:[{value:'week',label:tr('周','Week')},{value:'month',label:tr('月','Month')}],
+        onChange:view=>{calendarView=view;journalRefresh('journalCalendarPage',calendarPage,'[data-journal-view="'+view+'"]');}
+      });
+      calendarChoice61.element.querySelectorAll('button').forEach(button=>button.dataset.journalView=button.dataset.value);
+      viewPicker.append(calendarChoice61.element);
+      calendarChoice61.refresh();
+    }
     $$('[data-journal-period]').forEach(button=>button.onclick=()=>journalMovePeriod(Number(button.dataset.journalPeriod)));
     const today=$('[data-journal-today]');if(today)today.onclick=()=>{calendarAnchor=selectedDate=journalDateKey();journalRefresh('journalCalendarPage',calendarPage,'[data-journal-date="'+selectedDate+'"]');};
     $$('[data-journal-date]').forEach(button=>{
@@ -350,30 +461,33 @@ function bindJournalControls() {
     document.addEventListener('pointerdown',event=>{const panel=$('#journalDayPopover');if(panel&&!panel.hidden&&!panel.contains(event.target)&&!event.target.closest('[data-journal-date]'))journalClosePopover(false);},{signal});
     const panel=$('#journalDayPopover');panel?.addEventListener('toggle',event=>{if(event.newState==='closed'){panel.hidden=true;$$('[data-journal-date]').forEach(button=>button.setAttribute('aria-expanded','false'));}},{signal});
   }
-  if (progress) {
-    const form=$('#journalReadingForm');
-    if (form) {
-      form.oninput=()=>{readingDraft=Object.fromEntries(READING_FIELDS.map(key=>[key,form.elements[key].value]));};
-      form.onsubmit=async event=>{
-        event.preventDefault(); if(!form.reportValidity())return;
-        const button=form.querySelector('[type="submit"]');button.disabled=true;
-        try {await saveReadingProgress(Object.fromEntries(READING_FIELDS.map(key=>[key,form.elements[key].value])));readingDraft=null;journalRefresh('journalProgressPage',progressPage);const feedback=$('#journalReadingFeedback');if(feedback)feedback.textContent=tr('阅读记录已保存。','Reading saved.');}
-        catch(error) {toast(error.message);button.disabled=false;}
-      };
-    }
-    const view=$('#readingHistoryView');if(view)view.onchange=()=>{readingView=view.value;readingVisible=30;journalRefresh('journalProgressPage',progressPage,'#readingHistoryView');};
-    const book=$('#readingHistoryBook');if(book)book.onchange=()=>{readingBookFilter=book.value;readingVisible=30;journalRefresh('journalProgressPage',progressPage,'#readingHistoryBook');};
-    $$('[data-journal-reading-more]').forEach(button=>button.onclick=()=>{readingVisible+=30;journalRefresh('journalProgressPage',progressPage);});
-    $$('[data-journal-reading-edit]').forEach(button=>button.onclick=()=>{readingDraft=journalClone(readingRecords.get(button.dataset.journalReadingEdit));journalRefresh('journalProgressPage',progressPage,'#journalReadingForm input[name="book"]');});
-    $$('[data-journal-reading-cancel]').forEach(button=>button.onclick=()=>{readingDraft=null;journalRefresh('journalProgressPage',progressPage);});
-    $$('[data-journal-reading-delete]').forEach(button=>button.onclick=async()=>{
-      const id=button.dataset.journalReadingDelete, row=readingRecords.get(id);if(!row)return;
-      if(!await confirmAction(tr('删除阅读记录','Delete reading entry'),tr('删除《'+row.book+'》在 '+row.date+' 的阅读记录？','Delete the entry for '+row.book+' on '+row.date+'?'),tr('删除记录','Delete entry'),{danger:true}))return;
-      try {await deleteReadingProgress(id);if(readingDraft?.id===id)readingDraft=null;journalRefresh('journalProgressPage',progressPage);toast(tr('阅读记录已删除','Reading entry deleted'));}catch(error){toast(error.message);}
-    });
+  if(progress){
+    const route=ctx.state.route,form=$('#journalReadingForm');
+    bindJournalReadingList61(progress,route);
+    if(!form)return;
+    const values=()=>Object.fromEntries(READING_FIELDS.map(key=>[key,form.elements[key].value]));
+    form.oninput=()=>readingDrafts61.set(route,values());
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if(!form.reportValidity())return;
+      const button=form.querySelector('[type="submit"]');button.disabled=true;
+      try{
+        const saved=await saveReadingProgress(values());
+        readingDrafts61.delete(route);
+        if(ctx.state.route!==route)return;
+        const bookRoute=readingBookRoute61(readingBookKey(saved.book));
+        if(route!=='reading-progress'&&route!==bookRoute)await go3(bookRoute);
+        else journalRefresh('journalProgressPage',progressPage,'[data-journal-reading-new61]');
+        const feedback=$('#journalReadingFeedback');if(feedback)feedback.textContent=tr('阅读记录已保存。','Reading saved.');
+      }catch(error){toast(error.message);button.disabled=false;}
+    };
+    $('[data-journal-reading-cancel]').onclick=()=>{
+      readingDrafts61.delete(route);
+      journalRefresh('journalProgressPage',progressPage,'[data-journal-reading-new61]');
+    };
   }
 }
 
 export { initializeJournal, validateJournalRecords, waitForJournalWrites, calendarPage, progressPage, journalPage, bindJournalControls, getReadingProgress, getLatestReading, getReadingBooks, getReadingIntegration, readingBookKey, saveReadingProgress, deleteReadingProgress, saveDailyStatus, deleteDailyStatus, saveJournalPreferences, homeRecentStatusMarkup, readHomeRecentStatus60, getRecentStatus, journalDateKey, journalValidDate, journalShiftDate, getCalendarDays };
 
-export {initializeJournalSummary,prepareJournalCalendar};
+export {initializeJournalSummary,prepareJournalCalendar,readingBookRoute61,readingBookForRoute61};

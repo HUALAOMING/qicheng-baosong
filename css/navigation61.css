@@ -1,0 +1,56 @@
+.sidebar3 a.nav-home {
+  display:flex;
+  align-items:center;
+  gap:var(--qc-space-3);
+  min-height:var(--qc-target);
+  text-decoration:none;
+}
+.sidebar3 a.nav-home svg {
+  width:1.25rem;
+  height:1.25rem;
+  flex:none;
+}
+.topbar-left,.topbar-context,.app-path61,.app-breadcrumb61 {min-width:0;}
+.app-path61 {
+  display:flex;
+  align-items:center;
+  gap:var(--qc-space-2);
+}
+.app-path61 .app-breadcrumb61 {flex:1 1 auto;}
+.topbar3 .app-breadcrumb61 {
+  background:transparent;
+  border-color:transparent;
+  padding:0;
+}
+.app-breadcrumb61 li:not(:last-child) {max-width:35%;}
+.app-path-actions61 {display:flex;flex:none;gap:var(--qc-space-1);}
+.app-path-actions61 .qc-button {padding-inline:var(--qc-space-2);white-space:nowrap;}
+.qc-section-nav61 {
+  display:flex;
+  flex-wrap:wrap;
+  gap:var(--qc-space-2);
+  margin-bottom:var(--qc-space-5);
+  padding-bottom:var(--qc-space-2);
+  border-bottom:1px solid var(--qc-line);
+}
+.qc-section-nav61 [aria-current] {
+  background:var(--qc-selected);
+  color:var(--qc-text);
+  font-weight:var(--qc-weight-strong);
+}
+[data-center-content61] {display:grid;gap:var(--qc-space-5);}
+[data-center-content61]+.stage-overview60 {margin-top:var(--qc-space-5);}
+.record-editor61 {max-width:58rem;}
+.qc-scope.settings-nav53 a {justify-content:flex-start;text-align:left;}
+.qc-scope.settings-nav53 [aria-current] {background:var(--qc-selected);color:var(--qc-text);}
+#workspaceContent:focus {outline:none;}
+.material-browser61 {display:grid;gap:var(--qc-space-4);}
+.material-list61 .qc-list>li>.qc-row {width:auto;}
+.material-row61 {display:flex;align-items:center;gap:var(--qc-space-2);padding-right:var(--qc-space-3);}
+.material-row61 .qc-row {flex:1;min-width:0;overflow-wrap:anywhere;}
+.material-row61 .qc-check input {margin:var(--qc-space-2);}
+.material-tools61 {display:flex;flex-wrap:wrap;align-items:center;gap:var(--qc-space-3);}
+.material-tools61>.search3 {flex:1 1 14rem;}
+.material-metadata61 {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:var(--qc-space-2) var(--qc-space-4);}
+.material-metadata61 dd {margin:0;overflow-wrap:anywhere;}
+.material-browser61 .qc-menu-panel {max-height:65vh;overflow:auto;}

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {FakeFactory} from './support.mjs';
+import {practiceHistoryRoute61,parsePracticeRoute61} from '../js/practice-route61.js';
 
 async function quizHarness() {
   const factory = new FakeFactory();
@@ -20,6 +21,7 @@ async function quizHarness() {
   await storageModule.evaluate();
   let nextId = 0;
   const modules = {
+    '../practice-route61.js':{practiceHistoryRoute61,parsePracticeRoute61},
     '../workbench-data60.js':{sourceId60:()=>'test-device'},'../storage.js':{storage:storageModule.namespace.storage},
     '../resources.js':{listPracticeSubjects:()=>[{id:'english',name:'英语'},{id:'chinese',name:'语文'}],listImportedQuizPackSummaries:()=>[],listPracticeBankSummaries:()=>banks.map(b=>({...b,questionCount:b.questions.length,sourceBankIds:[b.bank.id]})),getPracticeBank:id=>banks.find(b=>b.bank.id===id),loadPracticeSample:async id=>banks.find(b=>b.bank.id===id),countPracticeMarks:(id,field,marks)=>marks.filter(mark=>mark.bankId===id&&mark[field]&&banks.find(b=>b.bank.id===id)?.questions.some(q=>q.id===mark.questionId)).length},
     '../state.js':{ctx},

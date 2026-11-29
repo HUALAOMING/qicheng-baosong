@@ -52,7 +52,7 @@ Switch 控制器：`.input`、只读 `.value`、`await .setValue(boolean,{notify
 
 Choice 控制器：`.value`、`.setValue(value,{notify=false})`、`.refresh()`、`.destroy()`。value 为字符串；无效／禁用值返回 false。方向键循环，Home／End 跳首尾，跳过禁用项；点击、Space、Enter 均为原生按钮行为。挂载后 refresh 对齐选中底板；ResizeObserver／resize 跟随宽度变化。tabs 的 panels 按 options 顺序一一对应，设置 aria-controls、tabpanel、hidden，不参与全局路由。
 
-Breadcrumb 控制器：`.setItems(items)` 动态刷新，`.back()` 调用历史接口，`.up()` 传入倒数第二级给上级接口。组件本身不修改 URL 或全局路由。长路径保留根和末两级，中间「…」可展开所有祖先；当前名称视觉省略时仍保留完整文本和 title。中英文 label 与各项名称由调用方提供，Gallery 两语言可操作。
+Breadcrumb 控制器：`.setItems(items)` 动态刷新，`.back()` 调用历史接口，`.up()` 传入倒数第二级给上级接口。组件本身不修改 URL 或全局路由。长路径保留根和末两级，中间「…」可展开所有祖先，`overflowLabel` 提供展开按钮的本地化名称。当前名称视觉省略时仍保留完整文本和 title。中英文 label 与各项名称由调用方提供，Gallery 两语言可操作。
 
 Menu 控制器：`.trigger`、`.open(last=false)`、`.close(restore=false)`、`.destroy()`。方向键、Home／End 跳过禁用项；Escape 回到触发器，Tab 关闭后正常移动；外部点击／焦点离开关闭。销毁清理 document pointerdown 监听。
 

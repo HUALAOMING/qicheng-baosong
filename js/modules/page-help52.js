@@ -23,19 +23,19 @@ const pageHelpContent52 = {
   quiz: {
     title: ['练习中心', 'Practice center'],
     sections: [
-      ['开始一组练习', 'Start a practice group', '选择题库、练习方式与题数，按需开启倒计时。错题和收藏模式只从对应题目中抽取；自定义题库可在设置中导入。', 'Choose a bank, mode and question count, with an optional countdown. Mistakes and favorites modes draw from those marked questions. Import custom banks in Settings.'],
+      ['开始一组练习', 'Start a practice group', '选择题库、练习方式与题数，按需开启倒计时。错题和收藏模式从对应题目中抽取。通过练习中心的题库管理导入自定义题库。', 'Choose a bank, mode and question count, with an optional countdown. Mistakes and favorites modes draw from those marked questions. Import custom banks under Question banks in Practice center.'],
       ['暂存与提交', 'Drafts and submission', '答题过程会暂存到本机，可以稍后继续。整组提交后才生成正式成绩并计入练习数据看板；查看解析后可以收藏题目，便于复练。', 'Answers are saved locally so you can continue later. Only submitting a whole group creates a result in Practice data. Mark questions as favorites while reviewing explanations to revisit them later.']
     ]
   },
   explore: {
     title: ['学习中心', 'Learning center'],
     sections: [
-      ['选择学习方式', 'Choose an activity', '进入练习中心进行答题训练，或打开典籍阅读原文与简释。每日阅读进度用于记录章节，学习日历用于回顾每天的状态。', 'Open Practice center for quizzes or a classic for its text and explanations. Reading progress records your chapters, and Learning calendar keeps daily reflections.'],
-      ['补充学习资料', 'Add learning material', '更多题库与典籍可在设置中导入本地 JSON。已安装的学习资源可以离线使用。', 'Import additional banks and classics as local JSON files in Settings. Installed study resources remain available offline.']
+      ['选择学习方式', 'Choose an activity', '在练习中心答题，在学习规划中管理阶段、待办、专注和学习日历。阅读中心收录典籍与阅读进度，自我介绍汇总用于整理和朗读文稿。', 'Open Practice center for questions. Use Study plan for stages, tasks, focus and the calendar. Open Reading center for classics and reading progress, or Self introductions to manage and rehearse scripts.'],
+      ['补充学习资料', 'Add learning material', '练习中心提供题库导入，设置中的学习与资源提供典籍导入和资源更新。已安装的资源可离线使用。', 'Import question banks from Practice center. Use Learning and resources in Settings to import classics and update resources. Installed resources remain available offline.']
     ]
   },
   reading: {
-    title: ['阅读扩展', 'Reading'],
+    title: ['阅读中心', 'Reading center'],
     sections: [
       ['打开典籍', 'Open a classic', '选择书目进入阅读页，可按篇目筛选或搜索原文与简释。显示“学习资料待收录”的入口需要先安装相应内容。', 'Choose a book to read, then filter by chapter or search its text and explanations. An entry marked as awaiting material needs its resource installed first.'],
       ['记下阅读进度', 'Record your reading', '典籍阅读页用于查阅资料；想记录自己读到哪一章，请进入“每日阅读进度”。新典籍可在设置中导入。', 'The reader displays source material. Use Reading progress to record the chapters you have read. Import new classics in Settings.']
@@ -45,15 +45,15 @@ const pageHelpContent52 = {
     title: ['典籍阅读', 'Classic reader'],
     sections: [
       ['查找与阅读', 'Find and read', '在搜索框输入原文、简释或篇目关键词，也可通过“选择篇目”缩小范围。清空搜索并选择全部篇目，即可恢复整本内容。', 'Search for words in the text, explanations or chapter names, or choose a chapter to narrow the list. Clear the search and select all chapters to restore the full book.'],
-      ['底本与进度', 'Source and progress', '“底本说明与校勘重点”中可查看来源说明并下载原资料。阅读内容可离线使用；自己的章节进度和阅读小记请在“每日阅读进度”保存。', 'Source and editorial notes explain the edition and offer the original material for download. Reading works offline. Save your own chapter progress and notes in Reading progress.']
+      ['底本与进度', 'Source and progress', '“底本说明与校勘重点”中可查看来源说明并下载原资料。阅读内容可离线使用。在“阅读进度”保存自己的章节进度和阅读小记。', 'Source and editorial notes explain the edition and offer the original material for download. Reading works offline. Save your own chapter progress and notes in Reading progress.']
     ]
   },
   'reading-progress': {
-    title: ['每日阅读进度', 'Reading progress'],
+    title: ['阅读进度', 'Reading progress'],
     sections: [
-      ['按章节记录', 'Record chapters', '阅读日期、书名、作者、阅读语言与阅读章节必填。章节由你自由输入，版本、页码范围和阅读小记均选填。保存后记录会进入下方阅读足迹。', 'Date, book title, author, reading language and chapters are required. Enter chapters in your own format; edition, page range and notes are optional. Saved entries appear in your reading log below.'],
-      ['查看阅读足迹', 'Browse your reading log', '同名书目的记录会自动汇成纵向阅读轴。“按时间排序”优先显示最近录入的书目；选择“按书筛选”后，再选择具体书目查看它的记录。保持同一本书的书名写法一致。', 'Entries with the same book title share a vertical timeline. By time shows books with the latest entries first. Choose Filter by book, then a title to see that book’s records. Use a consistent title for the same book.'],
-      ['整合阅读心得', 'Combine reflections', '阅读小记可以在“阅读与学习记录”中按书一键合并，整理后仍可自由修改。这里修改或删除记录会改变之后可整合的内容。', 'In Reading & learning, combine a book’s notes into an editable reflection. Editing or deleting an entry here changes what can be included in a later combination.']
+      ['按章节记录', 'Record chapters', '点击“新增阅读记录”，填写日期、书名、作者、语言和章节。版本、页码范围和阅读小记选填。', 'Choose New reading entry and enter a date, title, author, language and chapter. Edition, page range and notes are optional.'],
+      ['按书查看记录', 'Browse entries by book', '书目按最近录入排列。打开一本书并展开章节，即可查看小记或编辑该条记录。', 'Books with recent entries appear first. Open a book and expand a chapter to read the note or edit the entry.'],
+      ['整理简历阅读经历', 'Create a resume reading experience', '在书目详情可前往阅读经历，手动选择书目并复制书目信息和小记。整理后的简历用经历和原阅读记录可分别修改。', 'From the book detail, open Reading experiences and choose a book to copy its details and notes. Edit the resume experience and the original reading entries independently.']
     ]
   },
   calendar: {
@@ -66,7 +66,7 @@ const pageHelpContent52 = {
     title: ['自我介绍汇总', 'Self introductions'],
     sections: [
       ['保存多个版本', 'Keep multiple versions', '新增版本时填写语言、时长和正文，版本名称与备注选填。时长可填分钟和秒，点击“换算分秒”可将 90 秒换算为 1 分 30 秒。正文旁显示中文字数或英文词数，不含标点。', 'Enter language, duration and script for each version; its name and notes are optional. Enter minutes and seconds, then normalize, for example, 90 seconds to 1 minute 30 seconds. The script shows Chinese character or English word counts, excluding punctuation.'],
-      ['朗读复习与计时', 'Rehearse with a timer', '点击版本卡片查看大字号正文，使用开始、暂停与重置控制计时。倒计时到零后会继续记录超时秒数；切换页面后仍会计时，刷新页面会重置。', 'Open a version card for its large script and timer. Start, pause or reset the timer. After zero it counts overtime in seconds. Timing continues across pages and resets when the app is reloaded.'],
+      ['朗读复习与计时', 'Rehearse with a timer', '打开版本查看正文并调整字号。计时支持开始、暂停与重置，倒计时到零后继续记录超时。切换页面后仍会计时，刷新页面会重置。复制和删除在“更多操作”中。', 'Open a version to read the script and adjust its text size. Start, pause or reset the timer. It counts overtime after zero, keeps running across pages and resets on reload. Copy and delete are in More actions.'],
       ['用于个人陈述', 'Use it in a personal statement', '在“个人陈述”点击“从自我介绍导入”，可从全部版本中手动选择并复制正文。复制后两处内容可分别修改。', 'Use Import from introduction in Personal statement to select any version and copy its script. The copied text and original can then be edited independently.']
     ]
   },
@@ -244,7 +244,7 @@ const pageHelpContent52 = {
   settings: {
     title: ['设置', 'Settings'],
     sections: [
-      ['外观与资源', 'Appearance and resources', '选择浅色、深色或蓝图主题及界面语言。导入题包时，先下载AI指令md文档，附给AI并补充出题需求；可复制AI说明提供简短背景。核对生成的JSON后选择目标题库，导入题目会归入该题库。新建题库需选择科目。', 'Choose Light, Dark or Blueprint and the interface language. For question packs, download the Markdown instructions and attach them with your requirements. Copy AI brief supplies short context. Verify generated JSON and choose a destination bank; imported questions belong to that bank. New banks require a subject.'],
+      ['外观与资源', 'Appearance and resources', '选择浅色或深色主题及界面语言。学习与资源提供资源更新和学习偏好，新增题库与导入题包从练习中心的题库管理进入。', 'Choose Light or Dark and your interface language. Learning and resources provides updates and study preferences. Create question banks and import packs through Practice center.'],
       ['保存与恢复', 'Save and restore', '“保存进度”写入当前浏览器的本地数据库，不生成下载文件。设置中的“导入与导出”提供分项备份，并兼容旧版完整 JSON。', 'Save progress writes to this browser without generating a file. Settings > Import & export provides separate backups and accepts legacy complete JSON files.'],
       ['缓存与本地数据', 'Cache and local records', '“清除程序缓存”清理离线程序资源，与“清除本地数据”分开；清除前请先手动保存。清除本地数据会移除个人资料和学习记录，操作前请核对提示。', 'Clear application cache removes offline program resources and is separate from Clear local data. Save a file before clearing. Clearing local data removes personal and study records; read the confirmation first.'],
       ['获取更新', 'Get updates', '点击“检查应用新版本”，发现更新后使用“保存并更新应用”。已安装的题库资源可单独通过“在线获取最新版资源”更新。', 'Choose Check for app updates, then Save & update app when an update is available. Installed bank resources can be updated separately with Get latest resources online.']
@@ -298,6 +298,9 @@ const studioHelpContent52 = {
 };
 
 Object.assign(pageHelpContent52,{
+ information:{title:['信息录入','Personal information'],sections:[['管理个人资料','Manage personal records','打开对应类别录入、编辑或整理资料。排序会影响沿用底稿顺序的简历版本。','Open a category to add, edit or organize personal records. Ordering applies to resume versions that inherit their source order.']]},
+ materials:{title:['资料中心','Materials'],sections:[['管理原件与附件','Manage originals and attachments','打开文件、图片或已上传简历。移除引用前先核对材料使用情况。','Open your files, images or uploaded resumes. Check where a material is used before removing a reference.']]},
+ universities:{title:['院校与考试','Universities and exams'],sections:[['查看院校与考试信息','Find universities and exam information','浏览院校并收藏目标院校，或打开考试信息查看日期及资料。','Browse universities and save your targets, or open Examination calendar for dates and information.']]},
  resumes:{title:['简历管理中心','Resume manager'],sections:[['版本隔离','Independent versions','最近修改区域是已有简历的快捷入口。新建、复制、重命名或设置院校；每份简历的内容与设计互不影响，删除需要两次确认。','Manage independent resume versions, targets and copies. Deletion requires two confirmations.']]},
  'export-center':{title:['统一导出中心','Export center'],sections:[['先核对再导出','Review before exporting','选择当前版本和文件格式，检查内容及分页后确认导出。文件名不修改版本名称；保存失败会停止导出。所有Word模板保持原生可编辑。','Select a version, filename and format, inspect preflight and preview, then export. All Word templates remain editable.']]},
  'learning-review':{title:['错题与收藏','Review and collections'],sections:[['待复习与已掌握','Review and mastery','错题按永久题目身份保留一条记录。收藏夹由你手动整理；掌握状态与收藏相互独立。筛选后可组卷，整组提交后再查看答案及笔记。','Mistakes are deduplicated by identity. Folders and mastery are independent. Submit a complete group before viewing answers and notes.']]},
@@ -311,11 +314,17 @@ Object.assign(pageHelpContent52,{
 
 function getPageHelp52(route = ctx.state?.route || 'home', studioTab = ctx.studioTab || 'content') {
   const currentRoute = String(route || 'home');
-  const pageKey = currentRoute.startsWith('resume-editor:')?'resume-editor':currentRoute.startsWith('resume-review:')?'resume-review':currentRoute.startsWith('question:')?'question':currentRoute.startsWith('classic:') ? 'classic' : currentRoute.startsWith('school:') ? 'school' : currentRoute === 'backup' ? 'settings' : currentRoute;
-  const entry = pageKey === 'studio' ? studioHelpContent52[studioTab] || studioHelpContent52.content : pageHelpContent52[pageKey];
+  const routeType = currentRoute.split(':',1)[0];
+  const aliases = {
+    backup:'settings', 'reading-book':'reading-progress', introduction:'self-introductions',
+    'practice-dashboard':'learning-stats'
+  };
+  const pageKey = Object.hasOwn(aliases,routeType) ? aliases[routeType] : routeType;
+  const entry = pageKey === 'studio' ? studioHelpContent52[studioTab] || studioHelpContent52.content :
+    Object.hasOwn(pageHelpContent52,pageKey) ? pageHelpContent52[pageKey] : null;
   const content = entry || {
     title: ['当前页面', 'Current page'],
-    sections: [['使用当前页面', 'Using this page', '通过左侧菜单选择需要的工具。修改后点击“保存进度”；备份和换设备请到设置中的“导入与导出”。', 'Choose a tool from the menu. Click Save progress after edits; use Settings > Import & export for backups and transfers.']]
+    sections: [['使用当前页面', 'Using this page', '通过功能中心选择需要的工具。修改工作区后点击“保存进度”。备份和换设备请到设置中的“导入与导出”。', 'Choose a tool from its center. Click Save progress after editing your workspace. Use Settings > Import & export for backups and transfers.']]
   };
   return {
     key: currentRoute + (pageKey === 'studio' ? ':' + studioTab : '') + ':' + (ctx.state?.uiLang || 'zh'),

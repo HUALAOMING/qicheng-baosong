@@ -12,7 +12,7 @@ async function check(name,fn){await fn();checks.push(name);console.log('PASS '+n
 async function ready(){await page.waitForFunction(()=>window.ResumeStudio);if(await page.locator('#startupChoice52[open]').count())await page.locator('#startupContinue52').click();}
 try{
  await page.goto('http://127.0.0.1:'+server.address().port);await ready();
- await check('language and score input are separate pages',async()=>{await go('academics');assert.equal(await page.locator('[data-bind="academics.languageLearning"]').count(),1);assert.equal(await page.locator('#examForm').count(),0);await go('scores');assert.equal(await page.locator('#examForm').count(),1);assert.equal(await page.locator('[data-bind="academics.languageLearning"]').count(),0);});
+ await check('language records and score input are separate pages',async()=>{await go('academics');assert.equal(await page.locator('#languageRecordForm [data-language-field="languageLearning"]').count(),1);assert.equal(await page.locator('#examForm').count(),0);await go('scores');assert.equal(await page.locator('#examForm').count(),1);assert.equal(await page.locator('#languageRecordForm').count(),0);});
  await check('regular exams and display-only scores submit through separate forms',async()=>{
   await page.locator('[data-bind="examDraft.title"]').fill('常规月考');await page.locator('[data-bind="examDraft.totalScore"]').fill('600');await page.locator('[data-bind="examDraft.totalFullMark"]').fill('750');await page.locator('#examForm button[type=submit]').click();
   for(const[key,value]of Object.entries({title:'高二优秀期中考试',item:'外语',score:'145',fullMark:'150',classRank:'1 / 45',gradeRank:'3 / 600'}))await page.locator('[data-bind="displayScoreDraft.'+key+'"]').fill(value);

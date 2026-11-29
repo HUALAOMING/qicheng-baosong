@@ -3,6 +3,7 @@ import { getClassicBooks } from '../resources.js';
 import { go3 } from '../app.js';
 import { ctx } from '../state.js';
 import {stageHomeMarkup60} from './stage-home60.js';
+import {qcGroup, qcRow} from '../ui-components.js';
 
 let exploreBookID = '', exploreQuery = '', exploreChapter = '';
 const exploreParsedBooks = new Map();
@@ -82,7 +83,28 @@ function classicLibraryMarkup() {
     }).join('')+'</div></section>';
 }
 function readingPage() {
-  return '<div class="explore-center reading-center"><header class="explore-heading"><p class="eyebrow">LEARNING / READING</p><h1>'+tr('阅读扩展','Reading')+'</h1><p>'+tr('让经典成为日常，在阅读中拓展眼界。','Make room for the classics, one passage at a time.')+'</p></header>'+classicLibraryMarkup()+'</div>';
+  return '<div class="explore-center reading-center qc-scope"><header class="explore-heading"><h1>'+tr('阅读中心','Reading center')+'</h1></header><div class="reading-center-groups61" data-reading-center61></div></div>';
+}
+function bindReadingCenter61() {
+  const root=$('[data-reading-center61]');
+  if(!root)return;
+  const routeRow=(route,options)=>qcRow({...options,href:'#route='+encodeURIComponent(route),onNavigate:()=>go3(route)});
+  const log=routeRow('reading-progress',{
+    title:tr('阅读进度','Reading progress'),
+    note:tr('按书目查看阅读章节、页码和小记。','Review chapters, page ranges and notes by book.'),
+    icon:'learning'
+  });
+  const classics=getClassicBooks().map(book=>{
+    const count=exploreParseBook(book).entries.length;
+    return routeRow('classic:'+book.id,{
+      title:'《'+book.title+'》',note:count?book.subtitle:undefined,icon:'content',
+      status:count?count+tr(' 句',' passages'):tr('资料待收录','Materials pending')
+    });
+  });
+  root.replaceChildren(
+    qcGroup({title:tr('我的阅读','My reading'),rows:[log]}),
+    qcGroup({title:tr('中华文化典籍','Chinese classics'),rows:classics})
+  );
 }
 function exploreFilteredEntries(parsed, query = exploreQuery, chapter = exploreChapter) {
   const needle = query.trim().toLocaleLowerCase();
@@ -94,17 +116,17 @@ function exploreEntriesHTML(entries) {
 function classicPage(id) {
   const book = exploreBook(id);
   if (exploreBookID !== id) { exploreBookID = id; exploreQuery = ''; exploreChapter = ''; }
-  const back = '<button class="home-text-button" data-go3="reading">← '+tr('返回阅读扩展','Back to reading')+'</button>';
-  if (!book) return '<div class="classic-reader">'+back+'<h1>'+tr('未找到这部典籍','Book not found')+'</h1></div>';
+  if (!book) return '<div class="classic-reader"><h1>'+tr('未找到这部典籍','Book not found')+'</h1><button data-go3="reading">'+tr('打开阅读中心','Open reading center')+'</button></div>';
   const parsed = exploreParseBook(book);
-  if (!parsed.entries.length) return '<div class="classic-reader">'+back+'<header class="explore-heading"><p class="eyebrow">CHINESE CLASSICS</p><h1>《'+esc(book.title)+'》</h1></header><section class="classic-empty"><h2>'+tr('学习资料尚未收录','Study materials have not been added')+'</h2><p>'+tr('这里已预留典籍学习入口，正式内容收录后即可阅读。','This study page is ready for verified material when it is available.')+'</p></section></div>';
+  if (!parsed.entries.length) return '<div class="classic-reader"><header class="explore-heading"><h1>《'+esc(book.title)+'》</h1></header><section class="classic-empty"><h2>'+tr('学习资料尚未收录','Study materials have not been added')+'</h2></section></div>';
   const entries = exploreFilteredEntries(parsed);
-  return '<div class="classic-reader">'+back+'<header class="explore-heading"><p class="eyebrow">CHINESE CLASSICS / '+esc((book.englishTitle||'').toUpperCase())+'</p><h1>《'+esc(book.title)+'》</h1><p>'+esc(book.subtitle)+'</p><p class="classic-meta">'+parsed.entries.length+tr(' 句 · ',' passages · ')+parsed.chapters.length+tr(' 篇目 · 离线可读',' chapters · Available offline')+'</p></header>'+
+  return '<div class="classic-reader"><header class="explore-heading"><h1>《'+esc(book.title)+'》</h1><p>'+esc(book.subtitle)+'</p><p class="classic-meta">'+parsed.entries.length+tr(' 句 · ',' passages · ')+parsed.chapters.length+tr(' 篇目 · 离线可读',' chapters · Available offline')+'</p></header>'+
     '<details class="classic-source"><summary>'+tr('底本说明与校勘重点','Source and editorial notes')+'</summary><div class="classic-prose">'+exploreMarkdown(parsed.intro||tr('此资料由本机导入，请以所提供的底本为准。','Imported locally. Consult the supplied source.'))+'</div><button data-classic-download="'+esc(id)+'">'+(book.passages?tr('下载典籍 JSON','Download classic JSON'):tr('下载原 Markdown 资料','Download original Markdown'))+'</button></details>'+
     '<div class="classic-tools"><label><span>'+tr('搜索内容','Search passages')+'</span><input id="classicSearch" type="search" maxlength="200" value="'+esc(exploreQuery)+'" placeholder="'+tr('搜索原文、简释或篇目','Search text, explanations or chapters')+'"></label><label><span>'+tr('选择篇目','Chapter')+'</span><select id="classicChapter"><option value="">'+tr('全部篇目','All chapters')+'</option>'+parsed.chapters.map(chapter=>'<option value="'+esc(chapter)+'"'+(chapter===exploreChapter?' selected':'')+'>'+esc(chapter)+'</option>').join('')+'</select></label><p id="classicMatchCount" role="status">'+entries.length+' / '+parsed.entries.length+tr(' 句',' passages')+'</p></div>'+
     '<div id="classicPassages">'+exploreEntriesHTML(entries)+'</div><section class="classic-afterword classic-prose">'+exploreMarkdown(parsed.afterword)+'</section></div>';
 }
 function bindExploreControls() {
+  bindReadingCenter61();
   const search = $('#classicSearch'), chapter = $('#classicChapter');
   const filter = () => {
     exploreQuery = search.value; exploreChapter = chapter.value;

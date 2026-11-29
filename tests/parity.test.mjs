@@ -40,8 +40,24 @@ function assertEvolvedRouteParity(route,html,expected) {
     assert.ok(!html.includes('id="examForm"'));assert.ok(scoresPage().includes('id="examForm"'));return;
   }
   if(['images','files'].includes(route)){
-    for(const marker of ['id="assetSearch3"','data-import3="center"','data-create-folder54','data-move-selected54','data-zip-materials54'])assert.ok(html.includes(marker),marker);
-    for(const asset of ctx.state.assets.filter(a=>a.kind===(route==='images'?'image':'file')))assert.ok(html.includes(asset.name));return;
+    const kind=route==='images'?'image':'file';
+    assert.ok(html.includes('data-material-browser61="'+kind+'"'));
+    assert.ok(html.includes('data-material-tools61')&&html.includes('data-material-list61'));
+    // Folder, upload, selection, export and original bytes are exercised in the real browser.
+    return;
+  }
+  if(['awards','experiences','practices'].includes(route)){
+    const form=source=>source.match(/<form data-record-form3="[^"]*">[\s\S]*?<\/form>/)?.[0];
+    assert.ok(form(expected));
+    assert.equal(form(html),form(expected));
+    assert.ok(!html.includes('class="panel entry-list3"'));
+    return;
+  }
+  if(/^sort-(awards|experiences|practices)$/.test(route)){
+    const records=ctx.state[route.slice(5)];
+    for(const record of records)assert.ok(html.includes('data-delete3="'+route.slice(5)+':'+record.id+'"'));
+    assert.equal(html.replace(/<button data-delete3="[^"]+">[^<]*<\/button>/g,''),expected);
+    return;
   }
   if(route==='archive'){
     for(const marker of ['id="packageName3"','data-archive-all54','data-archive-clear54','data-action3="archive"'])assert.ok(html.includes(marker),marker);

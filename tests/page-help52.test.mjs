@@ -37,7 +37,7 @@ test('all six composer tabs describe their own controls', () => {
 test('help refresh keys track the route, current composer tab and language', () => {
   ctx.state.route = 'reading-progress';
   const progress = getPageHelp52();
-  assert.match(progress.title,/每日阅读进度/);
+  assert.match(progress.title,/阅读进度/);
   ctx.state.route = 'dashboard';
   const dashboard = getPageHelp52();
   assert.notEqual(progress.key,dashboard.key);
@@ -87,4 +87,19 @@ test('help never echoes an unknown route as executable content', () => {
   const help = getPageHelp52('unknown:<img src=x onerror=alert(1)>');
   assert.doesNotMatch(help.title+help.html,/<img|onerror|<script/);
   assert.match(help.html,/保存进度/);
+  assert.match(getPageHelp52('toString').title,/当前页面/);
+});
+
+test('nested management and reading routes keep the help of their feature', () => {
+  for(const [route,feature] of [
+    ['settings:learning','settings'],['files:folder/example','files'],['images:item/example','images'],
+    ['my-resumes:item/example','my-resumes'],['question-bank:subject/english','question-bank'],
+    ['quiz-history:example','quiz-history'],['reading-book:example','reading-progress'],
+    ['introduction:example','self-introductions'],['practice-dashboard','learning-stats']
+  ]){
+    const detail=getPageHelp52(route), parent=getPageHelp52(feature);
+    assert.equal(detail.html,parent.html);
+    assert.doesNotMatch(detail.title,/当前页面/);
+    assert.notEqual(detail.key,parent.key);
+  }
 });

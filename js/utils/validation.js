@@ -3,6 +3,7 @@ import { fresh, photoRefs3 } from '../model.js';
 import { PROFILE, EDU_FIELDS, EDU_STAGES, AWARD_FIELDS, EXP_FIELDS, EXAM_FIELDS, BOOK_FIELDS, ACHIEVEMENT_FIELDS, MODULES, NAV3, THEMES, draftKeys } from '../constants.js';
 import { SCHOOLS, CLASSICS } from '../data.js';
 import { LEGACY_LANGUAGE_ID, LANGUAGE_RECORD_LIMIT, hasLanguageDetails } from '../language-records.js';
+import { knownRoute61 } from '../navigation61.js';
 const fail = path => {
   throw new Error ('备份数据格式不正确：' + path);
 };
@@ -143,7 +144,7 @@ function validateDraft (input, {trustedLocal = false} = {}) {
   s.menuOpen.forEach (k => choice (k, NAV3.map (g => g.id), 'menuOpen'));
   text (s.route, 'route');
   const routes = ['safety60','tasks60','focus60','training60','studio','resumes','export-center','learning-review','question-bank','quiz-history','learning-stats',...NAV3.flatMap (g => g.items.map (i => i [0])), 'backup', 'settings', 'daily-quote', 'quiz', 'explore', ...CLASSICS.books.map (book => 'classic:' + book.id)];
-  if (! routes.includes (s.route) && !/^(?:resume-editor|resume-review):[A-Za-z0-9_-]{1,100}$/.test(s.route) && !/^question:[A-Za-z0-9][A-Za-z0-9._-]{0,119}\/[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/.test(s.route) && !/^classic:[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/.test(s.route)) {
+  if (! routes.includes (s.route) && !(knownRoute61(s.route)&&!s.route.startsWith('school:'))) {
     try {
       if (! s.route.startsWith ('school:') || ! SCHOOLS.some (x => x.name === decodeURIComponent (s.route.slice (7)))) fail ('route');
     }

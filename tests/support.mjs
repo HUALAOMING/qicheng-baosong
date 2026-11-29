@@ -19,9 +19,10 @@ class Element {
   getAttribute(k) { return this.attributes.get(k); }
   hasAttribute(k) { return this.attributes.has(k); }
   addEventListener(name,fn) { this.listeners.set(name,fn); }
+  removeEventListener(name) { this.listeners.delete(name); }
   querySelector() { return null; }
   querySelectorAll() { return []; }
-  append() {} focus() {} select() {} click() {} scrollIntoView() {}
+  append() {} prepend() {} replaceChildren() {} focus() {} select() {} click() {} scrollIntoView() {}
   showModal() { this.open=true; }
   close() { this.open=false; this.listeners.get('close')?.(); }
 }
@@ -50,7 +51,10 @@ function makeDocument() {
   document.querySelectorAll=()=>[];
   document.getElementById=id=>document.querySelector('#'+id);
   document.addEventListener=(name,fn)=>document.listeners.set(name,fn);
+  document.removeEventListener=name=>document.listeners.delete(name);
   document.createElement=()=>new Element();
+  document.createElementNS=(_namespace,tag)=>document.createElement(tag);
+  document.createTextNode=value=>({textContent:String(value)});
   return document;
 }
 class FakeFactory {
@@ -109,7 +113,7 @@ async function setup() {
   Object.assign(globalThis,{document,window:globalThis,self:globalThis,indexedDB:factory,innerWidth:1280,
     FontFace:class { load(){return Promise.resolve(this);} },
     matchMedia:()=>({matches:false}),requestAnimationFrame:fn=>{fn();return 1;},
-    scrollTo(){},scrollBy(){},addEventListener(){},location:{reload(){}},
+    scrollTo(){},scrollBy(){},addEventListener(){},removeEventListener(){},location:{reload(){}},
     fetch:async input=>{
       const url=new URL(String(input),document.baseURI);
       if(url.origin!=='https://qicheng.test')throw new Error('External fetch prohibited in tests');

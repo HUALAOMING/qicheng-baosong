@@ -48,11 +48,11 @@ async function makeBackupEnvelope60(records,clock,reason){
  return {...payload,sha256:await safetyHash60(JSON.stringify(payload))};
 }
 async function verifyEnvelope60(file){
- if(file?.app!=='Qicheng'||file.backupVersion!==4||!safeName60.test(file.id)||!Number.isFinite(Date.parse(file.createdAt))||
+ if(file?.app!=='Qicheng'||file.backupVersion!==4||typeof file.id!=='string'||!safeName60.test(file.id)||typeof file.createdAt!=='string'||!Number.isFinite(Date.parse(file.createdAt))||
  !Number.isSafeInteger(file.clock)||file.clock<0||typeof file.reason!=='string'||!file.records||Array.isArray(file.records)||typeof file.records!=='object'||
  Object.keys(file.records).some(k=>!safetyAllowed60(k)))throw new Error('备份格式、版本或记录键无效。');
  const {sha256,...payload}=file;
- if(!safetyDigestRE60.test(sha256)||await safetyHash60(JSON.stringify(payload))!==sha256)throw new Error('备份 SHA-256 校验失败。');
+ if(typeof sha256!=='string'||!safetyDigestRE60.test(sha256)||await safetyHash60(JSON.stringify(payload))!==sha256)throw new Error('备份 SHA-256 校验失败。');
  return file;
 }
 async function readSnapshot60(id){

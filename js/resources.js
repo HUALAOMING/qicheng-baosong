@@ -692,10 +692,12 @@ async function queryQuestions(bankId,{offset=0,limit=50,keyword='',type='',categ
  await storage.get(h.key);if(storage.revision(h.key)!==h.revision)throw new Error('查询期间题库已变化，请重试。');return {items,nextOffset:cursor<h.header.questionIds.length?cursor:null,revision:h.revision,total:h.header.questionIds.length};
 }
 // A practice bank is a container. Preserve source identities while paging across its packs.
-async function queryPracticeQuestions(bankId,{offset=0,limit=30,keyword='',type='',category=''}={}){
+async function queryPracticeQuestions(bankId,{offset=0,limit=30,keyword='',type='',category='',sourceBankId=''}={}){
  if(!Number.isInteger(offset)||offset<0||!Number.isInteger(limit)||limit<1||limit>200||typeof keyword!=='string'||keyword.length>200||typeof category!=='string'||category.length>200)throw new Error('分页或筛选参数无效。');
  await initializeResources({metadataOnly:true});const bank=listPracticeBankSummaries().find(item=>item.bank.id===bankId);if(!bank)throw new Error('题库不存在。');
- const headers=[];for(const source of bank.sourceBankIds){if(resourceBanks.some(item=>item.bank.id===source))headers.push(await questionHeader521(source));}
+ if(sourceBankId&&!bank.sourceBankIds.includes(sourceBankId))throw new Error('题包不属于此题库。');
+ const sources=sourceBankId?[sourceBankId]:bank.sourceBankIds;
+ const headers=[];for(const source of sources){if(resourceBanks.some(item=>item.bank.id===source))headers.push(await questionHeader521(source));}
  const items=[],term=keyword.trim().toLocaleLowerCase(),filter=!!(term||type||category);let total=0;
  for(const h of headers){const ids=h.header.questionIds,source=h.header.bank.id;
   if(!filter){const start=Math.max(0,offset-total),end=Math.max(0,Math.min(ids.length,offset+limit-total));if(end>start){const rows=await storage.readMany(ids.slice(start,end).map(id=>bankQuestionKey521(h.origin,source,id)));for(const row of rows){if(!row)throw new Error('题目读取期间已变化，请重试。');items.push({...row,sourceBankId:source});}}total+=ids.length;continue;}

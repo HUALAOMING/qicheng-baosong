@@ -4,9 +4,11 @@ import { storage } from '../storage.js';
 import { listPracticeBankSummaries, getPracticeBank, loadPracticeSample, countPracticeMarks, listPracticeSubjects, listImportedQuizPackSummaries } from '../resources.js';
 import { render, confirmAction, go3 } from '../app.js';
 import { ctx } from '../state.js';
+import {practiceHistoryRoute61, parsePracticeRoute61} from '../practice-route61.js';
 
 // Draft answers have their own small record; only submission produces formal statistics.
 let quizHistory = [], quizMarks = new Map(), quizSession = null, quizDraft = null;
+let quizHistoricalSession61 = null;
 let quizSelectedBank = '', quizMode = 'random', quizSize = 10, quizView = 'setup';
 let quizSelectedSubject531='',quizSelectedPack531='';
 let quizSubmitting = false, quizMarkBusy = false, quizReady = false;
@@ -180,6 +182,7 @@ function resetQuiz() {
   quizStopClock();quizCountdown=false;quizMinutes=20;
   quizUnfinishedSummary521=null;quizExpectedMarkRevisions521=new Map();
   quizHistory = []; quizMarks = new Map(); quizSession = null; quizDraft = null;
+  quizHistoricalSession61=null;
   quizSelectedBank = '';quizSelectedSubject531='';quizSelectedPack531=''; quizMode = 'random'; quizSize = ctx.device53?.practiceSize||10; quizView = 'setup';
   quizSubmitting = false; quizMarkBusy = false; quizReady = false;
 }
@@ -279,11 +282,11 @@ function quizAnswer(index, answer) {
   quizScheduleDraft();
   return true;
 }
-async function quizFavorite(bankId, questionId) {
+async function quizFavorite(bankId, questionId, question) {
   if (!quizReady || quizMarkBusy || quizSubmitting || ctx.persistencePaused) return false;
   quizMarkBusy = true;
   try {
-    const mark = {...quizGetMark(bankId, questionId)};
+    const mark = {...quizGetMark(bankId, questionId, question)};
     mark.favorite = !mark.favorite;
     const key=quizMarkKey(mark.bankId,mark.questionId);
     await quizTrackWrite(storage.set(key,mark,{expected:{[key]:quizExpectedMarkRevisions521.get(key)||0}}));
@@ -373,24 +376,43 @@ function quizSetupPage() {
   const count=selected?(quizMode==='random'?(quizSelectedPack531?packs.find(p=>p.bank.id===quizSelectedPack531)?.questionCount||0:selected.questionCount):countPracticeMarks(selected.bank.id,quizMode==='wrong'?'wrong':'favorite',[...quizMarks.values()].map(m=>({...m,wrong:m.reviewPending??m.wrong})),quizSelectedPack531)):0;
   const cards=banks.map(quizBankCard).join('');
   const resume = quizDraft ? '<div class="quiz-notice">' + tr('有一组练习尚未交卷，答案已保留。', 'Your unfinished answers are kept.') + ' <button type="button" data-quiz-resume>' + tr('继续作答', 'Resume') + '</button></div>' : '';
-  const history = quizHistory.length ? '<div class="quiz-history"><h2>' + tr('已完成的练习', 'Completed groups') + '</h2>' + quizHistory.slice(0, 30).map(record => '<button type="button" data-quiz-review="' + esc(record.id) + '"><span>' + esc(record.bankTitle) + '</span><span>' + record.correct + ' / ' + record.total + ' · ' + Math.round(record.correct / record.total * 100) + '%</span><small>' + esc(new Date(record.submittedAt).toLocaleString()) + '</small></button>').join('') + '</div>' : '<p class="quiz-empty">' + tr('交卷后，这里会显示成绩与解析。', 'Submit a group to see results and explanations here.') + '</p>';
-  return '<div class="quiz-setup"><div class="actions"><button data-action="resources">'+tr('管理题库 / 导入题目','Manage banks / import questions')+'</button></div>' + resume + '<section class="panel learning-filters53"><label>'+tr('科目','Subject')+'<select id="quizSubject531"><option value="">'+tr('全部科目','All subjects')+'</option>'+listPracticeSubjects().map(s=>'<option value="'+esc(s.id)+'" '+(s.id===quizSelectedSubject531?'selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label><p class="hint">'+tr('先选择科目与题库，再选择整个题库或其中一个题包。','Choose a subject and bank, then all questions or one pack.')+'</p></section><div class="quiz-grid">' + cards + '</div><section class="quiz-controls card"><label>'+tr('题包（可选）','Question pack (optional)')+'<select id="quizPack531"><option value="">'+tr('整个题库 · 全部题目','Entire bank · All questions')+'</option>'+packs.map(p=>'<option value="'+esc(p.bank.id)+'" '+(p.bank.id===quizSelectedPack531?'selected':'')+'>'+esc(p.bank.name)+(p.bank.id===selected?.bank.id?' · '+tr('内置题目','Built-in questions'):'')+' · '+p.questionCount+tr('题',' questions')+'</option>').join('')+'</select></label><label>' + tr('练习方式', 'Practice mode') + '<select id="quizMode">' + [['random', '随机练习', 'Random'], ['wrong', '错题巩固', 'Wrong answers'], ['favorites', '收藏练习', 'Favorites']].map(([value, zh, en]) => '<option value="' + value + '"' + (value === quizMode ? ' selected' : '') + '>' + tr(zh, en) + '</option>').join('') + '</select></label><label>' + tr('每组题数', 'Group size') + '<input id="quizSize" type="number" inputmode="numeric" min="1" max="200" step="1" value="'+(Number.isFinite(quizSize)?quizSize:'')+'" required></label><div class="quiz-timing-controls"><label class="quiz-timing-toggle"><input id="quizCountdown" type="checkbox" '+(quizCountdown?'checked':'')+'>'+tr('开启倒计时','Countdown')+'</label><label>'+tr('时长（分钟）','Minutes')+'<input id="quizMinutes" type="number" inputmode="numeric" min="1" max="180" step="1" value="'+quizMinutes+'" '+(quizCountdown?'':'disabled')+'></label></div><button type="button" class="primary" data-quiz-start' + (!count || !quizReady ? ' disabled' : '') + '>' + tr('开始练习', 'Start practice') + '</button><p class="quiz-notice" id="quizSetupStatus" role="status">' + (!quizReady ? tr('正在读取本地练习记录。', 'Loading local practice records.') : !count ? tr('当前范围暂无题目，请更换题库或练习方式。', 'No questions in this selection. Choose another bank or mode.') : count < quizSize ? tr('当前范围只有 ', 'Only ') + count + tr(' 题，本组将练习全部可用题目。', ' questions available; this group uses all of them.') : count + tr(' 道可用题目 · 交卷后统一批改', ' available questions · Graded on submission')) + '</p><p class="quiz-notice">'+tr('题数可手填 1–200；不足时练习全部可用题。倒计时到时只提醒，不自动交卷；计时不触发保存。','Enter 1–200 questions. A smaller pool uses all available questions. Countdown gives a reminder without auto-submission.')+'</p></section>' + history + '</div>';
+
+  return '<div class="quiz-setup">' + resume + '<section class="panel learning-filters53"><label>'+tr('科目','Subject')+'<select id="quizSubject531"><option value="">'+tr('全部科目','All subjects')+'</option>'+listPracticeSubjects().map(s=>'<option value="'+esc(s.id)+'" '+(s.id===quizSelectedSubject531?'selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label><p class="hint">'+tr('先选择科目与题库，再选择整个题库或其中一个题包。','Choose a subject and bank, then all questions or one pack.')+'</p></section><div class="quiz-grid">' + cards + '</div><section class="quiz-controls card"><label>'+tr('题包（可选）','Question pack (optional)')+'<select id="quizPack531"><option value="">'+tr('整个题库 · 全部题目','Entire bank · All questions')+'</option>'+packs.map(p=>'<option value="'+esc(p.bank.id)+'" '+(p.bank.id===quizSelectedPack531?'selected':'')+'>'+esc(p.bank.name)+(p.bank.id===selected?.bank.id?' · '+tr('内置题目','Built-in questions'):'')+' · '+p.questionCount+tr('题',' questions')+'</option>').join('')+'</select></label><label>' + tr('练习方式', 'Practice mode') + '<select id="quizMode">' + [['random', '随机练习', 'Random'], ['wrong', '错题巩固', 'Wrong answers'], ['favorites', '收藏练习', 'Favorites']].map(([value, zh, en]) => '<option value="' + value + '"' + (value === quizMode ? ' selected' : '') + '>' + tr(zh, en) + '</option>').join('') + '</select></label><label>' + tr('每组题数', 'Group size') + '<input id="quizSize" type="number" inputmode="numeric" min="1" max="200" step="1" value="'+(Number.isFinite(quizSize)?quizSize:'')+'" required></label><div class="quiz-timing-controls"><label class="quiz-timing-toggle"><input id="quizCountdown" type="checkbox" '+(quizCountdown?'checked':'')+'>'+tr('开启倒计时','Countdown')+'</label><label>'+tr('时长（分钟）','Minutes')+'<input id="quizMinutes" type="number" inputmode="numeric" min="1" max="180" step="1" value="'+quizMinutes+'" '+(quizCountdown?'':'disabled')+'></label></div><button type="button" class="primary" data-quiz-start' + (!count || !quizReady ? ' disabled' : '') + '>' + tr('开始练习', 'Start practice') + '</button><p class="quiz-notice" id="quizSetupStatus" role="status">' + (!quizReady ? tr('正在读取本地练习记录。', 'Loading local practice records.') : !count ? tr('当前范围暂无题目，请更换题库或练习方式。', 'No questions in this selection. Choose another bank or mode.') : count < quizSize ? tr('当前范围只有 ', 'Only ') + count + tr(' 题，本组将练习全部可用题目。', ' questions available; this group uses all of them.') : count + tr(' 道可用题目 · 交卷后统一批改', ' available questions · Graded on submission')) + '</p><p class="quiz-notice">'+tr('题数可手填 1–200；不足时练习全部可用题。倒计时到时只提醒，不自动交卷；计时不触发保存。','Enter 1–200 questions. A smaller pool uses all available questions. Countdown gives a reminder without auto-submission.')+'</p></section></div>';
 }
-function quizSessionPage() {
-  const session = quizSession, question = session.questions[session.index], answer = session.answers[session.index], reviewed = !!session.record && !questionProtected53(question.learningBankId||session.bankId,question.learningQuestionId||question.id);
+function quizSessionPage(session=quizSession) {
+  const question = session.questions[session.index], answer = session.answers[session.index], reviewed = !!session.record && !questionProtected53(question.learningBankId||session.bankId,question.learningQuestionId||question.id);
   if(session.record&&session.questions.some(q=>questionProtected53(q.learningBankId||session.bankId,q.learningQuestionId||q.id)))return '<section class="panel"><h2>先完成正在进行的练习</h2><p>历史题组与尚未交卷的题组有重叠，暂时隐藏整组历史选择、答案、解析与笔记。</p><button data-quiz-resume>继续练习</button></section>';
   const answered = session.answers.filter(value => value !== null).length;
   const choices = question.type === 'true-false' ? [{id: true, text: tr('正确', 'True')}, {id: false, text: tr('错误', 'False')}] : question.options;
   const favorite = quizGetMark(session.bankId, question.id, question).favorite;
-  const time=quizTimeState(),limit=session.record?.timing?.limitSeconds??session.limitSeconds??0;
+  const time=quizTimeState(session),limit=session.record?.timing?.limitSeconds??session.limitSeconds??0;
   const clock=reviewed?(session.record.timing?'<p class="quiz-time-summary">'+tr('本组用时 ','Time spent ')+quizFormatTime(time.elapsedSeconds)+(limit?' · '+tr('限时 ','Limit ')+quizFormatTime(limit):'')+'</p>':''):'<section class="quiz-clock-bar" aria-label="'+tr('本组计时','Session timer')+'"><div><span>'+tr(limit?'剩余时间':'已用时间',limit?'Time left':'Time spent')+'</span><strong id="quizClock" role="timer" aria-live="off">'+quizFormatTime(time.remainingSeconds??time.elapsedSeconds)+'</strong></div>'+(limit?'<small>'+tr('已用时 ','Elapsed ')+ '<span id="quizElapsed">'+quizFormatTime(time.elapsedSeconds)+'</span></small>':'')+'<p id="quizTimeNotice" role="status" '+(time.expired?'':'hidden')+'>'+ (time.expired?tr('时间到。答案已保留，可继续完成后提交本组。','Time is up. Finish and submit when ready.'):'')+'</p></section>';
   const result = reviewed ? '<section class="quiz-result card" role="status"><h2>' + tr('本组已交卷', 'Group submitted') + '</h2><dl class="quiz-result-stats">' + [[tr('总题数', 'Questions'), session.record.total], [tr('正确题数', 'Correct'), session.record.correct], [tr('错误题数', 'Incorrect'), session.record.total - session.record.correct], [tr('正确率', 'Accuracy'), Math.round(session.record.correct / session.record.total * 100) + '%']].map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('') + '</dl><p>' + tr('可逐题查看答案与解析，错题已更新。', 'Review answers and explanations. Wrong answers have been updated.') + '</p></section>' : '';
-  return '<div class="quiz-session">' + clock + result + '<div class="quiz-actions"><button type="button" data-quiz-back>' + tr('返回题库', 'Back to banks') + '</button><strong>' + esc(session.bankTitle) + '</strong><span class="quiz-progress" role="status">' + tr('已答 ', 'Answered ') + answered + ' / ' + session.questions.length + '</span></div>' + (session.questions.length < session.requestedSize ? '<p class="quiz-notice">' + tr('当前范围不足所选题数，本组共 ', 'Fewer questions were available. This group has ') + session.questions.length + tr(' 题。', ' questions.') + '</p>' : '') + '<nav class="quiz-jumps" aria-label="' + tr('题目导航', 'Question navigation') + '">' + session.questions.map((item, index) => '<button type="button" class="quiz-jump' + (index === session.index ? ' active' : '') + (session.answers[index] !== null ? ' answered' : '') + (reviewed ? item.answer === session.answers[index] ? ' correct' : ' incorrect' : '') + '" data-quiz-jump="' + index + '" aria-label="' + tr('第 ', 'Question ') + (index + 1) + (session.answers[index] !== null ? tr(' 题，已答', ', answered') : tr(' 题，未答', ', unanswered')) + (reviewed ? item.answer === session.answers[index] ? tr('，正确', ', correct') : tr('，错误', ', incorrect') : '') + '"' + (index === session.index ? ' aria-current="step"' : '') + '>' + (index + 1) + '</button>').join('') + '</nav><section class="quiz-question card" aria-labelledby="quizQuestion"><div class="quiz-actions"><span>' + (session.index + 1) + ' / ' + session.questions.length + ' · ' + esc(question.learningQuestionId || question.id) + '</span><button type="button" data-quiz-favorite aria-pressed="' + favorite + '"' + (quizSubmitting || quizMarkBusy ? ' disabled' : '') + '>' + (favorite ? tr('★ 已收藏', '★ Saved') : tr('☆ 收藏此题', '☆ Save question')) + '</button></div><h2 id="quizQuestion">' + quizText(question.question) + '</h2><div class="quiz-options" role="group" aria-label="' + tr('选择答案', 'Choose an answer') + '">' + choices.map((option, index) => '<button type="button" class="quiz-option' + (answer === option.id ? ' selected' : '') + (reviewed && option.id === question.answer ? ' correct' : reviewed && answer === option.id ? ' incorrect' : '') + '" data-quiz-option="' + index + '" aria-pressed="' + (answer === option.id) + '"' + (reviewed || quizSubmitting || (session.exam && time.expired) ? ' disabled' : '') + '>' + (question.type === 'single-choice' ? '<b>' + esc(option.id) + '</b> ' : '') + '<span>' + quizText(option.text) + '</span></button>').join('') + '</div>' + (reviewed ? '<div class="quiz-explanation"><p><strong>' + tr('你的答案：', 'Your answer: ') + '</strong>' + quizChoiceLabel(question, answer) + '</p><p><strong>' + tr('正确答案：', 'Correct answer: ') + '</strong>' + quizChoiceLabel(question, question.answer) + '</p><p><strong>' + tr('解析：', 'Explanation: ') + '</strong>' + quizText(question.explanation || tr('此题暂未提供解析。', 'No explanation provided.')) + '</p><section class="question-note53" data-note53-bank="'+esc(question.learningBankId||session.bankId)+'" data-note53-question="'+esc(question.learningQuestionId||question.id)+'"><h3>我的笔记</h3><p>正在读取个人笔记…</p></section></div>' : '<p class="quiz-notice">' + tr('交卷前可自由修改答案，交卷后统一查看结果与解析。', 'You can change answers until submission. Results and explanations appear afterwards.') + '</p><p class="quiz-notice" id="quizDraftStatus" role="status"></p>') + '<div class="quiz-actions"><button type="button" data-quiz-prev' + (session.index === 0 ? ' disabled' : '') + '>' + tr('上一题', 'Previous') + '</button><button type="button" data-quiz-next' + (session.index === session.questions.length - 1 ? ' disabled' : '') + '>' + tr('下一题', 'Next') + '</button>' + (!reviewed ? '<button type="button" class="primary" data-quiz-submit' + (quizSubmitting || quizMarkBusy ? ' disabled' : '') + '>' + (quizSubmitting ? tr('正在保存…', 'Saving…') : tr('提交本组', 'Submit group')) + '</button>' : '') + '</div></section></div>';
+  return '<div class="quiz-session">' + clock + result + '<div class="quiz-actions"><button type="button" data-quiz-back>' + (isHistoryView61()?tr('返回答题记录', 'Back to answer history'):tr('返回练习设置', 'Back to practice setup')) + '</button><strong>' + esc(session.bankTitle) + '</strong><span class="quiz-progress" role="status">' + tr('已答 ', 'Answered ') + answered + ' / ' + session.questions.length + '</span></div>' + (session.questions.length < session.requestedSize ? '<p class="quiz-notice">' + tr('当前范围不足所选题数，本组共 ', 'Fewer questions were available. This group has ') + session.questions.length + tr(' 题。', ' questions.') + '</p>' : '') + '<nav class="quiz-jumps" aria-label="' + tr('题目导航', 'Question navigation') + '">' + session.questions.map((item, index) => '<button type="button" class="quiz-jump' + (index === session.index ? ' active' : '') + (session.answers[index] !== null ? ' answered' : '') + (reviewed ? item.answer === session.answers[index] ? ' correct' : ' incorrect' : '') + '" data-quiz-jump="' + index + '" aria-label="' + tr('第 ', 'Question ') + (index + 1) + (session.answers[index] !== null ? tr(' 题，已答', ', answered') : tr(' 题，未答', ', unanswered')) + (reviewed ? item.answer === session.answers[index] ? tr('，正确', ', correct') : tr('，错误', ', incorrect') : '') + '"' + (index === session.index ? ' aria-current="step"' : '') + '>' + (index + 1) + '</button>').join('') + '</nav><section class="quiz-question card" aria-labelledby="quizQuestion"><div class="quiz-actions"><span>' + (session.index + 1) + ' / ' + session.questions.length + ' · ' + esc(question.learningQuestionId || question.id) + '</span><button type="button" data-quiz-favorite aria-pressed="' + favorite + '"' + (quizSubmitting || quizMarkBusy ? ' disabled' : '') + '>' + (favorite ? tr('★ 已收藏', '★ Saved') : tr('☆ 收藏此题', '☆ Save question')) + '</button></div><h2 id="quizQuestion">' + quizText(question.question) + '</h2><div class="quiz-options" role="group" aria-label="' + tr('选择答案', 'Choose an answer') + '">' + choices.map((option, index) => '<button type="button" class="quiz-option' + (answer === option.id ? ' selected' : '') + (reviewed && option.id === question.answer ? ' correct' : reviewed && answer === option.id ? ' incorrect' : '') + '" data-quiz-option="' + index + '" aria-pressed="' + (answer === option.id) + '"' + (reviewed || quizSubmitting || (session.exam && time.expired) ? ' disabled' : '') + '>' + (question.type === 'single-choice' ? '<b>' + esc(option.id) + '</b> ' : '') + '<span>' + quizText(option.text) + '</span></button>').join('') + '</div>' + (reviewed ? '<div class="quiz-explanation"><p><strong>' + tr('你的答案：', 'Your answer: ') + '</strong>' + quizChoiceLabel(question, answer) + '</p><p><strong>' + tr('正确答案：', 'Correct answer: ') + '</strong>' + quizChoiceLabel(question, question.answer) + '</p><p><strong>' + tr('解析：', 'Explanation: ') + '</strong>' + quizText(question.explanation || tr('此题暂未提供解析。', 'No explanation provided.')) + '</p><section class="question-note53" data-note53-bank="'+esc(question.learningBankId||session.bankId)+'" data-note53-question="'+esc(question.learningQuestionId||question.id)+'"><h3>我的笔记</h3><p>正在读取个人笔记…</p></section></div>' : '<p class="quiz-notice">' + tr('交卷前可自由修改答案，交卷后统一查看结果与解析。', 'You can change answers until submission. Results and explanations appear afterwards.') + '</p><p class="quiz-notice" id="quizDraftStatus" role="status"></p>') + '<div class="quiz-actions"><button type="button" data-quiz-prev' + (session.index === 0 ? ' disabled' : '') + '>' + tr('上一题', 'Previous') + '</button><button type="button" data-quiz-next' + (session.index === session.questions.length - 1 ? ' disabled' : '') + '>' + tr('下一题', 'Next') + '</button>' + (!reviewed ? '<button type="button" class="primary" data-quiz-submit' + (quizSubmitting || quizMarkBusy ? ' disabled' : '') + '>' + (quizSubmitting ? tr('正在保存…', 'Saving…') : tr('提交本组', 'Submit group')) + '</button>' : '') + '</div></section></div>';
 }
 function quizPage() {
-  return '<button type="button" class="home-text-button" data-go3="explore">← ' + tr('返回学习中心','Back to learning center') + '</button><div class="page-head"><div><div class="eyebrow">LEARNING / PRACTICE</div><h1>' + tr('练习中心', 'Practice center') + '</h1><p>' + tr('选择题库，完成一组练习，再统一复盘。', 'Choose a bank, complete a group, then review it together.') + '</p></div></div>' + (quizView === 'session' && quizSession ? quizSessionPage() : quizSetupPage());
+  const title=quizView==='session'&&quizSession?tr('正在练习','Practice session'):tr('普通练习','Practice');
+  return '<header class="page-head"><h1>'+title+'</h1></header>' +(quizView==='session'&&quizSession?quizSessionPage():quizSetupPage());
 }
-function quizRender() { if (ctx.state?.route === 'quiz') render(); }
+function isHistoryView61(){return !!ctx.state?.route?.startsWith('quiz-history:');}
+function quizViewedSession61(){return isHistoryView61()?quizHistoricalSession61:quizSession;}
+function quizRender() { if (ctx.state?.route === 'quiz'||isHistoryView61()) render(); }
+async function prepareQuizHistory61(id){
+  if(!quizReady)await initializeQuiz();
+  const old=quizHistoricalSession61;
+  const record=id?await storage.get('quiz:record:'+id):null;
+  if(record)validateQuizRecords({['quiz:record:'+id]:record});
+  quizHistoricalSession61=record?{...quizClone(record),index:old?.id===id?old.index:0,record:quizClone(record)}:null;
+}
+function quizHistoryTitle61(id) {
+  return quizHistoricalSession61?.id===id?quizHistoricalSession61.bankTitle:'';
+}
+function quizHistoryDetail61() {
+  const id=parsePracticeRoute61(ctx.state.route)?.id;
+  const session=quizHistoricalSession61?.id===id?quizHistoricalSession61:null;
+  return '<header class="page-head"><h1>'+tr('答题详情','Attempt details')+'</h1></header>'+(session?quizSessionPage(session):
+    '<section class="panel"><p>'+tr('此答题记录不可用。','This attempt is unavailable.')+'</p><button data-go3="quiz-history">'+tr('返回答题记录','Back to answer history')+'</button></section>');
+}
 function bindQuizControls() {
   quizTickClock();
   quizUpdateDraftStatus();
@@ -412,23 +434,10 @@ function bindQuizControls() {
     if(!quizDraft&&quizUnfinishedSummary521)await go3('quiz');
     quizResume();
   });
-  const back = $('[data-quiz-back]'); if (back) back.onclick = () => { quizView = 'setup'; quizRender(); };
-  $$('[data-quiz-review]').forEach(button => button.onclick = async () => {
-    // Reviewing past results keeps the independent unfinished group available to resume.
-    button.disabled = true;
-    try {
-      const summary = quizHistory.find(item => item.id === button.dataset.quizReview);
-      if (!summary) return;
-      const record = summary.questions ? summary : await storage.get('quiz:record:'+summary.id);
-      if (!record) throw new Error(tr('此组记录暂时无法读取，请重试。','Could not read this group. Try again.'));
-      validateQuizRecords({['quiz:record:'+record.id]:record});
-      quizSession = {...quizClone(record), index: 0, record: quizClone(record)}; quizView = 'session'; quizRender();
-    } catch (error) { toast(tr('无法打开练习记录：','Could not open practice: ')+error.message); }
-    finally { button.disabled = false; }
-  });
-  $$('[data-quiz-jump]').forEach(button => button.onclick = () => { quizSession.index = Number(button.dataset.quizJump); quizRender(); });
-  const prev = $('[data-quiz-prev]'); if (prev) prev.onclick = () => { quizSession.index = Math.max(0, quizSession.index - 1); quizRender(); };
-  const next = $('[data-quiz-next]'); if (next) next.onclick = () => { quizSession.index = Math.min(quizSession.questions.length - 1, quizSession.index + 1); quizRender(); };
+  const back = $('[data-quiz-back]'); if (back) back.onclick = () => { if(isHistoryView61())return go3('quiz-history');quizView = 'setup'; quizRender(); };
+  $$('[data-quiz-jump]').forEach(button => button.onclick = () => { quizViewedSession61().index = Number(button.dataset.quizJump); quizRender(); });
+  const prev = $('[data-quiz-prev]'); if (prev) prev.onclick = () => { const session=quizViewedSession61();session.index = Math.max(0, session.index - 1); quizRender(); };
+  const next = $('[data-quiz-next]'); if (next) next.onclick = () => { const session=quizViewedSession61();session.index = Math.min(session.questions.length - 1, session.index + 1); quizRender(); };
   $$('[data-quiz-option]').forEach(button => button.onclick = () => {
     const question = quizSession.questions[quizSession.index], index = Number(button.dataset.quizOption);
     if (quizAnswer(quizSession.index, question.type === 'true-false' ? index === 0 : question.options[index].id)) {
@@ -442,7 +451,7 @@ function bindQuizControls() {
   });
   const favorite = $('[data-quiz-favorite]'); if (favorite) favorite.onclick = async () => {
     favorite.disabled = true;
-    try { await quizFavorite(quizSession.bankId, quizSession.questions[quizSession.index].id); } catch (error) { toast(tr('收藏保存失败：', 'Could not save favorite: ') + error.message); }
+    try { const session=quizViewedSession61(),question=session.questions[session.index];await quizFavorite(session.bankId,question.id,question); } catch (error) { toast(tr('收藏保存失败：', 'Could not save favorite: ') + error.message); }
     quizRender();
   };
   const submit = $('[data-quiz-submit]'); if (submit) submit.onclick = async () => {
@@ -461,13 +470,13 @@ function protectedQuestionIds53(){const ids=new Set(externalProtected53);if(quiz
 function updateExternalProtected53(ids){externalProtected53=new Set(ids);}
 export {updateExternalProtected53};
 function questionProtected53(bankId,questionId){const ids=protectedQuestionIds53();return ids.has('*')||ids.has(JSON.stringify([bankId,questionId]));}
-async function openQuizHistory53(id){const record=await storage.get('quiz:record:'+id);if(!record)throw new Error('练习记录不存在。');validateQuizRecords({['quiz:record:'+id]:record});quizSession={...quizClone(record),index:0,record:quizClone(record)};quizView='session';await go3('quiz');quizRender();}
+async function openQuizHistory53(id){return go3(practiceHistoryRoute61(id));}
 async function startReview53(questions,title,{size=10,limitSeconds=0,goalId='',exam=false}={}){
  await flushQuizDraft();await initializeQuiz();if(quizDraft&&!await confirmAction('开始新一组复习？','当前未完成练习将被替换，不计入成绩。'))return false;
  const resource={origin:'custom',bank:{id:'review53',name:title,section:'custom'},questions:questions.map(q=>({...q,id:JSON.stringify([q.learningBankId,q.learningQuestionId])}))};
  quizStart('review53','random',size,Math.random,{limitSeconds,sampleResource521:resource,goalId,exam});await flushQuizDraft();await go3('quiz');quizResume();return true;
 }
-export {protectedQuestionIds53,questionProtected53,openQuizHistory53,startReview53};
+export {protectedQuestionIds53,questionProtected53,openQuizHistory53,startReview53,prepareQuizHistory61,quizHistoryDetail61,quizHistoryTitle61};
 
 function quizHomeSummary53(records,marks){const today=new Date(),week=new Date(today.getFullYear(),today.getMonth(),today.getDate());week.setDate(week.getDate()-(week.getDay()+6)%7);const weekStart=[week.getFullYear(),String(week.getMonth()+1).padStart(2,'0'),String(week.getDate()).padStart(2,'0')].join('-');return {schemaVersion:1,weekStart,weekAnswers:records.filter(r=>new Date(r.submittedAt)>=week).reduce((n,r)=>n+quizAttemptCount60(r),0),pendingWrong:marks.filter(m=>m.reviewPending??m.wrong).length,recent:records[0]?quizRecordSummary(records[0]):null,lastBankId:records[0]?.bankId||'',updatedAt:new Date().toISOString()};}
 export {quizHomeSummary53};

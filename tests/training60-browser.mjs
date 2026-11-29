@@ -32,7 +32,7 @@ try{
     await importResourceJSON(fixture,{newBankName:'验收用题库',newBankSubject:'math'});
   });
   await go('quiz');
-  await page.locator('nav[aria-label="练习中心"] [data-go3="training60"]').click();
+  await page.locator('nav[aria-label="练习中心栏目"] a[href="#route=training60"]').click();
   assert.equal(await page.locator('#mathStarter60, #chineseStarter60').count(),0);
   await page.waitForFunction(()=>!!document.querySelector('#trainingForm60 [name=subject] option[value=math]'));
   async function selectQuestion(){
@@ -55,10 +55,11 @@ try{
   await page.waitForFunction(()=>document.querySelector('#wrongEditor60')?.parentNode.textContent.includes('下次'));
   await go('training60');
   assert.match(await page.locator('#trainingForm60').evaluate(form=>form.parentNode.textContent),/今日到期错题 · 0/);
+  await go('practice-dashboard');
   await page.locator('#trainingReport60 button').click();await page.waitForFunction(()=>document.querySelector('#trainingResults60')?.textContent.includes('实际作答 1'));
-  await selectQuestion();await page.locator('[data-quiz-option="1"]').click();
+  await go('training60');await selectQuestion();await page.locator('[data-quiz-option="1"]').click();
   await page.waitForFunction(()=>document.querySelector('#quizDraftStatus')?.textContent.includes('暂存到本机'));
-  await page.reload();await page.waitForFunction(()=>!!window.ResumeStudio);
+  await page.reload();await page.waitForFunction(()=>!!window.ResumeStudio&&!!document.querySelector('[data-quiz-resume]'));
   if(await page.locator('#startupChoice52[open]').count())await page.locator('#startupContinue52').click();
   await go('quiz');await page.locator('[data-quiz-resume]').click();
   await page.locator('[data-quiz-submit]').click();await page.locator('.quiz-result').waitFor();
@@ -80,7 +81,7 @@ try{
   assert.equal(stats.total,105);assert.equal(stats.correct,104);
   console.log('PASS 105 groups across key-cursor pages; legacy and indexed results, '+stats.ms+' ms');
   await page.emulateMedia({reducedMotion:'reduce'});
-  for(const [size,width,height] of [['desktop',1366,900],['mobile',390,844]]){
+  for(const [size,width,height] of [['desktop',1366,900],['tablet',1024,768]]){
     await page.setViewportSize({width,height});
     for(const [theme,label] of [['pudding','light'],['obsidian','dark']]){
       await page.evaluate(theme=>{const s=ResumeStudio.getState();s.theme=theme;ResumeStudio.setState(s);},theme);
@@ -92,6 +93,6 @@ try{
     }
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS training60: mathematics, targeted drill, group grading, correction, defer, report, draft reload, mobile dark.');
+  console.log('PASS training60: mathematics, targeted drill, group grading, correction, defer, report, draft reload, tablet dark.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 

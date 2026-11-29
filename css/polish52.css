@@ -211,10 +211,6 @@ body[data-theme=blue] .sidebar3 .nav-item.active { background: #365b7a; border-l
 .weighted-results52 { border-radius: 15px; background: color-mix(in srgb, var(--accent) 5%, var(--surface)); margin-top: 20px; padding: 23px 19px; }
 .weighted-results52>div { border-left-width: 2px; }
 .weighted-reference52 { line-height: 1.9; }
-.intro-card52 { position: relative; transition: border-color 170ms ease, box-shadow 170ms ease; }
-.intro-card52:has(.intro-open52:hover) { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: var(--shadow), 0 0 0 1px color-mix(in srgb, var(--accent) 15%, transparent); }
-.intro-open52:hover { background: transparent; transform: none; }
-.intro-open52 h2 { line-height: 1.5; font-weight: 600; }
 .intro-script52 { line-height: 2; }
 .field>.intro-body-label52 { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .intro-duration52>span { margin-bottom: 0; }
@@ -258,7 +254,7 @@ body[data-theme=obsidian] dialog::backdrop { background: #080a106e; }
 }
 @media (prefers-reduced-motion: reduce) {
   body { transition: none; }
-  button, .intro-card52, .field :is(input, select, textarea) { transition: none; }
+  button, .field :is(input, select, textarea) { transition: none; }
   button:active { transform: none; }
 }
 @media (prefers-reduced-transparency: reduce) {

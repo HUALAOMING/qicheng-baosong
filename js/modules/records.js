@@ -69,8 +69,9 @@ function entryPage3 (kind) {
   '其他经历'];
   x.photos ||= [];
   x.attachments ||= [];
-  return heading3 ('INFORMATION / ' + kind.toUpperCase (), tr (...title), tr ('文字、照片和附件一起收录；之后可在整理页调整顺序。', 'Save text, photos and attachments, then arrange them on the Organize pages.')) +
-  '<div class="entry-grid3"><section class="panel"><div class="panel-title"><h2>' + tr (ctx.editing [kind] ? '编辑记录' : '添加一条记录',
+    const managed=['awards','experiences','practices'].includes(kind);
+    return heading3 ('INFORMATION / ' + kind.toUpperCase (), tr (...title), managed?'':tr('文字、照片和附件一起收录；之后可在整理页调整顺序。','Save text, photos and attachments, then arrange them on the Organize pages.')) +
+    '<div class="'+(managed?'record-editor61':'entry-grid3')+'"><section class="panel"><div class="panel-title"><h2>' + tr (ctx.editing [kind] ? '编辑记录' : '添加一条记录',
   ctx.editing [kind] ? 'Edit record' : 'Add a record') + '</h2><span class="badge">' + tr ('本机保存', 'LOCAL') + '</span></div><form data-record-form3="' +
   kind + '"><div class="grid2">' + fields.map (([f, label]) => {
     const long = ['note', 'reflection', 'action', 'method', 'result'].includes (f); if (f === 'scope') return '<label class="field"><span>' +
@@ -83,9 +84,9 @@ function entryPage3 (kind) {
   }).join ('') + '</div>' + attachmentPanel3 (key) + '<div class="actions"><button class="primary" type="submit">' +
   tr (ctx.editing [kind] ? '保存修改' : '收录记录', ctx.editing [kind] ? 'Save changes' : 'Save record') + '</button>' + (ctx.editing [kind] ?
   '<button type="button" data-cancel3="' + kind + '">' + tr ('结束编辑', 'Finish editing') + '</button>' : '') + '</div></form><datalist id="categories3">' +
-  options (choices, '') + '</datalist></section><section class="panel entry-list3"><div class="panel-title"><h2>' +
+    options (choices, '') + '</datalist></section>'+ (managed?'':'<section class="panel entry-list3"><div class="panel-title"><h2>' +
   tr ('已收录记录', 'Saved records') + '</h2><span class="badge">' + ctx.state [kind].length + '</span></div>' + recordsCards3 (kind) +
-  '</section></div>'
+    '</section>')+'</div>'
 }
 
 function recordsCards3 (kind) {
@@ -178,10 +179,7 @@ function bindRecordsControls () {
   $$ ('[data-record-form3]').forEach (f => f.onsubmit = e => {
     e.preventDefault (); collect (f.dataset.recordForm3)
   });
-  $$ ('[data-edit3]').forEach (b => b.onclick = () => {
-    const [k, id] = b.dataset.edit3.split (':'), arr = k === 'books' ? ctx.state.learning.books : ctx.state [k], x = arr.find (x =>
-    x.id === id); if (! x) return; ctx.state [draftFor3 (k)] = clone (x); ctx.editing [k] = id; go3 (k === 'books' ? 'learning' : k)
-  });
+  $$ ('[data-edit3]').forEach (b => b.onclick = () => openRecordedItem61(...b.dataset.edit3.split(':')));
   $$ ('[data-cancel3]').forEach (b => b.onclick = () => {
     const k = b.dataset.cancel3; ctx.state [draftFor3 (k)] = k === 'achievements' ? {
       id : uid (), ...Object.fromEntries (ACHIEVEMENT_FIELDS.map (([f]) => [f, ''])), photos : [], attachments : []
@@ -197,4 +195,25 @@ function bindRecordsControls () {
     ctx.state.learning.books : ctx.state [k], i = arr.findIndex (x => x.id === id); if (i >= 0) {preserveResumeReferences53();arr.splice (i, 1);} if (ctx.editing [k] === id) ctx.editing [k] = null; changed ()
   });
 }
-export { bindRecordsControls };
+async function openRecordedItem61(kind,id){
+  if(ctx.busy||ctx.uploadBusy) return false;
+  const records=kind==='books'?ctx.state.learning.books:ctx.state[kind];
+  const record=records?.find(item=>item.id===id);
+  if(!record) return false;
+  const key=draftFor3(kind);
+  const draft=ctx.state[key];
+  const previous=records.find(item=>item.id===ctx.editing[kind]);
+  const hasEdits=previous?JSON.stringify(draft)!==JSON.stringify(previous):
+    ['title','note','action','reflection','date','location','role','organizer','result','method'].some(field=>draft[field]?.trim())||draft.photos?.length||draft.attachments?.length;
+  if(ctx.editing[kind]!==id&&hasEdits&&!await confirmAction(
+    tr('切换编辑记录？','Edit a different record?'),
+    tr('当前未收录的草稿会被替换。','This replaces the unsubmitted draft.'),
+    tr('切换编辑','Switch record')
+  )) return false;
+  if(ctx.editing[kind]!==id){
+    ctx.state[key]=clone(record);
+    ctx.editing[kind]=id;
+  }
+  return go3(kind==='books'?'learning':kind);
+}
+export { bindRecordsControls,openRecordedItem61 };

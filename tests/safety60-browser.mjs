@@ -105,7 +105,8 @@ try{
  const rescueSource=await page.evaluate(async({base,name})=>(await import(new URL('js/safety60.js',base))).readFolderBackup60(syntheticFolder60(),name),{base,name:before.name});
  await page.locator('[data-rescue-file]').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(rescueSource))});
  await page.locator('[data-rescue-apply]:visible').waitFor();
- await page.locator('[data-rescue-apply]').click();await page.locator('#confirmAccept').click();
+ page.once('dialog',dialog=>dialog.accept());
+ await page.locator('[data-rescue-apply]').click();
  await page.waitForFunction(()=>!!window.ResumeStudio);
  assert.equal(await page.evaluate(()=>ResumeStudio.getState().profile.name),'合成恢复资料');
  assert.ok(await page.evaluate(async()=>{const safety=await import('./js/safety60.js');const raw=await safety.safetyRead60(await safety.safetyRead60('last-rescue'));return raw.body.rows.some(([key,kind,value])=>key==='current'&&kind==='json'&&value.fields.missing.ids[0]==='absent');}));
