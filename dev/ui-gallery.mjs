@@ -38,7 +38,13 @@ function render() {
  const motion=track(qcSwitch({label:t('界面动态','Interface motion'),note:t('即时反馈，提交到内存适配器','Immediate feedback, committed to a memory adapter'),icon:'spark',value:state.motion,onChange:value=>{state.motion=value;},persist:async value=>{if(state.failNext){state.failNext=false;throw Error(t('未保存，请重试','Could not save. Try again.'));}memory.set('motion',value);say(t('设置已提交到内存','Setting committed to memory'));},onError:error=>say(error.message)}));
  const notice=track(qcSwitch({label:t('学习提醒','Study reminders'),value:state.notice,onChange:v=>{state.notice=v;say(t('提醒设置已更新','Reminder setting updated'));}}));
  const unavailable=track(qcSwitch({label:t('受限设置','Unavailable setting'),note:t('此状态不可更改','This setting cannot be changed'),value:true,disabled:true}));
- controlGrid.append(qcGroup({title:t('设置列表','Settings list'),rows:[motion,notice,unavailable]}));
+ const densityLabel=t('列表布局','List layout');
+ const density=track(qcChoice({label:densityLabel,options:[
+   {value:'regular',label:t('标准','Standard')},{value:'compact',label:t('紧凑','Compact')}
+ ],value:memory.get('density')||'regular',onChange:value=>memory.set('density',value)}));
+ controlGrid.append(qcGroup({title:t('设置列表','Settings list'),rows:[
+   qcRow({title:densityLabel,control:density}),motion,notice,unavailable
+ ]}));
  const other=n('div','gallery-stack');controlGrid.append(other);const buttonExamples=n('div');buttonExamples.append(n('span','gallery-label',t('按钮','Buttons')));const actions=n('div','gallery-actions');actions.append(qcButton({label:t('保存进度','Save progress'),variant:'primary',onClick:()=>say(t('示例进度已保存','Sample progress saved'))}),qcButton({label:t('次要操作','Secondary'),onClick:()=>say(t('已执行示例操作','Sample action completed'))}),qcButton({label:t('暂不可用','Unavailable'),disabled:true}));buttonExamples.append(actions);other.append(buttonExamples);
  const check=qcCheckbox({label:t('选中这份资料','Select this file'),onChange:v=>say(t(v?'已选中资料':'已取消选择',v?'File selected':'Selection cleared'))});other.append(check.element);
  const statusRow=n('div','gallery-actions');statusRow.append(qcStatus(t('已保存','Saved'),'success'),qcStatus(t('待保存','Unsaved'),'warning'),qcStatus(t('保存失败','Save failed'),'danger'));other.append(statusRow);

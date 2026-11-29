@@ -66,7 +66,7 @@ body[data-theme="obsidian"] .celestial-artwork::after { opacity: 1; }
   left: var(--celestial-core-x);
   top: var(--celestial-core-y);
   width: var(--celestial-atlas-size);
-  aspect-ratio: 1840 / 1240;
+  height: calc(var(--celestial-atlas-size) * .673913);
   transform: translate(-50%, -50%);
 }
 
@@ -82,9 +82,11 @@ body[data-theme="obsidian"] .celestial-artwork::after { opacity: 1; }
 .celestial-galaxy {
   opacity: 0;
   transition: opacity var(--celestial-theme-duration, 680ms) ease;
+  animation: celestial-galaxy-reveal var(--celestial-theme-duration,680ms) ease backwards;
 }
 
-body[data-theme="obsidian"] .celestial-galaxy { opacity: .92; }
+body[data-theme="obsidian"][data-celestial-scene="full"] .celestial-galaxy { opacity: .92; }
+@keyframes celestial-galaxy-reveal { from { opacity:0; } }
 
 .celestial-chart :is(ellipse, circle, path, text) {
   transition:

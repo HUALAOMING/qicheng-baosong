@@ -6,104 +6,246 @@ const celestialFocusRoutes = new Set([
   'achievements','custom','learning','self-introductions','daily-quote','classic','focus60',
   'question','resume-editor','resume-review','studio'
 ]);
-const celestialMotionKey = 'qicheng-celestial-motion';
-let celestialCamera, celestialReducedMotion, celestialLowPower, celestialView;
-let celestialUserPaused = false;
+const celestialLegacyKey = 'qicheng-celestial-motion';
+const celestialAppearanceKey = 'qicheng-appearance61';
+let celestialAppearance = readCelestialAppearance();
+let celestialScene, celestialView, celestialPageAnimation;
+
+function readCelestialAppearance() {
+  let legacy = false;
+  try {
+    legacy = localStorage.getItem(celestialLegacyKey) === 'paused';
+    const stored = JSON.parse(localStorage.getItem(celestialAppearanceKey));
+    return {low: typeof stored?.low === 'boolean' ? stored.low : legacy, solid: stored?.solid === true};
+  } catch {
+    return {low:legacy,solid:false};
+  }
+}
+
+function getCelestialAppearance() {
+  return {...celestialAppearance};
+}
+
+function applyCelestialAppearance(mode, enabled) {
+  celestialAppearance = {...celestialAppearance,[mode]:enabled};
+  syncCelestialScene();
+}
+
+function persistCelestialAppearance(mode, enabled) {
+  const next = {...readCelestialAppearance(),[mode]:enabled};
+  localStorage.setItem(celestialAppearanceKey, JSON.stringify(next));
+}
 
 function applyCelestialTheme(theme) {
-  if (document.body.dataset.theme !== theme) document.body.dataset.theme = theme;
+  const changed = document.body.dataset.theme !== theme;
+  if (changed) document.body.dataset.theme = theme;
   if (document.documentElement.dataset?.qichengTheme !== theme) window.QichengStartup?.setTheme(theme);
-  const color = theme === 'obsidian' ? '#080f23' : '#f8f5ed';
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta && meta.getAttribute('content') !== color) meta.setAttribute('content', color);
+  if (changed || !celestialScene) syncCelestialScene();
 }
 
-function celestialMotionPaused() {
-  return celestialUserPaused;
+function celestialMotionLimited() {
+  return celestialAppearance.low || document.hidden || celestialScene?.pageHidden || celestialScene?.reduced.matches ||
+    celestialScene?.lowDevice || window.QichengStartup?.effective === 'compat';
 }
 
-function syncCelestialMotion() {
-  if (!celestialCamera) return;
-  const paused = celestialUserPaused || celestialReducedMotion.matches || document.hidden || window.QichengStartup?.effective === 'compat';
-  document.body.toggleAttribute('data-celestial-paused', paused);
-  if (paused) celestialView?.skipTransition();
-}
-
-function setCelestialMotionPaused(paused) {
-  celestialUserPaused = paused;
-  try { localStorage.setItem(celestialMotionKey, paused ? 'paused' : 'moving'); } catch { /* Appearance still applies in this document. */ }
-  syncCelestialMotion();
-}
-
-function mountCelestialScene() {
-  const mount = document.querySelector('#celestialAtlas');
-  if (!mount?.matches?.('#celestialAtlas')) return;
-  try { celestialUserPaused = localStorage.getItem(celestialMotionKey) === 'paused'; } catch { /* File copies may not have local storage. */ }
-  celestialReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  celestialLowPower = (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4)
-    || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
-  document.body.toggleAttribute('data-celestial-low-power', celestialLowPower);
-
-  celestialCamera = document.createElement('div');
-  celestialCamera.className = 'celestial-camera';
+function mountCelestialScene(mount) {
+  const camera = document.createElement('div');
+  camera.className = 'celestial-camera';
   const parallax = document.createElement('div');
   parallax.className = 'celestial-parallax';
   const drift = document.createElement('div');
   drift.className = 'celestial-drift';
-  celestialCamera.append(parallax);
+  const comet = document.createElement('div');
+  comet.className = 'celestial-comet';
+  comet.hidden = true;
   parallax.append(drift);
-  mount.append(celestialCamera);
-  syncCelestialMotion();
-  if (celestialReducedMotion.addEventListener) celestialReducedMotion.addEventListener('change', syncCelestialMotion);
-  else celestialReducedMotion.addListener?.(syncCelestialMotion);
-  document.addEventListener('visibilitychange', syncCelestialMotion);
-
-  // Draw the fixed scene once, after the first render can paint the workspace.
-  const draw = () => {
-    drift.append(createCelestialArtwork());
-    mount.dataset.ready = 'true';
-  };
-  if ('requestIdleCallback' in window) window.requestIdleCallback(draw, {timeout:400});
-  else setTimeout(draw, 0);
-
-  if (celestialLowPower || window.QichengStartup?.effective === 'compat' || !matchMedia('(pointer: fine)').matches) return;
-  let pointerFrame, x = 0, y = 0;
-  function paintParallax() {
-    pointerFrame = undefined;
-    parallax.style.setProperty('--celestial-pointer-x', x.toFixed(2) + 'px');
-    parallax.style.setProperty('--celestial-pointer-y', y.toFixed(2) + 'px');
+  camera.append(parallax);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const forcedColors = matchMedia('(forced-colors: active)');
+  const pointer = matchMedia('(pointer: fine)');
+  const lowDevice = (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4)
+    || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
+  const scene = {mount,camera,parallax,drift,comet,reduced,forcedColors,pointer,lowDevice,
+    frame:null,last:null,seconds:0,homeSeconds:0,x:0,y:0,tracking:false};
+  for (const media of [reduced,forcedColors,pointer]) {
+    if (media.addEventListener) media.addEventListener('change', syncCelestialScene);
+    else media.addListener?.(syncCelestialScene);
   }
-  window.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || document.body.hasAttribute('data-celestial-paused')
-        || document.body.dataset.celestialScene !== 'full') return;
-    x = (event.clientX / innerWidth - .5) * 12;
-    y = (event.clientY / innerHeight - .5) * 9;
-    pointerFrame ??= requestAnimationFrame(paintParallax);
-  }, {passive:true});
-  document.documentElement.addEventListener('pointerleave', () => {
-    x = 0; y = 0;
-    pointerFrame ??= requestAnimationFrame(paintParallax);
-  }, {passive:true});
+  document.addEventListener('visibilitychange', syncCelestialScene);
+  window.addEventListener('pagehide', ()=>{scene.pageHidden=true;syncCelestialScene();});
+  window.addEventListener('pageshow', ()=>{scene.pageHidden=false;syncCelestialScene();});
+  return scene;
+}
+
+function nextCelestialComet() {
+  return 20 + Math.random() * 25;
+}
+
+function paintCelestialComet(scene) {
+  const {comet,homeSeconds} = scene;
+  if (homeSeconds < scene.nextComet) return;
+  if (!scene.flight) {
+    scene.flight = {x:74 + Math.random()*5,y:23 + Math.random()*5,span:13 + Math.random()*5,drop:7 + Math.random()*3};
+    comet.hidden = false;
+  }
+  const progress = (homeSeconds - scene.nextComet) / 2.05;
+  if (progress >= 1) {
+    clearCelestialComet(scene);
+    scene.nextComet = homeSeconds + nextCelestialComet();
+    return;
+  }
+  const {x,y,span,drop} = scene.flight;
+  comet.style.opacity = (.78 * Math.sin(Math.PI * progress) ** 1.25).toFixed(3);
+  const px = (x + span * progress) * scene.width / 100;
+  const py = (y + drop * progress) * scene.height / 100;
+  const angle = Math.atan2(drop * scene.height, span * scene.width);
+  comet.style.transform = `translate3d(${px}px,${py}px,0) rotate(${angle}rad)`;
+}
+
+function clearCelestialComet(scene) {
+  scene.comet.hidden = true;
+  scene.flight = null;
+}
+
+function moveCelestialPointer(event) {
+  if (event.pointerType !== 'mouse') return;
+  celestialScene.x = (event.clientX / celestialScene.width - .5) * 12;
+  celestialScene.y = (event.clientY / celestialScene.height - .5) * 9;
+}
+function clearCelestialPointer() {
+  celestialScene.x = 0;
+  celestialScene.y = 0;
+}
+function sizeCelestialViewport() {
+  celestialScene.width = innerWidth;
+  celestialScene.height = innerHeight;
+}
+function trackCelestialPointer(scene, tracking) {
+  if (scene.tracking === tracking) return;
+  scene.tracking = tracking;
+  const on = tracking ? 'addEventListener' : 'removeEventListener';
+  window[on]('pointermove', moveCelestialPointer);
+  document.documentElement[on]('pointerleave', clearCelestialPointer);
+  if (!tracking) {
+    clearCelestialPointer();
+    scene.parallax.style.transform = '';
+  }
+}
+
+function tickCelestialScene(now) {
+  const scene = celestialScene;
+  scene.frame = null;
+  if (!scene.active) return;
+  if (scene.last === null) scene.last = now;
+  const delta = now - scene.last;
+  // Update orbit samples at roughly 30 Hz. The camera uses its own compositor clock.
+  if (delta >= 30) {
+    const seconds = Math.min(delta, 90) / 1000;
+    scene.seconds += seconds;
+    scene.last = now;
+    scene.art.paint(scene.seconds);
+    if (scene.tracking) scene.parallax.style.transform = `translate3d(${scene.x}px,${scene.y}px,0)`;
+    if (scene.home) {
+      scene.homeSeconds += seconds;
+      paintCelestialComet(scene);
+    }
+  }
+  scene.frame = requestAnimationFrame(tickCelestialScene);
+}
+
+function stopCelestialFrame() {
+  const scene = celestialScene;
+  if (!scene?.active) return;
+  scene.active = false;
+  if (scene.frame !== null) cancelAnimationFrame(scene.frame);
+  scene.frame = null;
+  scene.last = null;
+  clearCelestialComet(scene);
+  trackCelestialPointer(scene,false);
+}
+
+function syncCelestialScene() {
+  if (!document.body) return;
+  const {body} = document, scene = celestialScene;
+  const limited = celestialMotionLimited();
+  const solid = celestialAppearance.solid;
+  body.toggleAttribute?.('data-celestial-solid', solid);
+  body.toggleAttribute?.('data-celestial-paused', Boolean(limited));
+  body.toggleAttribute?.('data-celestial-low-power', Boolean(celestialAppearance.low || scene?.lowDevice));
+  const color = solid
+    ? (body.dataset.theme === 'obsidian' ? '#17181b' : '#f7f6f2')
+    : (body.dataset.theme === 'obsidian' ? '#080f23' : '#f8f5ed');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && meta.getAttribute('content') !== color) meta.setAttribute('content',color);
+  if (limited) {
+    celestialView?.skipTransition();
+    celestialPageAnimation?.cancel();
+  }
+  if (!scene) return;
+
+  const route = body.dataset.celestialRoute;
+  const visible = !solid && !scene.forcedColors.matches && body.dataset.celestialScene !== 'focus';
+  const active = visible && !limited && body.dataset.celestialScene === 'full';
+  const home = active && route === 'home';
+  if (scene.home !== home) {
+    clearCelestialComet(scene);
+    if (home) {
+      scene.homeSeconds = 0;
+      scene.nextComet = nextCelestialComet();
+    }
+    scene.home = home;
+  }
+  if (!active) stopCelestialFrame();
+  body.dataset.celestialMode = visible ? (active ? 'dynamic' : 'static') : 'off';
+  if (!visible) {
+    if (solid || scene.forcedColors.matches) {
+      scene.mount.replaceChildren();
+      delete scene.mount.dataset.ready;
+    }
+    return;
+  }
+  if (document.hidden || scene.pageHidden) return;
+  if (!scene.art) {
+    scene.art = createCelestialArtwork();
+    scene.drift.append(scene.art.element);
+    scene.art.paint(0);
+  }
+  if (body.dataset.theme === 'obsidian' && body.dataset.celestialScene === 'full') scene.art.showGalaxy();
+  if (!scene.mount.hasChildNodes()) {
+    scene.mount.append(scene.camera,scene.comet);
+    scene.mount.dataset.ready = 'true';
+  }
+  trackCelestialPointer(scene, active && scene.pointer.matches);
+  if (active && !scene.active) {
+    scene.active = true;
+    scene.frame = requestAnimationFrame(tickCelestialScene);
+  }
 }
 
 function updateCelestialScene(route, content) {
   const view = route.split(':', 1)[0];
-  const focused = celestialFocusRoutes.has(view) || Boolean(content?.querySelector?.('.quiz-session'));
+  const focused = celestialFocusRoutes.has(view) || Boolean(content?.querySelector?.('.quiz-session,#introductionForm52'));
   const scene = focused ? 'focus' : celestialFullRoutes.has(view) ? 'full' : 'quiet';
   if (document.body.dataset.celestialScene !== scene) document.body.dataset.celestialScene = scene;
   if (document.body.dataset.celestialRoute !== view) document.body.dataset.celestialRoute = view;
   if (!focused && document.body.dataset.celestialView !== view) document.body.dataset.celestialView = view;
-  if (!celestialCamera && content) mountCelestialScene();
+  const mount = content && !celestialScene && document.getElementById('celestialAtlas');
+  if (mount?.matches?.('#celestialAtlas')) {
+    celestialScene = mountCelestialScene(mount);
+    sizeCelestialViewport();
+    window.addEventListener('resize',sizeCelestialViewport,{passive:true});
+  }
+  syncCelestialScene();
 }
 
 function switchCelestialView(content, update) {
   celestialView?.skipTransition();
-  if (!celestialCamera || !content || document.hidden || celestialReducedMotion.matches
-      || celestialLowPower || celestialMotionPaused() || window.QichengStartup?.effective === 'compat'
+  celestialPageAnimation?.cancel();
+  if (!celestialScene || !content || celestialMotionLimited()
       || document.querySelector('dialog[open], #helpPanel:not([hidden]), #taskProgress521 > section')) return update();
   if (!document.startViewTransition) {
-    if (update()) content.animate?.([{opacity:.55},{opacity:1}], {
-      duration:240,easing:'cubic-bezier(.2,.75,.25,1)'
+    if (update()) celestialPageAnimation = content.animate?.([{opacity:.72},{opacity:1}], {
+      duration:180,easing:'cubic-bezier(.22,1,.36,1)'
     });
     return;
   }
@@ -121,4 +263,4 @@ function switchCelestialView(content, update) {
   return transition.updateCallbackDone;
 }
 
-export {applyCelestialTheme, celestialMotionPaused, setCelestialMotionPaused, updateCelestialScene, switchCelestialView};
+export {applyCelestialTheme, getCelestialAppearance, applyCelestialAppearance, persistCelestialAppearance, updateCelestialScene, switchCelestialView};

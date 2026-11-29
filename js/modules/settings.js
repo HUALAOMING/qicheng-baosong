@@ -1,6 +1,7 @@
 import {showQichengDialog} from '../utils/browser-dialog.js';
 import {modularBackupMarkup54,bindModularBackup54} from '../modular-backup54.js';
-import {applyCelestialTheme, celestialMotionPaused, setCelestialMotionPaused} from '../celestial-motion.js';
+import {applyCelestialTheme,getCelestialAppearance,applyCelestialAppearance,persistCelestialAppearance} from '../celestial-motion.js';
+import {qcChoice,qcGroup,qcRow,qcSwitch} from '../ui-components.js';
 import {uiIcon53} from '../ui53.js';
 import {settingsSections61,routeHref61,plainNavigationClick61} from '../navigation61.js';
 import {loadFeature53} from '../features53.js';
@@ -24,22 +25,68 @@ import { exportFile } from './export.js';
 import { homeSettingsMarkup } from './home.js';
 import {transferMarkup,bindTransferControls} from '../transfer.js';
 let settingsResourceStatus = '';
-function themeChoices () {
-  const preview = '<svg viewBox="0 0 248 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'+
-    '<g fill="none" stroke="currentColor" stroke-width=".65" opacity=".6">'+
-    '<path d="M0 57h248M171 0v90M0 49h11m-6-5v10m200 18h37m-29-4v8m8-8v8m8-8v8" opacity=".6"/>'+
-    '<g transform="rotate(-23 171 57)"><ellipse cx="171" cy="57" rx="28" ry="12"/><ellipse cx="171" cy="57" rx="58" ry="24"/>'+
-    '<ellipse cx="171" cy="57" rx="89" ry="36"/><ellipse cx="171" cy="57" rx="121" ry="48"/></g>'+
-    '<ellipse cx="171" cy="57" rx="64" ry="19" transform="rotate(26 171 57)" stroke-dasharray="2 3"/>'+
-    '<circle cx="171" cy="57" r="7"/></g><g class="theme-sample-node"><circle cx="171" cy="57" r="2.5"/><circle cx="95" cy="74" r="2.3"/><circle cx="213" cy="40" r="2"/></g>'+
-    '<g fill="currentColor" opacity=".75"><rect x="24" y="25" width="36" height="3" rx="1.5"/><rect x="24" y="33" width="25" height="2" rx="1"/><rect x="24" y="42" width="13" height="2" rx="1"/></g></svg>';
-  return '<div class="theme-cards theme-cards3">'+UI_THEMES3.map(([id,zh,en,captionZh,captionEn])=>{
-    const active = ctx.state.theme===id;
-    return '<button type="button" class="theme-card '+(active?'chosen':'')+'" data-setting-theme="'+id+'" aria-pressed="'+active+'">'+
-      '<span class="theme-sample sample-'+id+'">'+preview+'</span><strong>'+tr(zh,en)+'</strong><small>'+tr(captionZh,captionEn)+'</small></button>';
-  }).join('')+'</div><div class="celestial-motion-setting"><button type="button" data-celestial-motion-toggle aria-pressed="'+celestialMotionPaused()+'">'+
-    tr('暂停星图动态','Pause atlas motion')+'</button></div>';
+let appearanceControls = [];
+let appearanceHost;
+
+function bindAppearanceSettings61() {
+  const host = $('#appearanceSettings61');
+  if (host === appearanceHost) return;
+  appearanceControls.forEach(control=>control.destroy());
+  appearanceControls = [];
+  appearanceHost = host;
+  if (!host) return;
+
+  const themeLabel = tr('外观主题','Theme');
+  const languageLabel = tr('界面语言','Language');
+  const theme = qcChoice({
+    label:themeLabel, options:UI_THEMES3.map(([value,zh,en])=>({value,label:tr(zh,en)})),
+    value:ctx.state.theme, onChange(value){
+      if (ctx.busy) { theme.setValue(ctx.state.theme); return; }
+      ctx.state.theme = value;
+      scheduleSave();
+      applyCelestialTheme(value);
+    }
+  });
+  const language = qcChoice({
+    label:languageLabel, options:[{value:'zh',label:'中文'},{value:'en',label:'English'}],
+    value:ctx.state.uiLang, onChange(value){
+      if (ctx.busy) { language.setValue(ctx.state.uiLang); return; }
+      ctx.state.uiLang = value;
+      scheduleSave();
+      render();
+      document.querySelector('#appearanceSettings61 [data-setting-language="'+value+'"]')?.focus({preventScroll:true});
+    }
+  });
+  theme.element.querySelectorAll('button').forEach(button=>{button.dataset.settingTheme = button.dataset.value;});
+  language.element.querySelectorAll('button').forEach(button=>{button.dataset.settingLanguage = button.dataset.value;});
+  const preferences = getCelestialAppearance();
+  const status = document.createElement('p');
+  status.className = 'qc-error';
+  status.setAttribute('role','status');
+  const appearanceSwitch = (key,label,note) => {
+    const control = qcSwitch({
+      label,note,value:preferences[key],
+      onChange(value){applyCelestialAppearance(key,value);},
+      persist(value){persistCelestialAppearance(key,value);status.textContent = '';},
+      onError(){status.textContent = tr('无法保存设备偏好，请检查浏览器的存储设置。','Could not save on this device. Check your browser storage settings.');}
+    });
+    control.input.dataset.visualPreference = key;
+    return control;
+  };
+  const low = appearanceSwitch('low',tr('低性能模式','Low-performance mode'),tr('使用静态星图，减少界面动画。','Keep the atlas still and reduce interface motion.'));
+  const solid = appearanceSwitch('solid',tr('纯色背景模式','Solid background mode'),tr('使用纯色背景，关闭星图。','Use a solid background without the atlas.'));
+  appearanceControls.push(theme,language,low,solid);
+  host.append(
+    qcGroup({title:tr('主题与语言','Theme & language'), rows:[
+      qcRow({title:themeLabel,control:theme}),qcRow({title:languageLabel,control:language})
+    ]}),
+    qcGroup({title:tr('视觉效果','Visual effects'), rows:[low,solid]}),
+    status
+  );
+  theme.refresh();
+  language.refresh();
 }
+
 function resourceGuideMarkup() {
   const samples=[['classic','典籍 JSON','Classics JSON'],['quotes','每日一句 JSON','Quotes JSON'],['schedule','考试日程 JSON','Exam schedule JSON']];
   return '<details class="resource-guide"><summary>'+tr('资源样例','Resource examples')+'</summary><p>'+
@@ -53,7 +100,7 @@ function settingsResourceMarkup() {
 function settingsPage() {
   const v=getResourceVersions();
   const versions=[['启程系统','v'+VERSION],...v.banks.filter(b=>['english-grammar','english-vocabulary','chinese-ancient-culture','chinese-usage'].includes(b.id)).map(b=>[b.name+tr(' · 最新更新',' · Updated'),b.updatedAt?new Date(b.updatedAt).toLocaleDateString(ctx.state.uiLang==='en'?'en':'zh-CN',{timeZone:'Asia/Shanghai'}):tr('未提供更新时间','Update date unavailable')])];
-  return '<div class="settings-page"><header class="explore-heading"><p class="eyebrow">QICHENG / SETTINGS</p><h1>'+tr('设置','Settings')+'</h1><p>'+tr('外观、资源与资料备份，集中在这里。','Appearance, resources and backups in one place.')+'</p></header><section class="settings-section"><h2>'+tr('外观与语言','Appearance & language')+'</h2>'+themeChoices()+'<label class="field"><span>'+tr('界面语言','Interface language')+'</span><select id="uiLanguage"><option value="zh" '+(ctx.state.uiLang==='zh'?'selected':'')+'>中文</option><option value="en" '+(ctx.state.uiLang==='en'?'selected':'')+'>English</option></select></label><p class="hint">'+tr('填写后点击菜单下方“保存进度”或按 Ctrl / ⌘ + S，保存到本机数据库；备份文件在“导入与导出”中按需生成。','Use Save progress or Ctrl / ⌘ + S to save locally. Create selected backup files in Import & Export.')+'</p></section>'+homeSettingsMarkup()+'<section class="settings-section"><h2>'+tr('Markdown 数据工具','Markdown tools')+'</h2><div class="actions"><button data-md-import31>'+tr('Markdown 导入','Import Markdown')+'</button><button data-md-template31>'+tr('下载 Markdown 样板','Download template')+'</button><button data-settings-md-export>'+tr('Markdown 下载 / 导出','Export Markdown')+'</button></div></section>'+settingsResourceMarkup()+'<section class="settings-section"><h2>'+tr('备份与恢复','Backup and recovery')+'</h2><button data-go3="safety60">'+tr('打开数据与存储中心','Open data and storage')+'</button></section>'+storageStatusMarkup521()+transferMarkup()+modularBackupMarkup54()+'<section class="settings-section"><h2>'+tr('安装与离线','Install & offline')+'</h2><p data-pwa-status role="status"></p><div class="actions"><button data-pwa-install></button><button data-pwa-check>检查应用新版本</button><button data-pwa-refresh hidden>'+tr('保存并更新应用','Save & update app')+'</button><button id="settingsOfflineGuide">'+tr('离线说明','Offline guide')+'</button></div><p class="hint" data-pwa-update-status role="status"></p></section><details class="settings-section"><summary>'+tr('高级工具','Advanced tools')+'</summary><p class="hint">'+tr('可编辑 HTML 副本包含程序、资料和已安装资源，适合独立离线留档。它使用独立资料空间，不与原 PWA 持续同步，也不会自动更新。日常备份或设备接力请使用“导入与导出”的分模块备份。','An editable HTML copy bundles the app, materials and installed resources for standalone offline use. It has a separate workspace and does not sync or update with the PWA. Use the complete JSON above for routine backups and transfers.')+'</p><div class="actions"><button data-action="offlineCopy">'+tr('导出可编辑 HTML 副本','Export editable HTML copy')+'</button><button id="settingsBackupText">'+tr('备份文本','Backup text')+'</button><button data-cache-clear52>'+tr('清除程序缓存','Clear application cache')+'</button><button class="danger-button" data-backup-clear>'+tr('清除本地数据','Clear local data')+'</button></div></details><footer class="settings-versions"><h2>'+tr('版本信息','Versions')+'</h2><dl>'+versions.map(([label,version])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(version)+'</dd></div>').join('')+'</dl></footer></div>';
+  return '<div class="settings-page"><header class="explore-heading"><h1>'+tr('设置','Settings')+'</h1></header><section class="settings-section settings-appearance61"><h2 class="settings-sr61">'+tr('外观与语言','Appearance & language')+'</h2><div class="qc-scope" id="appearanceSettings61"></div></section>'+homeSettingsMarkup()+'<section class="settings-section"><h2>'+tr('Markdown 数据工具','Markdown tools')+'</h2><div class="actions"><button data-md-import31>'+tr('Markdown 导入','Import Markdown')+'</button><button data-md-template31>'+tr('下载 Markdown 样板','Download template')+'</button><button data-settings-md-export>'+tr('Markdown 下载 / 导出','Export Markdown')+'</button></div></section>'+settingsResourceMarkup()+'<section class="settings-section"><h2>'+tr('备份与恢复','Backup and recovery')+'</h2><button data-go3="safety60">'+tr('打开数据与存储中心','Open data and storage')+'</button></section>'+storageStatusMarkup521()+transferMarkup()+modularBackupMarkup54()+'<section class="settings-section"><h2>'+tr('安装与离线','Install & offline')+'</h2><p data-pwa-status role="status"></p><div class="actions"><button data-pwa-install></button><button data-pwa-check>检查应用新版本</button><button data-pwa-refresh hidden>'+tr('保存并更新应用','Save & update app')+'</button><button id="settingsOfflineGuide">'+tr('离线说明','Offline guide')+'</button></div><p class="hint" data-pwa-update-status role="status"></p></section><details class="settings-section"><summary>'+tr('高级工具','Advanced tools')+'</summary><p class="hint">'+tr('可编辑 HTML 副本包含程序、资料和已安装资源，适合独立离线留档。它使用独立资料空间，不与原 PWA 持续同步，也不会自动更新。日常备份或设备接力请使用“导入与导出”的分模块备份。','An editable HTML copy bundles the app, materials and installed resources for standalone offline use. It has a separate workspace and does not sync or update with the PWA. Use the complete JSON above for routine backups and transfers.')+'</p><div class="actions"><button data-action="offlineCopy">'+tr('导出可编辑 HTML 副本','Export editable HTML copy')+'</button><button id="settingsBackupText">'+tr('备份文本','Backup text')+'</button><button data-cache-clear52>'+tr('清除程序缓存','Clear application cache')+'</button><button class="danger-button" data-backup-clear>'+tr('清除本地数据','Clear local data')+'</button></div></details><footer class="settings-versions"><h2>'+tr('版本信息','Versions')+'</h2><dl>'+versions.map(([label,version])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(version)+'</dd></div>').join('')+'</dl></footer></div>';
 }
 function openSettings(first=false,focusResources=false) {
   return go3(focusResources?'settings:learning':'settings');
@@ -63,25 +110,7 @@ function bindSettingsControls() {
   bindTransferControls();
   bindSettingsNavigation53();
   bindModularBackup54();
-  const themeButtons = $$('[data-setting-theme],[data-theme-choice]');
-  themeButtons.forEach(b=>b.onclick=()=>{
-    const theme=b.dataset.settingTheme||b.dataset.themeChoice;
-    if(ctx.busy||ctx.state.theme===theme)return;
-    ctx.state.theme=theme;
-    scheduleSave();
-    applyCelestialTheme(theme);
-    for (const choice of themeButtons) {
-      const selected = (choice.dataset.settingTheme || choice.dataset.themeChoice) === theme;
-      choice.classList.toggle('chosen', selected);
-      choice.setAttribute('aria-pressed', String(selected));
-    }
-  });
-  const atlasMotion = $('[data-celestial-motion-toggle]');
-  if (atlasMotion) atlasMotion.onclick = () => {
-    setCelestialMotionPaused(!celestialMotionPaused());
-    atlasMotion.setAttribute('aria-pressed', String(celestialMotionPaused()));
-  };
-  const language=$('#uiLanguage');if(language)language.onchange=()=>{if(ctx.busy||ctx.state.uiLang===language.value)return;ctx.state.uiLang=language.value;scheduleSave();render();};
+  bindAppearanceSettings61();
   if(!$('#resourceSettings'))return;
   bindMarkdown31();
   $('[data-settings-md-export]').onclick=()=>exportFile('md');
@@ -142,7 +171,7 @@ function openOfflineGuide () {
   showQichengDialog(dialog);
   $ ('#closeOfflineGuide').onclick = () => dialog.close ();
 }
-export { themeChoices, settingsPage, openSettings, openOfflineGuide, bindSettingsControls };
+export { settingsPage, openSettings, openOfflineGuide, bindSettingsControls };
 
 const settingsCategories53=settingsSections61;
 function selectSettingsCategory53(category){
@@ -165,7 +194,7 @@ function bindSettingsNavigation53(){
  }
  nav.classList.add('qc-scope');
  for(const [key,panel] of panels) panel.hidden=key!==active;
- const appearance=document.createElement('section');appearance.className='settings-section';appearance.innerHTML='<h2>界面布局</h2><label class="field"><span>当前设备偏好</span><select id="runMode53"><option value="auto">自动选择</option><option value="full">完整版</option><option value="lite">精简版</option></select></label><p class="hint">当前为'+(isLite53()?'精简版':'完整版')+'。偏好仅保存在当前设备，不随跨设备备份传递；空间不足时编辑器提供只读审阅。</p>';panels.get('appearance').append(appearance);
+ const appearance=document.createElement('section');appearance.className='settings-section';appearance.innerHTML='<h2>'+tr('界面布局','Interface layout')+'</h2><label class="field"><span>'+tr('当前设备偏好','Layout on this device')+'</span><select id="runMode53"><option value="auto">'+tr('自动选择','Automatic')+'</option><option value="full">'+tr('完整版','Full')+'</option><option value="lite">'+tr('精简版','Compact')+'</option></select></label><p class="hint">'+(isLite53()?tr('当前为精简版。空间不足时可审阅简历。','Compact layout is active. Resumes can be reviewed in a smaller workspace.'):tr('当前为完整版。','Full layout is active.'))+'</p>';panels.get('appearance').append(appearance);
  const navigation=document.createElement('section');navigation.className='settings-section';navigation.innerHTML='<h2>启动与首页</h2><label class="field"><span>默认启动页面</span><select id="startRoute53"><option value="home">首页</option><option value="quiz">练习中心</option><option value="resumes">简历管理中心</option><option value="reading">阅读扩展</option><option value="learning-review">错题与收藏</option></select></label><label class="check"><input id="homeCards53" type="checkbox">显示首页学习状态卡片</label>';panels.get('navigation').prepend(navigation);
  bindBrowserModeSettings(navigation);
  const learning=document.createElement('section');learning.className='settings-section';learning.innerHTML='<h2>默认练习偏好</h2><label class="field"><span>默认每组题数（1—200）</span><input id="defaultPractice53" type="number" min="1" max="200" step="1"></label><p class="hint">每组开始前仍可临时调整题数，不改变已开始的练习。</p><button data-go3="question-bank">打开题库管理</button>';panels.get('learning').prepend(learning);

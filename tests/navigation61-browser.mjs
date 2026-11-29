@@ -175,7 +175,7 @@ try{
     await page.waitForFunction(id=>ResumeStudio.getState().route.endsWith(id),resumeId);
     assert.equal(await page.getByRole('link',{name:'简历管理',exact:true}).count(),1);
     await go('settings');
-    await page.locator('#uiLanguage').selectOption('en');
+    await page.locator('[data-setting-language=en]').click();
     await go('files:item/'+fileId);
     assert.equal(await page.getByRole('navigation',{name:'Page path'}).getByRole('link',{name:'Materials',exact:true}).count(),1);
     assert.equal(await path(),'面试英文版.pdf');

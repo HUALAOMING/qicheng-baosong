@@ -23,6 +23,12 @@
   grid-column: 1/-1;
   margin: 0;
 }
+.recovery-pair61 > div {
+  min-width:0;
+  padding:var(--qc-space-3);
+  background:var(--qc-surface-subtle);
+  border-radius:var(--qc-radius-control);
+}
 .recovery-value61,.recovery-advanced61 pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

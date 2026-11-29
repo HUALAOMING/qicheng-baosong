@@ -17,6 +17,8 @@ Gallery 使用本机系统字体；新增图标全部是项目内联 SVG，不�
 
 ## 技能资源
 
+第三阶段沿用原天文图册、轨道与程序化星云，仅扩展 SVG 星体参数和 CSS 彗星图层。顶部渲染由页面运行时生成。证据截图来自合成资料和独立的 Edge 上下文，见 [第三阶段交接](PHASE_3_HANDOFF.md)。
+
 本地旧工作区已有的 frontend-design、ui-ux-pro-max、refero-design、web-design-guidelines 与 qicheng-ui 已带入连续工程，保留原许可文件与附带资料，不在 PWA 运行时加载。Frontend 为 Apache-2.0，UI UX Pro Max 为 MIT，Refero 与 Web 指南保留各自 LICENSE；精确许可文本以各目录文件为准。
 
 apple-design 从本机 `C:/Users/LHM66/.agents/skills/apple-design/SKILL.md` 读取；未将来源不明的整个主机技能复制入仓库。落实后的启程规则已写入 DESIGN 与项目 qicheng-ui 技能，可供后续环境直接读取；未来无此主机技能时需记录缺失，不能声称实际使用。

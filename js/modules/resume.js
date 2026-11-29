@@ -171,7 +171,7 @@ function orderRows () {
 // Small, interruptible springs for this list only. Positions and velocities survive retargeting.
 const orderSprings = new Map();
 let orderFrame = 0, orderCleanup = null;
-const orderReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
+const orderReducedMotion = () => document.body?.hasAttribute?.('data-celestial-paused') || window.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
 function orderSpringFrame(now) {
   orderFrame = 0;
   for (const [row, spring] of orderSprings) {

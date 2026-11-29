@@ -4245,8 +4245,7 @@ button svg,.file-button svg{
   padding:36px 42px 50px;
   max-width:1680px;
   margin:auto;
-  min-height:calc(100vh - 145px);
-  animation:pageEnter3 .25s ease-out
+  min-height:calc(100vh - 145px)
 }
 .nav-hidden .page-content3{
   max-width:1800px
@@ -5540,16 +5539,6 @@ body[data-theme=obsidian] .preflight3 li.suggestion{
   background:var(--accent);
   border-color:var(--accent);
   color:var(--accent-ink)
-}
-@keyframes pageEnter3{
-  from{
-    opacity:.6;
-    transform:translateY(5px)
-  }
-  to{
-    opacity:1;
-    transform:translateY(0)
-  }
 }
 @media(min-width:1700px){
   .page-content3{
@@ -7414,8 +7403,8 @@ dialog.manual-exam-editor52{width:min(740px,calc(100vw - 40px));max-width:calc(1
 #introFontSize541::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(to right,var(--accent) var(--intro-fill541),var(--line) var(--intro-fill541))}
 #introFontSize541::-moz-range-track{height:6px;border-radius:999px;background:var(--line)}
 #introFontSize541::-moz-range-progress{height:6px;border-radius:999px;background:var(--accent)}
-#introFontSize541::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border:1px solid #00000012;border-radius:50%;background:#fff;box-shadow:0 2px 7px #0003;transition:transform 180ms cubic-bezier(.2,.8,.2,1),box-shadow 180ms ease}
-#introFontSize541::-moz-range-thumb{width:24px;height:24px;box-sizing:border-box;border:1px solid #00000012;border-radius:50%;background:#fff;box-shadow:0 2px 7px #0003;transition:transform 180ms cubic-bezier(.2,.8,.2,1),box-shadow 180ms ease}
+#introFontSize541::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border:1px solid #00000012;border-radius:50%;background:#fff;box-shadow:0 2px 7px #0003;transition:transform var(--qc-duration-control,180ms) var(--qc-ease),box-shadow var(--qc-duration-control,180ms) ease}
+#introFontSize541::-moz-range-thumb{width:24px;height:24px;box-sizing:border-box;border:1px solid #00000012;border-radius:50%;background:#fff;box-shadow:0 2px 7px #0003;transition:transform var(--qc-duration-control,180ms) var(--qc-ease),box-shadow var(--qc-duration-control,180ms) ease}
 #introFontSize541:active::-webkit-slider-thumb{transform:scale(1.16);box-shadow:0 3px 10px #0003,0 0 0 5px color-mix(in srgb,var(--accent) 12%,transparent)}
 #introFontSize541:active::-moz-range-thumb{transform:scale(1.16);box-shadow:0 3px 10px #0003,0 0 0 5px color-mix(in srgb,var(--accent) 12%,transparent)}
 @media(prefers-reduced-motion:reduce){#introFontSize541::-webkit-slider-thumb{transition:none}#introFontSize541::-moz-range-thumb{transition:none}#introFontSize541:active::-webkit-slider-thumb{transform:none}#introFontSize541:active::-moz-range-thumb{transform:none}}
@@ -7838,6 +7827,18 @@ body.resume-editor53 .shell3{display:block!important;grid-template-columns:none!
   align-items:center;
   padding-inline-end:var(--qc-space-3);
 }
+.page-content3 .quiz-setup {max-width:none;}
+.quiz-setup .quiz-bank-list61 {margin-block:var(--qc-space-4) var(--qc-space-5);}
+.quiz-setup .quiz-bank-row61 {border:0;background:transparent;box-shadow:none;}
+.quiz-setup .quiz-bank-row61:hover {background:var(--qc-hover);}
+.quiz-setup .quiz-bank-row61[aria-pressed=true] {background:var(--qc-selected);}
+.quiz-bank-row61[aria-pressed=true] .qc-row-end {color:var(--qc-accent);}
+.quiz-setup .quiz-timing-controls [data-quiz-countdown61] .qc-row {
+  min-height:var(--qc-control-height);
+  margin:0;
+  padding:0 var(--qc-space-2) 0 0;
+  gap:var(--qc-space-3);
+}
 </style>
 <style data-source="css/timer53.css">.home-timer53{--timer-active53:#d9a52f;--timer-over53:#e27d9a;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:340px;padding:24px!important;overflow:hidden;isolation:isolate}.home-timer53:before{content:'';position:absolute;inset:-30% 40% 40% -30%;background:radial-gradient(circle,color-mix(in srgb,var(--timer-active53) 12%,transparent),transparent 68%);pointer-events:none;z-index:-1}.timer-dialog53,.timer-config53{--timer-active53:#d9a52f;--timer-over53:#e27d9a;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:24px;box-shadow:0 24px 80px #0003}.timer-dialog53{width:min(520px,calc(100vw - 32px));max-height:90vh;max-height:90dvh;padding:28px;overflow:auto}.timer-dialog53::backdrop,.timer-config53::backdrop{background:#17120e66;backdrop-filter:blur(4px)}.timer-config53{width:min(420px,calc(100vw - 32px));padding:25px}.timer-config53 h2,.timer-dialog53 h2,.timer-heading53 h2{font-size:17px;letter-spacing:-.02em;margin:2px 0}.timer-config53 p{font-size:13px;color:var(--muted)}.timer-heading53,.timer-dialog-head53{width:100%;display:flex;align-items:center;justify-content:space-between}.timer-heading53 .eyebrow,.timer-dialog-head53 .eyebrow{font-size:10px;letter-spacing:.14em;color:var(--muted)}.timer-settings53,.timer-dialog-head53 button{font-size:12px;padding:7px 11px;border-radius:9px}.timer-open53{border:0!important;background:transparent!important;position:relative;display:grid;place-items:center;width:min(200px,75%);aspect-ratio:1;padding:0!important;border-radius:50%;cursor:zoom-in}.timer-large-ring53{width:min(300px,80%);aspect-ratio:1;position:relative;margin:20px auto;display:grid;place-items:center}.timer-ring53{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}.timer-ring53 circle{fill:none;stroke-width:7}.timer-track53{stroke:color-mix(in srgb,var(--ink) 9%,transparent)}.timer-progress53{stroke:var(--timer-active53);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0;transition:stroke .3s ease,stroke-dashoffset .25s linear}.timer-over53 .timer-progress53{stroke:var(--timer-over53)}.timer-face53{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;pointer-events:none}.timer-mode53{font-size:11px;color:var(--muted);letter-spacing:.03em}.timer-value53{font-size:clamp(27px,3vw,38px);line-height:1.25;font-variant-numeric:tabular-nums;letter-spacing:-.045em}.timer-large-ring53 .timer-value53{font-size:clamp(38px,7vw,60px)}.timer-caption53{font-size:10px;color:var(--muted)}.timer-actions53{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap}.timer-actions53 button{min-width:82px;min-height:38px;font-size:12px;border-radius:10px}.timer-note53{text-align:center;color:var(--muted);font-size:11px;margin:8px 0 0}.timer-picker53{display:flex;justify-content:center;align-items:end;gap:8px;margin:24px 0}.timer-picker53 label{display:grid;gap:8px;text-align:center;color:var(--muted);font-size:12px}.timer-picker53 input{font:inherit;font-size:22px;text-align:center;font-variant-numeric:tabular-nums;width:76px;padding:10px 5px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink)}.timer-picker53 b{font-size:23px;line-height:48px}.timer-config-error53{min-height:1.5em;color:#c63e4d!important}.timer-config53 .timer-actions53{justify-content:flex-end}.timer-over53 .timer-value53{color:var(--timer-over53)}body[data-theme=obsidian] .home-timer53,body[data-theme=obsidian] .timer-dialog53,body[data-theme=obsidian] .timer-config53{--timer-active53:#ff8b32;--timer-over53:#ff4e59}.home-timer53 button:active,.timer-dialog53 button:active{transform:scale(.97)}@media(max-width:600px){.home-timer53{min-height:300px}.timer-dialog53{padding:20px}.timer-picker53 input{width:64px}}@media(prefers-reduced-motion:reduce){.timer-progress53{transition:none}.timer-dialog53::backdrop,.timer-config53::backdrop{backdrop-filter:none}}
 </style>
@@ -8165,61 +8166,6 @@ body[data-theme] .home-beta .home-edit-button53:not([aria-pressed=true]) {
 .startup301 .startup-track301 i { background: var(--ui-brand-bg); }
 dialog.startup-choices52 { border-radius: var(--radius); overflow: auto; }
 
-.settings-page .theme-cards3 {
-  grid-template-columns: repeat(2, minmax(0,1fr));
-  gap: clamp(.7rem,2vw,1rem);
-  max-width: 44rem;
-}
-.settings-page .theme-cards3 .theme-card {
-  padding: .42rem .42rem .85rem;
-  min-width: 0;
-  text-align: start;
-  border: 1px solid var(--ui-control-border);
-  border-radius: 13px;
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: none;
-  touch-action: manipulation;
-}
-.settings-page .theme-cards3 .theme-card:is(:hover, [aria-pressed=true]) {
-  border-color: var(--ui-brand);
-}
-.settings-page .theme-cards3 .theme-card[aria-pressed=true] {
-  box-shadow: 0 0 0 1px var(--ui-brand);
-}
-.settings-page .theme-card :is(strong, small) { margin-inline: .45rem; }
-.settings-page .theme-card strong { font-size: .88rem; }
-.settings-page .theme-card small { font-size: .75rem; line-height: 1.35; }
-.settings-page .theme-cards3 .theme-sample {
-  color: #43546a !important;
-  background: #f3f0e8 !important;
-  min-block-size: 4.8rem;
-  block-size: clamp(4.8rem,10vw,7rem) !important;
-  margin-bottom: .6rem;
-  display: block !important;
-  overflow: hidden;
-  border-radius: 8px;
-}
-.settings-page .theme-cards3 .sample-obsidian {
-  color: #9baecf !important;
-  background: #0d182d !important;
-}
-.theme-sample svg { display: block; width: 100%; height: 100%; margin: 0; }
-.theme-sample .theme-sample-node { fill: #b18435; }
-.sample-obsidian .theme-sample-node { fill: #ffc07a; }
-.celestial-motion-setting { margin-block: -.25rem 1.3rem; }
-.celestial-motion-setting > button {
-  min-height: var(--ui-control-height);
-  background: var(--ui-secondary);
-  color: var(--ui-secondary-ink);
-  border-color: var(--ui-control-border);
-}
-.celestial-motion-setting > button[aria-pressed=true] {
-  background: var(--ui-selected);
-  color: var(--ui-brand);
-  border-color: var(--ui-brand);
-}
-
 #storageCenter60 { max-width: 68rem; margin-inline: auto; }
 #storageCenter60 > .transfer-times {
   max-width: 46rem;
@@ -8361,11 +8307,25 @@ dialog.startup-choices52 { border-radius: var(--radius); overflow: auto; }
 .plan-section-head60 h2,.plan-section-head60 h3,.plan-section-head60 p { margin:0; }
 .plan-section-head60 h2 { font-size:1.25rem; }
 .plan-section-head60 h3,.plan-stage-milestones60 h3 { font-size:1rem; }
-.plan-timeline60,.plan-event-list60 { display:grid; gap:.65rem; }
+.plan-timeline60,.plan-event-list60 {
+  display:grid;
+  padding-inline:var(--qc-space-3);
+  background:var(--qc-surface);
+  border:1px solid var(--qc-line);
+  border-radius:var(--qc-radius-group);
+}
 .plan-stage60,.plan-event60,.plan-empty60 {
   background:var(--surface); border:1px solid var(--line); border-radius:.9rem; min-width:0;
 }
 .plan-stage60 { scroll-margin-top:5rem; }
+.plan-timeline60 > .plan-stage60,.plan-event-list60 > .plan-event60 {
+  background:transparent;
+  border:0;
+  border-radius:0;
+}
+.plan-timeline60 > .plan-stage60 + .plan-stage60,.plan-event-list60 > .plan-event60 + .plan-event60 {
+  border-top:1px solid var(--qc-line);
+}
 .plan-stage60 > details > summary {
   display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:.65rem;
   min-height:3.75rem; padding:.75rem; list-style:none; cursor:pointer; border-radius:.9rem;
@@ -8603,6 +8563,9 @@ a.qc-row:hover,.qc-row--setting:hover:not([aria-disabled=true]) {background:var(
 .qc-row-title {font-weight:var(--qc-weight-medium);}
 .qc-row-note {font-size:var(--qc-text-sm);color:var(--qc-text-secondary);}
 .qc-row-end {display:flex;align-items:center;gap:var(--qc-space-2);max-width:45%;color:var(--qc-text-secondary);font-size:var(--qc-text-sm);}
+.qc-row--control {flex-wrap:wrap;}
+.qc-row--control .qc-row-copy {min-width:min(100%,10rem);}
+.qc-row--control .qc-row-end {max-width:100%;flex:none;}
 .qc-disclosure {width:1rem;height:1rem;color:var(--qc-text-tertiary);}
 .qc-switch {position:relative;flex:0 0 3rem;width:3rem;min-height:var(--qc-target);display:inline-flex;align-items:center;}
 .qc-switch input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1;}
@@ -9360,7 +9323,7 @@ body[data-theme="obsidian"] .celestial-artwork::after { opacity: 1; }
   left: var(--celestial-core-x);
   top: var(--celestial-core-y);
   width: var(--celestial-atlas-size);
-  aspect-ratio: 1840 / 1240;
+  height: calc(var(--celestial-atlas-size) * .673913);
   transform: translate(-50%, -50%);
 }
 
@@ -9376,9 +9339,11 @@ body[data-theme="obsidian"] .celestial-artwork::after { opacity: 1; }
 .celestial-galaxy {
   opacity: 0;
   transition: opacity var(--celestial-theme-duration, 680ms) ease;
+  animation: celestial-galaxy-reveal var(--celestial-theme-duration,680ms) ease backwards;
 }
 
-body[data-theme="obsidian"] .celestial-galaxy { opacity: .92; }
+body[data-theme="obsidian"][data-celestial-scene="full"] .celestial-galaxy { opacity: .92; }
+@keyframes celestial-galaxy-reveal { from { opacity:0; } }
 
 .celestial-chart :is(ellipse, circle, path, text) {
   transition:
@@ -9465,13 +9430,17 @@ body[data-theme="obsidian"] .celestial-galaxy { opacity: .92; }
   border-color:transparent;
   padding:0;
 }
+.topbar3 .app-breadcrumb61 a {text-decoration:none;}
+.topbar3 .app-breadcrumb61 a:hover {text-decoration:underline;text-underline-offset:.2em;}
 .app-breadcrumb61 li:not(:last-child) {max-width:35%;}
+.app-breadcrumb61 li:last-child {min-width:24%;}
 .app-path-actions61 {display:flex;flex:none;gap:var(--qc-space-1);}
-.app-path-actions61 .qc-button {padding-inline:var(--qc-space-2);white-space:nowrap;}
+.app-path-actions61 .qc-button {padding-inline:var(--qc-space-2);white-space:nowrap;border-color:var(--qc-line);}
+.app-path-actions61 .qc-button:disabled {border-color:transparent;}
 .qc-section-nav61 {
   display:flex;
   flex-wrap:wrap;
-  gap:var(--qc-space-2);
+  gap:var(--qc-space-1);
   margin-bottom:var(--qc-space-5);
   padding-bottom:var(--qc-space-2);
   border-bottom:1px solid var(--qc-line);
@@ -9481,11 +9450,13 @@ body[data-theme="obsidian"] .celestial-galaxy { opacity: .92; }
   color:var(--qc-text);
   font-weight:var(--qc-weight-strong);
 }
+.qc-section-nav61 .qc-button {color:var(--qc-text-secondary);padding-inline:var(--qc-space-3);}
+.qc-section-nav61 .qc-button[aria-current] {color:var(--qc-text);border-color:transparent;}
 [data-center-content61] {display:grid;gap:var(--qc-space-5);}
 [data-center-content61]+.stage-overview60 {margin-top:var(--qc-space-5);}
 .record-editor61 {max-width:58rem;}
-.qc-scope.settings-nav53 a {justify-content:flex-start;text-align:left;}
-.qc-scope.settings-nav53 [aria-current] {background:var(--qc-selected);color:var(--qc-text);}
+.qc-scope.settings-nav53 a {justify-content:flex-start;text-align:left;color:var(--qc-text-secondary);}
+.qc-scope.settings-nav53 [aria-current] {background:var(--qc-selected);border-color:transparent;color:var(--qc-text);}
 #workspaceContent:focus {outline:none;}
 .material-browser61 {display:grid;gap:var(--qc-space-4);}
 .material-list61 .qc-list>li>.qc-row {width:auto;}
@@ -9497,6 +9468,49 @@ body[data-theme="obsidian"] .celestial-galaxy { opacity: .92; }
 .material-metadata61 {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:var(--qc-space-2) var(--qc-space-4);}
 .material-metadata61 dd {margin:0;overflow-wrap:anywhere;}
 .material-browser61 .qc-menu-panel {max-height:65vh;overflow:auto;}
+
+body[data-celestial-scene]:not([data-celestial-scene="full"]),
+body[data-theme][data-celestial-solid] {
+  --bg:var(--qc-bg);
+  --surface:var(--qc-surface);
+  --soft:var(--qc-surface-subtle);
+  --ink:var(--qc-text);
+  --muted:var(--qc-text-secondary);
+  --line:var(--qc-line);
+  --nav:var(--qc-surface);
+  --control52:var(--qc-surface);
+  --celestial-focus:var(--qc-bg);
+  --celestial-card:var(--qc-surface);
+  --celestial-topbar:var(--qc-surface);
+}
+body[data-celestial-scene]:not([data-celestial-scene="full"]) .topbar3 {
+  min-height:4.25rem;
+  padding-block:var(--qc-space-2);
+}
+body[data-celestial-scene]:not([data-celestial-scene="full"]):not(.resume-editor53) .page-content3 {
+  max-width:var(--qc-content-width);
+}
+.settings-page53 > .explore-heading {padding-block:0 var(--qc-space-3);}
+.settings-page53 > .explore-heading h1 {margin-bottom:0;}
+.settings-page53 .settings-appearance61 {padding-block:0 var(--qc-space-4);border-top:0;}
+.settings-sr61 {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+#appearanceSettings61 {display:grid;gap:var(--qc-space-5);}
+#appearanceSettings61 > .qc-error {margin:0;}
+#appearanceSettings61 > .qc-error:empty {display:none;}
+#appearanceSettings61 .qc-row--control .qc-choice {width:11.5rem;}
+.home-beta .home-event-controls60 > :is(button,select) {min-height:var(--qc-control-height);}
+
+@media (max-width:68rem) {
+  .app-path-actions61 .qc-button {min-width:var(--qc-target);padding-inline:0;}
+  .app-path-actions61 .qc-button span {
+    position:absolute;
+    width:1px;
+    height:1px;
+    overflow:hidden;
+    clip-path:inset(50%);
+    white-space:nowrap;
+  }
+}
 </style>
 <style data-source="css/safety61.css">.recovery-preview61:not(:empty) {
   margin-block: var(--qc-space-5);
@@ -9523,6 +9537,12 @@ body[data-theme="obsidian"] .celestial-galaxy { opacity: .92; }
   grid-column: 1/-1;
   margin: 0;
 }
+.recovery-pair61 > div {
+  min-width:0;
+  padding:var(--qc-space-3);
+  background:var(--qc-surface-subtle);
+  border-radius:var(--qc-radius-control);
+}
 .recovery-value61,.recovery-advanced61 pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -9540,8 +9560,6 @@ body[data-theme="obsidian"] .celestial-galaxy { opacity: .92; }
   --celestial-theme-duration: 680ms;
   --celestial-ease: cubic-bezier(.24,.72,.28,1);
 }
-:root:has(> body[data-theme="obsidian"]) { color-scheme: dark; }
-
 body { isolation: isolate; }
 #celestialAtlas {
   position: fixed;
@@ -9554,8 +9572,16 @@ body { isolation: isolate; }
   transition: opacity 460ms var(--celestial-ease);
 }
 body[data-celestial-scene="full"] #celestialAtlas[data-ready] { opacity: 1; }
-body[data-celestial-scene="quiet"] #celestialAtlas[data-ready] { opacity: .37; }
-body[data-theme="obsidian"][data-celestial-scene="quiet"] #celestialAtlas[data-ready] { opacity: .31; }
+body[data-celestial-scene="quiet"] #celestialAtlas[data-ready] { opacity: .07; }
+body[data-theme="obsidian"][data-celestial-scene="quiet"] #celestialAtlas[data-ready] { opacity: .09; }
+
+body[data-celestial-scene="full"] #celestialAtlas::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(90deg,var(--bg),transparent 65%);
+  opacity:.52;
+}
 
 .celestial-camera, .celestial-parallax, .celestial-drift { position: absolute; inset: 0; }
 .celestial-camera {
@@ -9589,19 +9615,51 @@ body[data-celestial-view="practice-dashboard"], body[data-celestial-view="calend
 }
 .celestial-drift {
   transform-origin: 77% 35%;
-  animation: celestial-orbit-drift 134s ease-in-out infinite alternate;
+}
+body[data-celestial-mode="dynamic"]:not([data-celestial-paused]) .celestial-drift {
+  animation: celestial-orbit-drift 146s ease-in-out infinite alternate;
 }
 @keyframes celestial-orbit-drift {
-  from { transform: translate3d(0,0,0) rotate(-1.6deg); }
-  to { transform: translate3d(-.8%,.6%,0) rotate(1.6deg); }
+  from { transform: rotate(0deg) scale(1); }
+  to { transform: translate3d(-.6%,.45%,0) rotate(1.9deg) scale(1.025); }
 }
-body[data-celestial-scene="focus"] .celestial-drift,
-body[data-celestial-paused] .celestial-drift,
-body[data-celestial-low-power] .celestial-drift {
-  animation-play-state: paused;
+.celestial-comet {
+  position:absolute;
+  top:0;
+  left:0;
+  color:#946334;
+  opacity:0;
 }
-body[data-celestial-paused] .celestial-camera,
-body[data-celestial-low-power] .celestial-camera { transition: none; }
+.celestial-comet::before {
+  content:"";
+  position:absolute;
+  right:0;
+  top:-1px;
+  width:clamp(3.5rem,8vw,8rem);
+  height:2px;
+  border-radius:100% 70% 70% 100%;
+  background:linear-gradient(90deg,transparent,currentColor);
+}
+.celestial-comet::after {
+  content:"";
+  position:absolute;
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  background:currentColor;
+  box-shadow:0 0 9px currentColor;
+}
+body[data-theme="obsidian"] .celestial-comet { color:#ffe1bf; }
+body[data-celestial-paused] {
+  --celestial-theme-duration:0ms;
+  --celestial-press:0ms;
+  --celestial-hover:0ms;
+  --qc-duration-fast:0ms;
+  --qc-duration-control:0ms;
+  --qc-duration-panel:0ms;
+}
+body[data-theme][data-celestial-paused] :is(#celestialAtlas,.celestial-camera,.celestial-parallax,.topbar3,.sidebar3,.nav-backdrop) { transition:none; }
 
 /* The sky and the app shell stay live as the workspace surface crossfades. */
 :root[data-celestial-transition] { view-transition-name: none; }
@@ -9627,7 +9685,6 @@ body[data-celestial-low-power] .celestial-camera { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   :root { --celestial-theme-duration: 0ms; }
   #celestialAtlas, .celestial-camera, .celestial-parallax { transition: none; }
-  .celestial-drift { animation-play-state: paused; }
   ::view-transition-old(celestial-workspace), ::view-transition-new(celestial-workspace) { animation: none; }
 }
 
@@ -34153,12 +34210,42 @@ function celestialArc(orbit, start, end) {
   return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${orbit.radius} ${orbit.radius * orbit.squash} ${orbit.tilt * 180 / Math.PI} ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
 }
 
+const celestialBodies = [
+  [0,.62,2.3], [0,3.73,2.1], [1,1.82,2.8], [1,4.62,2.2],
+  [2,.29,3.6], [2,2.91,2.1], [2,4.93,2.6],
+  [3,1.45,2.4], [3,4.1,3.4],
+  [4,2.32,4.4,true,'δ +36°',-1], [4,5.04,2.5], [4,.32,2.2],
+  [5,.75,3.2,false,'α 06h',1], [5,2.67,2.6], [5,5.42,2.4],
+  [6,1.39,4.1,true], [6,3.48,3,false,'α 18h',-1], [6,5.61,2.5],
+  [7,1.07,2.5], [7,3.67,2.8], [7,5.44,2.1],
+  [8,2.54,3.8], [9,3.56,4,true], [9,5.83,2.8]
+];
+const celestialPeriods = [86,111,145,188,227,267,313,361,296,341];
+
+function celestialBodyFrame(index, seconds) {
+  const [ring, phase] = celestialBodies[index];
+  const angle = phase + seconds * celestialTau / celestialPeriods[ring];
+  const [x,y] = celestialPoint(celestialOrbits[ring], angle);
+  const depth = (Math.sin(angle) + 1) / 2;
+  const shimmer = index % 5 === 0 ? .035 * Math.sin(seconds * 1.15 + index) : 0;
+  return {x,y,scale:.83 + .28 * depth,opacity:.68 + .29 * depth + shimmer};
+}
+
+function paintCelestialBodies(nodes, seconds) {
+  nodes.forEach(([node,sphere],index)=>{
+    const frame = celestialBodyFrame(index, seconds);
+    node.setAttribute('transform', `translate(${frame.x.toFixed(2)} ${frame.y.toFixed(2)})`);
+    sphere.setAttribute('transform', `scale(${frame.scale.toFixed(3)})`);
+    node.setAttribute('opacity', frame.opacity.toFixed(3));
+  });
+}
+
 function buildCelestialChart() {
   const { width, height, x, y } = celestialPlane;
   const rings = celestialOrbits.map((orbit, index) => {
     const { radius, squash, tilt } = orbit;
     const style = index >= 8 ? 'secondary' : [1, 4, 6].includes(index) ? 'primary' : '';
-    return `<ellipse class="${style}" cx="${x}" cy="${y}" rx="${radius}" ry="${(radius * squash).toFixed(1)}" transform="rotate(${tilt * 180 / Math.PI} ${x} ${y})"/>`;
+    return `<ellipse class="${style}" cx="${x}" cy="${y}" rx="${radius}" ry="${radius * squash}" transform="rotate(${tilt * 180 / Math.PI} ${x} ${y})"/>`;
   }).join('');
   const tickRings = [[2, 48], [4, 96], [6, 120]];
   const majorTicks = [], minorTicks = [];
@@ -34171,22 +34258,9 @@ function buildCelestialChart() {
       target.push(celestialLine(celestialPoint(orbit, angle, -1), celestialPoint(orbit, angle, major ? 13 : 6)));
     }
   }
-  const nodes = [
-    { ring: 2, angle: .29, size: 3.6 },
-    { ring: 3, angle: 4.1, size: 3.4 },
-    { ring: 4, angle: 2.32, size: 4.4, gold: true, label: 'δ +36°', side: -1 },
-    { ring: 4, angle: 5.04, size: 2.5 },
-    { ring: 5, angle: .75, size: 3.2, label: 'α 06h', side: 1 },
-    { ring: 6, angle: 1.39, size: 4.1, gold: true },
-    { ring: 6, angle: 3.48, size: 3.0, label: 'α 18h', side: -1 },
-    { ring: 7, angle: 3.67, size: 2.8 },
-    { ring: 8, angle: 2.54, size: 3.8 },
-    { ring: 9, angle: 3.56, size: 4.0, gold: true },
-    { ring: 9, angle: 5.83, size: 2.8 }
-  ].map(({ ring, angle, size, gold, label, side }) => {
-    const [px, py] = celestialPoint(celestialOrbits[ring], angle);
+  const nodes = celestialBodies.map(([ring,,size,gold,label,side]) => {
     const caption = label ? `<path class="celestial-guide" d="M${size + 4} ${side < 0 ? 3 : -3} l16 ${side * 12} h12" transform="scale(${side} 1)"/><text x="${side * 42}" y="${side * 15}" text-anchor="${side < 0 ? 'end' : 'start'}">${label}</text>` : '';
-    return `<g class="celestial-node${gold ? ' gold' : ''}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)})">${caption}<circle r="${size + 4.7}" class="celestial-halo"/><circle r="${size}"/></g>`;
+    return `<g class="celestial-node${gold ? ' gold' : ''}" data-orbit="${ring}">${caption}<g class="celestial-sphere"><circle r="${size + 3.9}" class="celestial-halo"/><circle r="${size}"/></g></g>`;
   }).join('');
   const axes = [
     celestialLine([x - 855, y], [x + 855, y]),
@@ -34199,7 +34273,7 @@ function buildCelestialChart() {
     <path class="celestial-ticks" d="${minorTicks.join('')}"/>
     <path class="celestial-ticks major" d="${majorTicks.join('')}"/>
     <path class="celestial-orbit-trace" d="${celestialArc(celestialOrbits[2], 4.08, 4.74)}${celestialArc(celestialOrbits[4], 1.67, 2.33)}${celestialArc(celestialOrbits[6], 1.39, 1.95)}"/>
-    ${nodes}
+    <g class="celestial-bodies">${nodes}</g>
     <g class="celestial-origin" transform="translate(${x} ${y})">
       <circle r="24"/><circle r="11"/>
       <path d="M-32 0h17M15 0h17M0-32v17M0 15v17"/>
@@ -34325,12 +34399,20 @@ function createCelestialArtwork() {
   const scene = document.createElement('div');
   scene.className = 'celestial-scene';
   scene.innerHTML = buildCelestialChart();
-  const galaxy = document.createElement('canvas');
-  galaxy.className = 'celestial-galaxy';
-  drawCelestialGalaxy(galaxy);
-  scene.prepend(galaxy);
   art.append(scene);
-  return art;
+  const bodies = [...scene.querySelectorAll('.celestial-node')].map(node=>[node,node.querySelector('.celestial-sphere')]);
+  let galaxy;
+  return {
+    element:art,
+    paint:seconds=>paintCelestialBodies(bodies,seconds),
+    showGalaxy() {
+      if (galaxy) return;
+      galaxy = document.createElement('canvas');
+      galaxy.className = 'celestial-galaxy';
+      drawCelestialGalaxy(galaxy);
+      scene.prepend(galaxy);
+    }
+  };
 }
 
 
@@ -34342,104 +34424,246 @@ const celestialFocusRoutes = new Set([
   'achievements','custom','learning','self-introductions','daily-quote','classic','focus60',
   'question','resume-editor','resume-review','studio'
 ]);
-const celestialMotionKey = 'qicheng-celestial-motion';
-let celestialCamera, celestialReducedMotion, celestialLowPower, celestialView;
-let celestialUserPaused = false;
+const celestialLegacyKey = 'qicheng-celestial-motion';
+const celestialAppearanceKey = 'qicheng-appearance61';
+let celestialAppearance = readCelestialAppearance();
+let celestialScene, celestialView, celestialPageAnimation;
+
+function readCelestialAppearance() {
+  let legacy = false;
+  try {
+    legacy = localStorage.getItem(celestialLegacyKey) === 'paused';
+    const stored = JSON.parse(localStorage.getItem(celestialAppearanceKey));
+    return {low: typeof stored?.low === 'boolean' ? stored.low : legacy, solid: stored?.solid === true};
+  } catch {
+    return {low:legacy,solid:false};
+  }
+}
+
+function getCelestialAppearance() {
+  return {...celestialAppearance};
+}
+
+function applyCelestialAppearance(mode, enabled) {
+  celestialAppearance = {...celestialAppearance,[mode]:enabled};
+  syncCelestialScene();
+}
+
+function persistCelestialAppearance(mode, enabled) {
+  const next = {...readCelestialAppearance(),[mode]:enabled};
+  localStorage.setItem(celestialAppearanceKey, JSON.stringify(next));
+}
 
 function applyCelestialTheme(theme) {
-  if (document.body.dataset.theme !== theme) document.body.dataset.theme = theme;
+  const changed = document.body.dataset.theme !== theme;
+  if (changed) document.body.dataset.theme = theme;
   if (document.documentElement.dataset?.qichengTheme !== theme) window.QichengStartup?.setTheme(theme);
-  const color = theme === 'obsidian' ? '#080f23' : '#f8f5ed';
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta && meta.getAttribute('content') !== color) meta.setAttribute('content', color);
+  if (changed || !celestialScene) syncCelestialScene();
 }
 
-function celestialMotionPaused() {
-  return celestialUserPaused;
+function celestialMotionLimited() {
+  return celestialAppearance.low || document.hidden || celestialScene?.pageHidden || celestialScene?.reduced.matches ||
+    celestialScene?.lowDevice || window.QichengStartup?.effective === 'compat';
 }
 
-function syncCelestialMotion() {
-  if (!celestialCamera) return;
-  const paused = celestialUserPaused || celestialReducedMotion.matches || document.hidden || window.QichengStartup?.effective === 'compat';
-  document.body.toggleAttribute('data-celestial-paused', paused);
-  if (paused) celestialView?.skipTransition();
-}
-
-function setCelestialMotionPaused(paused) {
-  celestialUserPaused = paused;
-  try { localStorage.setItem(celestialMotionKey, paused ? 'paused' : 'moving'); } catch { /* Appearance still applies in this document. */ }
-  syncCelestialMotion();
-}
-
-function mountCelestialScene() {
-  const mount = document.querySelector('#celestialAtlas');
-  if (!mount?.matches?.('#celestialAtlas')) return;
-  try { celestialUserPaused = localStorage.getItem(celestialMotionKey) === 'paused'; } catch { /* File copies may not have local storage. */ }
-  celestialReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  celestialLowPower = (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4)
-    || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
-  document.body.toggleAttribute('data-celestial-low-power', celestialLowPower);
-
-  celestialCamera = document.createElement('div');
-  celestialCamera.className = 'celestial-camera';
+function mountCelestialScene(mount) {
+  const camera = document.createElement('div');
+  camera.className = 'celestial-camera';
   const parallax = document.createElement('div');
   parallax.className = 'celestial-parallax';
   const drift = document.createElement('div');
   drift.className = 'celestial-drift';
-  celestialCamera.append(parallax);
+  const comet = document.createElement('div');
+  comet.className = 'celestial-comet';
+  comet.hidden = true;
   parallax.append(drift);
-  mount.append(celestialCamera);
-  syncCelestialMotion();
-  if (celestialReducedMotion.addEventListener) celestialReducedMotion.addEventListener('change', syncCelestialMotion);
-  else celestialReducedMotion.addListener?.(syncCelestialMotion);
-  document.addEventListener('visibilitychange', syncCelestialMotion);
-
-  // Draw the fixed scene once, after the first render can paint the workspace.
-  const draw = () => {
-    drift.append(createCelestialArtwork());
-    mount.dataset.ready = 'true';
-  };
-  if ('requestIdleCallback' in window) window.requestIdleCallback(draw, {timeout:400});
-  else setTimeout(draw, 0);
-
-  if (celestialLowPower || window.QichengStartup?.effective === 'compat' || !matchMedia('(pointer: fine)').matches) return;
-  let pointerFrame, x = 0, y = 0;
-  function paintParallax() {
-    pointerFrame = undefined;
-    parallax.style.setProperty('--celestial-pointer-x', x.toFixed(2) + 'px');
-    parallax.style.setProperty('--celestial-pointer-y', y.toFixed(2) + 'px');
+  camera.append(parallax);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const forcedColors = matchMedia('(forced-colors: active)');
+  const pointer = matchMedia('(pointer: fine)');
+  const lowDevice = (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4)
+    || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
+  const scene = {mount,camera,parallax,drift,comet,reduced,forcedColors,pointer,lowDevice,
+    frame:null,last:null,seconds:0,homeSeconds:0,x:0,y:0,tracking:false};
+  for (const media of [reduced,forcedColors,pointer]) {
+    if (media.addEventListener) media.addEventListener('change', syncCelestialScene);
+    else media.addListener?.(syncCelestialScene);
   }
-  window.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || document.body.hasAttribute('data-celestial-paused')
-        || document.body.dataset.celestialScene !== 'full') return;
-    x = (event.clientX / innerWidth - .5) * 12;
-    y = (event.clientY / innerHeight - .5) * 9;
-    pointerFrame ??= requestAnimationFrame(paintParallax);
-  }, {passive:true});
-  document.documentElement.addEventListener('pointerleave', () => {
-    x = 0; y = 0;
-    pointerFrame ??= requestAnimationFrame(paintParallax);
-  }, {passive:true});
+  document.addEventListener('visibilitychange', syncCelestialScene);
+  window.addEventListener('pagehide', ()=>{scene.pageHidden=true;syncCelestialScene();});
+  window.addEventListener('pageshow', ()=>{scene.pageHidden=false;syncCelestialScene();});
+  return scene;
+}
+
+function nextCelestialComet() {
+  return 20 + Math.random() * 25;
+}
+
+function paintCelestialComet(scene) {
+  const {comet,homeSeconds} = scene;
+  if (homeSeconds < scene.nextComet) return;
+  if (!scene.flight) {
+    scene.flight = {x:74 + Math.random()*5,y:23 + Math.random()*5,span:13 + Math.random()*5,drop:7 + Math.random()*3};
+    comet.hidden = false;
+  }
+  const progress = (homeSeconds - scene.nextComet) / 2.05;
+  if (progress >= 1) {
+    clearCelestialComet(scene);
+    scene.nextComet = homeSeconds + nextCelestialComet();
+    return;
+  }
+  const {x,y,span,drop} = scene.flight;
+  comet.style.opacity = (.78 * Math.sin(Math.PI * progress) ** 1.25).toFixed(3);
+  const px = (x + span * progress) * scene.width / 100;
+  const py = (y + drop * progress) * scene.height / 100;
+  const angle = Math.atan2(drop * scene.height, span * scene.width);
+  comet.style.transform = `translate3d(${px}px,${py}px,0) rotate(${angle}rad)`;
+}
+
+function clearCelestialComet(scene) {
+  scene.comet.hidden = true;
+  scene.flight = null;
+}
+
+function moveCelestialPointer(event) {
+  if (event.pointerType !== 'mouse') return;
+  celestialScene.x = (event.clientX / celestialScene.width - .5) * 12;
+  celestialScene.y = (event.clientY / celestialScene.height - .5) * 9;
+}
+function clearCelestialPointer() {
+  celestialScene.x = 0;
+  celestialScene.y = 0;
+}
+function sizeCelestialViewport() {
+  celestialScene.width = innerWidth;
+  celestialScene.height = innerHeight;
+}
+function trackCelestialPointer(scene, tracking) {
+  if (scene.tracking === tracking) return;
+  scene.tracking = tracking;
+  const on = tracking ? 'addEventListener' : 'removeEventListener';
+  window[on]('pointermove', moveCelestialPointer);
+  document.documentElement[on]('pointerleave', clearCelestialPointer);
+  if (!tracking) {
+    clearCelestialPointer();
+    scene.parallax.style.transform = '';
+  }
+}
+
+function tickCelestialScene(now) {
+  const scene = celestialScene;
+  scene.frame = null;
+  if (!scene.active) return;
+  if (scene.last === null) scene.last = now;
+  const delta = now - scene.last;
+  // Update orbit samples at roughly 30 Hz. The camera uses its own compositor clock.
+  if (delta >= 30) {
+    const seconds = Math.min(delta, 90) / 1000;
+    scene.seconds += seconds;
+    scene.last = now;
+    scene.art.paint(scene.seconds);
+    if (scene.tracking) scene.parallax.style.transform = `translate3d(${scene.x}px,${scene.y}px,0)`;
+    if (scene.home) {
+      scene.homeSeconds += seconds;
+      paintCelestialComet(scene);
+    }
+  }
+  scene.frame = requestAnimationFrame(tickCelestialScene);
+}
+
+function stopCelestialFrame() {
+  const scene = celestialScene;
+  if (!scene?.active) return;
+  scene.active = false;
+  if (scene.frame !== null) cancelAnimationFrame(scene.frame);
+  scene.frame = null;
+  scene.last = null;
+  clearCelestialComet(scene);
+  trackCelestialPointer(scene,false);
+}
+
+function syncCelestialScene() {
+  if (!document.body) return;
+  const {body} = document, scene = celestialScene;
+  const limited = celestialMotionLimited();
+  const solid = celestialAppearance.solid;
+  body.toggleAttribute?.('data-celestial-solid', solid);
+  body.toggleAttribute?.('data-celestial-paused', Boolean(limited));
+  body.toggleAttribute?.('data-celestial-low-power', Boolean(celestialAppearance.low || scene?.lowDevice));
+  const color = solid
+    ? (body.dataset.theme === 'obsidian' ? '#17181b' : '#f7f6f2')
+    : (body.dataset.theme === 'obsidian' ? '#080f23' : '#f8f5ed');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && meta.getAttribute('content') !== color) meta.setAttribute('content',color);
+  if (limited) {
+    celestialView?.skipTransition();
+    celestialPageAnimation?.cancel();
+  }
+  if (!scene) return;
+
+  const route = body.dataset.celestialRoute;
+  const visible = !solid && !scene.forcedColors.matches && body.dataset.celestialScene !== 'focus';
+  const active = visible && !limited && body.dataset.celestialScene === 'full';
+  const home = active && route === 'home';
+  if (scene.home !== home) {
+    clearCelestialComet(scene);
+    if (home) {
+      scene.homeSeconds = 0;
+      scene.nextComet = nextCelestialComet();
+    }
+    scene.home = home;
+  }
+  if (!active) stopCelestialFrame();
+  body.dataset.celestialMode = visible ? (active ? 'dynamic' : 'static') : 'off';
+  if (!visible) {
+    if (solid || scene.forcedColors.matches) {
+      scene.mount.replaceChildren();
+      delete scene.mount.dataset.ready;
+    }
+    return;
+  }
+  if (document.hidden || scene.pageHidden) return;
+  if (!scene.art) {
+    scene.art = createCelestialArtwork();
+    scene.drift.append(scene.art.element);
+    scene.art.paint(0);
+  }
+  if (body.dataset.theme === 'obsidian' && body.dataset.celestialScene === 'full') scene.art.showGalaxy();
+  if (!scene.mount.hasChildNodes()) {
+    scene.mount.append(scene.camera,scene.comet);
+    scene.mount.dataset.ready = 'true';
+  }
+  trackCelestialPointer(scene, active && scene.pointer.matches);
+  if (active && !scene.active) {
+    scene.active = true;
+    scene.frame = requestAnimationFrame(tickCelestialScene);
+  }
 }
 
 function updateCelestialScene(route, content) {
   const view = route.split(':', 1)[0];
-  const focused = celestialFocusRoutes.has(view) || Boolean(content?.querySelector?.('.quiz-session'));
+  const focused = celestialFocusRoutes.has(view) || Boolean(content?.querySelector?.('.quiz-session,#introductionForm52'));
   const scene = focused ? 'focus' : celestialFullRoutes.has(view) ? 'full' : 'quiet';
   if (document.body.dataset.celestialScene !== scene) document.body.dataset.celestialScene = scene;
   if (document.body.dataset.celestialRoute !== view) document.body.dataset.celestialRoute = view;
   if (!focused && document.body.dataset.celestialView !== view) document.body.dataset.celestialView = view;
-  if (!celestialCamera && content) mountCelestialScene();
+  const mount = content && !celestialScene && document.getElementById('celestialAtlas');
+  if (mount?.matches?.('#celestialAtlas')) {
+    celestialScene = mountCelestialScene(mount);
+    sizeCelestialViewport();
+    window.addEventListener('resize',sizeCelestialViewport,{passive:true});
+  }
+  syncCelestialScene();
 }
 
 function switchCelestialView(content, update) {
   celestialView?.skipTransition();
-  if (!celestialCamera || !content || document.hidden || celestialReducedMotion.matches
-      || celestialLowPower || celestialMotionPaused() || window.QichengStartup?.effective === 'compat'
+  celestialPageAnimation?.cancel();
+  if (!celestialScene || !content || celestialMotionLimited()
       || document.querySelector('dialog[open], #helpPanel:not([hidden]), #taskProgress521 > section')) return update();
   if (!document.startViewTransition) {
-    if (update()) content.animate?.([{opacity:.55},{opacity:1}], {
-      duration:240,easing:'cubic-bezier(.2,.75,.25,1)'
+    if (update()) celestialPageAnimation = content.animate?.([{opacity:.72},{opacity:1}], {
+      duration:180,easing:'cubic-bezier(.22,1,.36,1)'
     });
     return;
   }
@@ -39589,16 +39813,23 @@ function qcStatus(text, tone = 'neutral') {
   const element = qcNode('span', 'qc-status'); element.dataset.tone = tone; element.setAttribute('role', 'status'); element.setAttribute('aria-atomic', 'true');
   element.append(qcIcon(tone === 'success' ? 'check' : 'about'), qcNode('span', '', text)); return element;
 }
-function qcCopy(title, note) {
-  const copy = qcNode('span', 'qc-row-copy'); copy.append(qcNode('span', 'qc-row-title', title));
-  if (note) copy.append(qcNode('span', 'qc-row-note', note)); return copy;
+function qcCopy(title, note, labelId) {
+  const copy = qcNode('span', 'qc-row-copy'), label = qcNode('span', 'qc-row-title', title);
+  if (labelId) label.id = labelId;
+  copy.append(label);
+  if (note) {
+    const hint = qcNode('span', 'qc-row-note', note);
+    if (labelId) hint.id = labelId + '-hint';
+    copy.append(hint);
+  }
+  return copy;
 }
 function qcSwitch({label, note, icon, value = false, disabled = false, onChange, persist, onError} = {}) {
-  const element = qcNode('label', 'qc-row qc-row--setting');
-  if (icon) element.append(qcIcon(icon)); element.append(qcCopy(label, note));
+  const element = qcNode('label', 'qc-row qc-row--setting'), labelId = qcUid();
+  if (icon) element.append(qcIcon(icon)); element.append(qcCopy(label, note, labelId));
   const visual = qcNode('span', 'qc-switch'), input = qcNode('input'); input.type = 'checkbox'; input.setAttribute('role', 'switch'); input.checked = !!value;
-  const text = element.querySelector('.qc-row-title'); text.id = qcUid(); input.setAttribute('aria-labelledby', text.id);
-  if (note) {const hint = element.querySelector('.qc-row-note'); hint.id = qcUid(); input.setAttribute('aria-describedby', hint.id);}
+  input.setAttribute('aria-labelledby', labelId);
+  if (note) input.setAttribute('aria-describedby', labelId + '-hint');
   visual.append(input, qcNode('span', 'qc-switch-track')); element.append(visual);
   let locked = !!disabled, busy = false, current = !!value, alive = true;
   const paint = () => {input.checked = current; input.disabled = locked || busy; element.setAttribute('aria-disabled', String(locked || busy)); element.setAttribute('aria-busy', String(busy));};
@@ -39629,11 +39860,19 @@ function qcChoice({label, options, value, onChange, kind = 'segmented', panels =
     element.append(button); return button;
   });
   let current = buttons.find(b => b.dataset.value === String(value) && !b.disabled) || buttons.find(b => !b.disabled);
-  const position = () => {if (!current || !element.isConnected) return; thumb.style.width = current.offsetWidth + 'px'; thumb.style.transform = 'translateX(' + current.offsetLeft + 'px)';};
-  const paint = () => {buttons.forEach((b, i) => {const selected = b === current; b.setAttribute(attr, String(selected)); b.tabIndex = selected ? 0 : -1; if (tabs && panels[i]) panels[i].hidden = !selected;}); position();};
+  const position = (animate = false) => {
+    if (!current || !element.isConnected) return;
+    thumb.style.transition = animate === true ? '' : 'none';
+    thumb.style.width = current.offsetWidth + 'px';
+    thumb.style.transform = 'translateX(' + current.offsetLeft + 'px)';
+  };
+  const paint = (animate = false) => {
+    buttons.forEach((b, i) => {const selected = b === current; b.setAttribute(attr, String(selected)); b.tabIndex = selected ? 0 : -1; if (tabs && panels[i]) panels[i].hidden = !selected;});
+    position(animate);
+  };
   function setValue(next, {notify = false} = {}) {
     const target = buttons.find(b => b.dataset.value === String(next) && !b.disabled); if (!target) return false;
-    const changed = current !== target; current = target; paint(); if (changed && notify) onChange?.(target.dataset.value); return true;
+    const changed = current !== target; current = target; paint(changed && notify); if (changed && notify) onChange?.(target.dataset.value); return true;
   }
   function click(event) {const button = event.target.closest('button'); if (buttons.includes(button)) setValue(button.dataset.value, {notify:true});}
   function keydown(event) {
@@ -39654,12 +39893,17 @@ function qcGroup({title, actions = [], rows = []} = {}) {
   head.append(heading); const toolbar = qcNode('div', 'qc-group-actions'); toolbar.append(...actions); head.append(toolbar);
   const list = qcNode('ul', 'qc-list'); rows.forEach(row => {const li = qcNode('li'); li.append(row.element || row); list.append(li);}); element.append(head, list); return element;
 }
-function qcRow({title, note, icon, href, status, onNavigate} = {}) {
+function qcRow({title, note, icon, href, status, control, onNavigate} = {}) {
   const row = qcNode(href ? 'a' : 'div', 'qc-row');
   if (href) {row.href = qcSafeHref(href); if (onNavigate) row.addEventListener('click', event => {if (qcPlainClick(event)) {event.preventDefault(); onNavigate();}});}
   if (icon) row.append(qcIcon(icon)); row.append(qcCopy(title, note));
-  const end = qcNode('span', 'qc-row-end'); if (status) end.append(qcNode('span', '', status));
-  if (href) {const arrow = qcIcon('right'); arrow.classList.add('qc-disclosure'); end.append(arrow);} row.append(end); return row;
+  const end = qcNode(control && !href ? 'div' : 'span', 'qc-row-end'); if (status) end.append(qcNode('span', '', status));
+  if (href) {const arrow = qcIcon('right'); arrow.classList.add('qc-disclosure'); end.append(arrow);}
+  if (!href && control) {
+    row.classList.add('qc-row--control');
+    end.append(control.element || control);
+  }
+  row.append(end); return row;
 }
 function qcSafeHref(href) {
   const url = new URL(href, document.baseURI); return ['http:', 'https:', 'file:'].includes(url.protocol) ? url.href : '#';
@@ -39817,9 +40061,10 @@ function colorPalette53(target,value){return '<div class="color-palette53" role=
 let paletteInputId53=0;
 function bindColorPalettes53(root=document){root.querySelectorAll('input[type=color]').forEach(input=>{if(!input.closest('.design-group53')||input.closest('.design-color-control53')||input.nextElementSibling?.classList.contains('color-palette53'))return;input.dataset.paletteInput53=String(++paletteInputId53);input.insertAdjacentHTML('afterend',colorPalette53('[data-palette-input53="'+input.dataset.paletteInput53+'"]',input.value));});root.querySelectorAll('[data-palette-target53]').forEach(button=>button.onclick=()=>{const input=document.querySelector(button.dataset.paletteTarget53);if(!input)return;input.value=button.dataset.paletteColor53;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));button.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));});}
 const segmentPositions53=new Map();
-function bindSegments53(root=document){root.querySelectorAll('[data-segment53]').forEach(group=>{if(group.dataset.segmentBound53)return;group.dataset.segmentBound53='true';const selected=group.querySelector('[aria-pressed=true]'),thumb=group.querySelector('.segment-thumb53');if(!selected||!thumb)return;const box=group.getBoundingClientRect(),rect=selected.getBoundingClientRect(),next={x:rect.left-box.left,w:rect.width};Object.assign(thumb.style,{width:next.w+'px',transform:'translateX('+next.x+'px)'});const previous=segmentPositions53.get(group.dataset.segment53);if(previous&&!globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches)thumb.animate?.([{transform:'translateX('+previous.x+'px)',width:previous.w+'px'},{transform:'translateX('+next.x+'px)',width:next.w+'px'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});segmentPositions53.set(group.dataset.segment53,next);});}
-function enterPanel53(element){if(element&&!globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches)element.animate?.([{opacity:.2,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});}
-function bindDisclosures53(root=document){root.querySelectorAll('.resume-more53, .resume-tree-module53, .ui-disclosure53').forEach(details=>{const summary=details.querySelector(':scope > summary'),body=details.querySelector(':scope > .disclosure-body53');if(!summary||!body||details.dataset.motionBound53)return;details.dataset.motionBound53='true';let animation=null;summary.onclick=event=>{if(event.target.closest('button,input,a'))return;event.preventDefault();const opening=details.dataset.disclosureTarget53?details.dataset.disclosureTarget53!=='open':!details.open;details.dataset.disclosureTarget53=opening?'open':'closed';const height=body.getBoundingClientRect().height;animation?.cancel();details.open=true;summary.setAttribute('aria-expanded',String(opening));if(globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches){details.open=opening;return;}animation=body.animate([{height:height+'px',opacity:opening?0:1},{height:(opening?body.scrollHeight:0)+'px',opacity:opening?1:0}],{duration:180,easing:'cubic-bezier(.22,1,.36,1)'});animation.onfinish=()=>{details.open=opening;animation=null;};};summary.setAttribute('aria-expanded',String(details.open));});}
+const uiMotionLimited53 = () => globalThis.document?.body?.hasAttribute?.('data-celestial-paused') || globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
+function bindSegments53(root=document){root.querySelectorAll('[data-segment53]').forEach(group=>{if(group.dataset.segmentBound53)return;group.dataset.segmentBound53='true';const selected=group.querySelector('[aria-pressed=true]'),thumb=group.querySelector('.segment-thumb53');if(!selected||!thumb)return;const box=group.getBoundingClientRect(),rect=selected.getBoundingClientRect(),next={x:rect.left-box.left,w:rect.width};Object.assign(thumb.style,{width:next.w+'px',transform:'translateX('+next.x+'px)'});const previous=segmentPositions53.get(group.dataset.segment53);if(previous&&!uiMotionLimited53())thumb.animate?.([{transform:'translateX('+previous.x+'px)',width:previous.w+'px'},{transform:'translateX('+next.x+'px)',width:next.w+'px'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});segmentPositions53.set(group.dataset.segment53,next);});}
+function enterPanel53(element){if(element&&!uiMotionLimited53())element.animate?.([{opacity:.2,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});}
+function bindDisclosures53(root=document){root.querySelectorAll('.resume-more53, .resume-tree-module53, .ui-disclosure53').forEach(details=>{const summary=details.querySelector(':scope > summary'),body=details.querySelector(':scope > .disclosure-body53');if(!summary||!body||details.dataset.motionBound53)return;details.dataset.motionBound53='true';let animation=null;summary.onclick=event=>{if(event.target.closest('button,input,a'))return;event.preventDefault();const opening=details.dataset.disclosureTarget53?details.dataset.disclosureTarget53!=='open':!details.open;details.dataset.disclosureTarget53=opening?'open':'closed';animation?.cancel();summary.setAttribute('aria-expanded',String(opening));if(uiMotionLimited53()||!body.animate){details.open=opening;return;}const height=body.getBoundingClientRect().height;details.open=true;animation=body.animate([{height:height+'px',opacity:opening?0:1},{height:(opening?body.scrollHeight:0)+'px',opacity:opening?1:0}],{duration:180,easing:'cubic-bezier(.22,1,.36,1)'});animation.onfinish=()=>{details.open=opening;animation=null;};};summary.setAttribute('aria-expanded',String(details.open));});}
 let activeReorderCancel53=null;
 function cancelReorderUI53(){activeReorderCancel53?.();}
 function bindReorder53(list,{rowSelector='[data-order-key53]',handleSelector='[data-order-handle53]',commit}={}){
@@ -43435,7 +43680,7 @@ function orderRows () {
 // Small, interruptible springs for this list only. Positions and velocities survive retargeting.
 const orderSprings = new Map();
 let orderFrame = 0, orderCleanup = null;
-const orderReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
+const orderReducedMotion = () => document.body?.hasAttribute?.('data-celestial-paused') || window.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
 function orderSpringFrame(now) {
   orderFrame = 0;
   for (const [row, spring] of orderSprings) {
@@ -47070,6 +47315,8 @@ function bindMarkdownControls () {
 
 
 
+
+
 // Draft answers have their own small record; only submission produces formal statistics.
 let quizHistory = [], quizMarks = new Map(), quizSession = null, quizDraft = null;
 let quizHistoricalSession61 = null;
@@ -47431,17 +47678,26 @@ function quizChoiceLabel(question, answer) {
   const option = question.options.find(item => item.id === answer);
   return option ? esc(option.id) + '. ' + quizText(option.text) : '';
 }
-function quizBankCard(resource) { return '<button type="button" class="quiz-bank ' + (resource.bank.id === quizSelectedBank ? 'selected' : '') + '" data-quiz-bank="' + esc(resource.bank.id) + '" aria-pressed="' + (resource.bank.id === quizSelectedBank) + '"><span class="quiz-selection-indicator" aria-hidden="true">✓</span><strong>' + esc(resource.bank.name) + '</strong><span>' + (resource.questionCount??resource.questions.length) + tr(' 题', ' questions') + (resource.origin === 'custom' ? tr(' · 自定义', ' · Custom') : '') + '</span>' + ((resource.questionCount??resource.questions.length) ? '' : '<small>' + tr('暂无题目 · 可导入题库', 'No questions · Import a bank') + '</small>') + '</button>'; }
+function quizBankOption61(resource) {
+  const {id,name} = resource.bank;
+  const selected = id === quizSelectedBank;
+  const count = resource.questionCount ?? resource.questions.length;
+  const summary = count ? count + tr(' 题',' questions') : tr('暂无题目','No questions');
+  const note = summary + (resource.origin === 'custom' ? tr(' · 自定义',' · Custom') : '');
+  return '<li><button type="button" class="qc-row quiz-bank-row61" data-quiz-bank="'+esc(id)+'" aria-pressed="'+selected+'">'+
+    uiIcon53('learning')+'<span class="qc-row-copy"><span class="qc-row-title">'+esc(name)+'</span><span class="qc-row-note">'+note+'</span></span>'+
+    '<span class="qc-row-end">'+(selected?uiIcon53('check'):'')+'</span></button></li>';
+}
 function quizSetupPage() {
   const banks = listPracticeBankSummaries().filter(b=>!quizSelectedSubject531||b.bank.subject===quizSelectedSubject531);
   if (!banks.some(resource => resource.bank.id === quizSelectedBank)) quizSelectedBank = banks.find(resource => (resource.questionCount??resource.questions.length))?.bank.id || banks[0]?.bank.id || '';
   const selected = banks.find(resource => resource.bank.id === quizSelectedBank);
   const packs=selected?[...(selected.origin==='official'?[{bank:selected.bank,questionCount:selected.questionCount-listImportedQuizPackSummaries().filter(p=>p.targetBankId===selected.bank.id).reduce((n,p)=>n+p.questionCount,0)}]:[]),...listImportedQuizPackSummaries().filter(p=>p.targetBankId===selected.bank.id)]:[];if(quizSelectedPack531&&!packs.some(p=>p.bank.id===quizSelectedPack531))quizSelectedPack531='';
   const count=selected?(quizMode==='random'?(quizSelectedPack531?packs.find(p=>p.bank.id===quizSelectedPack531)?.questionCount||0:selected.questionCount):countPracticeMarks(selected.bank.id,quizMode==='wrong'?'wrong':'favorite',[...quizMarks.values()].map(m=>({...m,wrong:m.reviewPending??m.wrong})),quizSelectedPack531)):0;
-  const cards=banks.map(quizBankCard).join('');
+  const bankRows=banks.map(quizBankOption61).join('');
   const resume = quizDraft ? '<div class="quiz-notice">' + tr('有一组练习尚未交卷，答案已保留。', 'Your unfinished answers are kept.') + ' <button type="button" data-quiz-resume>' + tr('继续作答', 'Resume') + '</button></div>' : '';
 
-  return '<div class="quiz-setup">' + resume + '<section class="panel learning-filters53"><label>'+tr('科目','Subject')+'<select id="quizSubject531"><option value="">'+tr('全部科目','All subjects')+'</option>'+listPracticeSubjects().map(s=>'<option value="'+esc(s.id)+'" '+(s.id===quizSelectedSubject531?'selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label><p class="hint">'+tr('先选择科目与题库，再选择整个题库或其中一个题包。','Choose a subject and bank, then all questions or one pack.')+'</p></section><div class="quiz-grid">' + cards + '</div><section class="quiz-controls card"><label>'+tr('题包（可选）','Question pack (optional)')+'<select id="quizPack531"><option value="">'+tr('整个题库 · 全部题目','Entire bank · All questions')+'</option>'+packs.map(p=>'<option value="'+esc(p.bank.id)+'" '+(p.bank.id===quizSelectedPack531?'selected':'')+'>'+esc(p.bank.name)+(p.bank.id===selected?.bank.id?' · '+tr('内置题目','Built-in questions'):'')+' · '+p.questionCount+tr('题',' questions')+'</option>').join('')+'</select></label><label>' + tr('练习方式', 'Practice mode') + '<select id="quizMode">' + [['random', '随机练习', 'Random'], ['wrong', '错题巩固', 'Wrong answers'], ['favorites', '收藏练习', 'Favorites']].map(([value, zh, en]) => '<option value="' + value + '"' + (value === quizMode ? ' selected' : '') + '>' + tr(zh, en) + '</option>').join('') + '</select></label><label>' + tr('每组题数', 'Group size') + '<input id="quizSize" type="number" inputmode="numeric" min="1" max="200" step="1" value="'+(Number.isFinite(quizSize)?quizSize:'')+'" required></label><div class="quiz-timing-controls"><label class="quiz-timing-toggle"><input id="quizCountdown" type="checkbox" '+(quizCountdown?'checked':'')+'>'+tr('开启倒计时','Countdown')+'</label><label>'+tr('时长（分钟）','Minutes')+'<input id="quizMinutes" type="number" inputmode="numeric" min="1" max="180" step="1" value="'+quizMinutes+'" '+(quizCountdown?'':'disabled')+'></label></div><button type="button" class="primary" data-quiz-start' + (!count || !quizReady ? ' disabled' : '') + '>' + tr('开始练习', 'Start practice') + '</button><p class="quiz-notice" id="quizSetupStatus" role="status">' + (!quizReady ? tr('正在读取本地练习记录。', 'Loading local practice records.') : !count ? tr('当前范围暂无题目，请更换题库或练习方式。', 'No questions in this selection. Choose another bank or mode.') : count < quizSize ? tr('当前范围只有 ', 'Only ') + count + tr(' 题，本组将练习全部可用题目。', ' questions available; this group uses all of them.') : count + tr(' 道可用题目 · 交卷后统一批改', ' available questions · Graded on submission')) + '</p><p class="quiz-notice">'+tr('题数可手填 1–200；不足时练习全部可用题。倒计时到时只提醒，不自动交卷；计时不触发保存。','Enter 1–200 questions. A smaller pool uses all available questions. Countdown gives a reminder without auto-submission.')+'</p></section></div>';
+  return '<div class="quiz-setup qc-scope">' + resume + '<section class="learning-filters53 quiz-bank-filter61"><label>'+tr('科目','Subject')+'<select id="quizSubject531"><option value="">'+tr('全部科目','All subjects')+'</option>'+listPracticeSubjects().map(s=>'<option value="'+esc(s.id)+'" '+(s.id===quizSelectedSubject531?'selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label></section><ul class="qc-list quiz-bank-list61" aria-label="'+tr('可选题库','Available question banks')+'">' + bankRows + '</ul><section class="quiz-controls card"><label>'+tr('题包（可选）','Question pack (optional)')+'<select id="quizPack531"><option value="">'+tr('整个题库 · 全部题目','Entire bank · All questions')+'</option>'+packs.map(p=>'<option value="'+esc(p.bank.id)+'" '+(p.bank.id===quizSelectedPack531?'selected':'')+'>'+esc(p.bank.name)+(p.bank.id===selected?.bank.id?' · '+tr('内置题目','Built-in questions'):'')+' · '+p.questionCount+tr('题',' questions')+'</option>').join('')+'</select></label><label>' + tr('练习方式', 'Practice mode') + '<select id="quizMode">' + [['random', '随机练习', 'Random'], ['wrong', '错题巩固', 'Wrong answers'], ['favorites', '收藏练习', 'Favorites']].map(([value, zh, en]) => '<option value="' + value + '"' + (value === quizMode ? ' selected' : '') + '>' + tr(zh, en) + '</option>').join('') + '</select></label><label>' + tr('每组题数', 'Group size') + '<input id="quizSize" type="number" inputmode="numeric" min="1" max="200" step="1" value="'+(Number.isFinite(quizSize)?quizSize:'')+'" required></label><div class="quiz-timing-controls"><div data-quiz-countdown61></div><label>'+tr('时长（分钟）','Minutes')+'<input id="quizMinutes" type="number" inputmode="numeric" min="1" max="180" step="1" value="'+quizMinutes+'" '+(quizCountdown?'':'disabled')+'></label></div><button type="button" class="primary" data-quiz-start' + (!count || !quizReady ? ' disabled' : '') + '>' + tr('开始练习', 'Start practice') + '</button><p class="quiz-notice" id="quizSetupStatus" role="status">' + (!quizReady ? tr('正在读取本地练习记录。', 'Loading local practice records.') : !count ? tr('当前范围暂无题目，请更换题库或练习方式。', 'No questions in this selection. Choose another bank or mode.') : count < quizSize ? tr('当前范围只有 ', 'Only ') + count + tr(' 题，本组将练习全部可用题目。', ' questions available; this group uses all of them.') : count + tr(' 道可用题目 · 交卷后统一批改', ' available questions · Graded on submission')) + '</p><p class="quiz-notice">'+tr('题数可手填 1–200；不足时练习全部可用题。倒计时到时只提醒，不自动交卷；计时不触发保存。','Enter 1–200 questions. A smaller pool uses all available questions. Countdown gives a reminder without auto-submission.')+'</p></section></div>';
 }
 function quizSessionPage(session=quizSession) {
   const question = session.questions[session.index], answer = session.answers[session.index], reviewed = !!session.record && !questionProtected53(question.learningBankId||session.bankId,question.learningQuestionId||question.id);
@@ -47485,7 +47741,15 @@ function bindQuizControls() {
   if($('#quizPack531'))$('#quizPack531').onchange=event=>{quizSelectedPack531=event.target.value;quizRender();};
   if ($('#quizMode')) $('#quizMode').onchange = event => { quizMode = event.target.value; quizRender(); };
   if ($('#quizSize')) $('#quizSize').oninput = event => { quizSize = event.target.value===''?NaN:Number(event.target.value); };
-  if($('#quizCountdown'))$('#quizCountdown').onchange=event=>{quizCountdown=event.target.checked;$('#quizMinutes').disabled=!quizCountdown;};
+  const countdownHost = $('[data-quiz-countdown61]');
+  if (countdownHost) {
+    const countdown = qcSwitch({
+      label:tr('开启倒计时','Countdown'), value:quizCountdown,
+      onChange(value){quizCountdown=value;$('#quizMinutes').disabled=!value;}
+    });
+    countdown.input.id = 'quizCountdown';
+    countdownHost.append(countdown.element);
+  }
   if($('#quizMinutes'))$('#quizMinutes').oninput=event=>{quizMinutes=event.target.value===''?NaN:Number(event.target.value);};
   const start = $('[data-quiz-start]');
   if (start) start.onclick = async () => {
@@ -48171,23 +48435,70 @@ function classicAsQuotes(book) {
 
 
 
+
 let settingsResourceStatus = '';
-function themeChoices () {
-  const preview = '<svg viewBox="0 0 248 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'+
-    '<g fill="none" stroke="currentColor" stroke-width=".65" opacity=".6">'+
-    '<path d="M0 57h248M171 0v90M0 49h11m-6-5v10m200 18h37m-29-4v8m8-8v8m8-8v8" opacity=".6"/>'+
-    '<g transform="rotate(-23 171 57)"><ellipse cx="171" cy="57" rx="28" ry="12"/><ellipse cx="171" cy="57" rx="58" ry="24"/>'+
-    '<ellipse cx="171" cy="57" rx="89" ry="36"/><ellipse cx="171" cy="57" rx="121" ry="48"/></g>'+
-    '<ellipse cx="171" cy="57" rx="64" ry="19" transform="rotate(26 171 57)" stroke-dasharray="2 3"/>'+
-    '<circle cx="171" cy="57" r="7"/></g><g class="theme-sample-node"><circle cx="171" cy="57" r="2.5"/><circle cx="95" cy="74" r="2.3"/><circle cx="213" cy="40" r="2"/></g>'+
-    '<g fill="currentColor" opacity=".75"><rect x="24" y="25" width="36" height="3" rx="1.5"/><rect x="24" y="33" width="25" height="2" rx="1"/><rect x="24" y="42" width="13" height="2" rx="1"/></g></svg>';
-  return '<div class="theme-cards theme-cards3">'+UI_THEMES3.map(([id,zh,en,captionZh,captionEn])=>{
-    const active = ctx.state.theme===id;
-    return '<button type="button" class="theme-card '+(active?'chosen':'')+'" data-setting-theme="'+id+'" aria-pressed="'+active+'">'+
-      '<span class="theme-sample sample-'+id+'">'+preview+'</span><strong>'+tr(zh,en)+'</strong><small>'+tr(captionZh,captionEn)+'</small></button>';
-  }).join('')+'</div><div class="celestial-motion-setting"><button type="button" data-celestial-motion-toggle aria-pressed="'+celestialMotionPaused()+'">'+
-    tr('暂停星图动态','Pause atlas motion')+'</button></div>';
+let appearanceControls = [];
+let appearanceHost;
+
+function bindAppearanceSettings61() {
+  const host = $('#appearanceSettings61');
+  if (host === appearanceHost) return;
+  appearanceControls.forEach(control=>control.destroy());
+  appearanceControls = [];
+  appearanceHost = host;
+  if (!host) return;
+
+  const themeLabel = tr('外观主题','Theme');
+  const languageLabel = tr('界面语言','Language');
+  const theme = qcChoice({
+    label:themeLabel, options:UI_THEMES3.map(([value,zh,en])=>({value,label:tr(zh,en)})),
+    value:ctx.state.theme, onChange(value){
+      if (ctx.busy) { theme.setValue(ctx.state.theme); return; }
+      ctx.state.theme = value;
+      scheduleSave();
+      applyCelestialTheme(value);
+    }
+  });
+  const language = qcChoice({
+    label:languageLabel, options:[{value:'zh',label:'中文'},{value:'en',label:'English'}],
+    value:ctx.state.uiLang, onChange(value){
+      if (ctx.busy) { language.setValue(ctx.state.uiLang); return; }
+      ctx.state.uiLang = value;
+      scheduleSave();
+      render();
+      document.querySelector('#appearanceSettings61 [data-setting-language="'+value+'"]')?.focus({preventScroll:true});
+    }
+  });
+  theme.element.querySelectorAll('button').forEach(button=>{button.dataset.settingTheme = button.dataset.value;});
+  language.element.querySelectorAll('button').forEach(button=>{button.dataset.settingLanguage = button.dataset.value;});
+  const preferences = getCelestialAppearance();
+  const status = document.createElement('p');
+  status.className = 'qc-error';
+  status.setAttribute('role','status');
+  const appearanceSwitch = (key,label,note) => {
+    const control = qcSwitch({
+      label,note,value:preferences[key],
+      onChange(value){applyCelestialAppearance(key,value);},
+      persist(value){persistCelestialAppearance(key,value);status.textContent = '';},
+      onError(){status.textContent = tr('无法保存设备偏好，请检查浏览器的存储设置。','Could not save on this device. Check your browser storage settings.');}
+    });
+    control.input.dataset.visualPreference = key;
+    return control;
+  };
+  const low = appearanceSwitch('low',tr('低性能模式','Low-performance mode'),tr('使用静态星图，减少界面动画。','Keep the atlas still and reduce interface motion.'));
+  const solid = appearanceSwitch('solid',tr('纯色背景模式','Solid background mode'),tr('使用纯色背景，关闭星图。','Use a solid background without the atlas.'));
+  appearanceControls.push(theme,language,low,solid);
+  host.append(
+    qcGroup({title:tr('主题与语言','Theme & language'), rows:[
+      qcRow({title:themeLabel,control:theme}),qcRow({title:languageLabel,control:language})
+    ]}),
+    qcGroup({title:tr('视觉效果','Visual effects'), rows:[low,solid]}),
+    status
+  );
+  theme.refresh();
+  language.refresh();
 }
+
 function resourceGuideMarkup() {
   const samples=[['classic','典籍 JSON','Classics JSON'],['quotes','每日一句 JSON','Quotes JSON'],['schedule','考试日程 JSON','Exam schedule JSON']];
   return '<details class="resource-guide"><summary>'+tr('资源样例','Resource examples')+'</summary><p>'+
@@ -48201,7 +48512,7 @@ function settingsResourceMarkup() {
 function settingsPage() {
   const v=getResourceVersions();
   const versions=[['启程系统','v'+VERSION],...v.banks.filter(b=>['english-grammar','english-vocabulary','chinese-ancient-culture','chinese-usage'].includes(b.id)).map(b=>[b.name+tr(' · 最新更新',' · Updated'),b.updatedAt?new Date(b.updatedAt).toLocaleDateString(ctx.state.uiLang==='en'?'en':'zh-CN',{timeZone:'Asia/Shanghai'}):tr('未提供更新时间','Update date unavailable')])];
-  return '<div class="settings-page"><header class="explore-heading"><p class="eyebrow">QICHENG / SETTINGS</p><h1>'+tr('设置','Settings')+'</h1><p>'+tr('外观、资源与资料备份，集中在这里。','Appearance, resources and backups in one place.')+'</p></header><section class="settings-section"><h2>'+tr('外观与语言','Appearance & language')+'</h2>'+themeChoices()+'<label class="field"><span>'+tr('界面语言','Interface language')+'</span><select id="uiLanguage"><option value="zh" '+(ctx.state.uiLang==='zh'?'selected':'')+'>中文</option><option value="en" '+(ctx.state.uiLang==='en'?'selected':'')+'>English</option></select></label><p class="hint">'+tr('填写后点击菜单下方“保存进度”或按 Ctrl / ⌘ + S，保存到本机数据库；备份文件在“导入与导出”中按需生成。','Use Save progress or Ctrl / ⌘ + S to save locally. Create selected backup files in Import & Export.')+'</p></section>'+homeSettingsMarkup()+'<section class="settings-section"><h2>'+tr('Markdown 数据工具','Markdown tools')+'</h2><div class="actions"><button data-md-import31>'+tr('Markdown 导入','Import Markdown')+'</button><button data-md-template31>'+tr('下载 Markdown 样板','Download template')+'</button><button data-settings-md-export>'+tr('Markdown 下载 / 导出','Export Markdown')+'</button></div></section>'+settingsResourceMarkup()+'<section class="settings-section"><h2>'+tr('备份与恢复','Backup and recovery')+'</h2><button data-go3="safety60">'+tr('打开数据与存储中心','Open data and storage')+'</button></section>'+storageStatusMarkup521()+transferMarkup()+modularBackupMarkup54()+'<section class="settings-section"><h2>'+tr('安装与离线','Install & offline')+'</h2><p data-pwa-status role="status"></p><div class="actions"><button data-pwa-install></button><button data-pwa-check>检查应用新版本</button><button data-pwa-refresh hidden>'+tr('保存并更新应用','Save & update app')+'</button><button id="settingsOfflineGuide">'+tr('离线说明','Offline guide')+'</button></div><p class="hint" data-pwa-update-status role="status"></p></section><details class="settings-section"><summary>'+tr('高级工具','Advanced tools')+'</summary><p class="hint">'+tr('可编辑 HTML 副本包含程序、资料和已安装资源，适合独立离线留档。它使用独立资料空间，不与原 PWA 持续同步，也不会自动更新。日常备份或设备接力请使用“导入与导出”的分模块备份。','An editable HTML copy bundles the app, materials and installed resources for standalone offline use. It has a separate workspace and does not sync or update with the PWA. Use the complete JSON above for routine backups and transfers.')+'</p><div class="actions"><button data-action="offlineCopy">'+tr('导出可编辑 HTML 副本','Export editable HTML copy')+'</button><button id="settingsBackupText">'+tr('备份文本','Backup text')+'</button><button data-cache-clear52>'+tr('清除程序缓存','Clear application cache')+'</button><button class="danger-button" data-backup-clear>'+tr('清除本地数据','Clear local data')+'</button></div></details><footer class="settings-versions"><h2>'+tr('版本信息','Versions')+'</h2><dl>'+versions.map(([label,version])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(version)+'</dd></div>').join('')+'</dl></footer></div>';
+  return '<div class="settings-page"><header class="explore-heading"><h1>'+tr('设置','Settings')+'</h1></header><section class="settings-section settings-appearance61"><h2 class="settings-sr61">'+tr('外观与语言','Appearance & language')+'</h2><div class="qc-scope" id="appearanceSettings61"></div></section>'+homeSettingsMarkup()+'<section class="settings-section"><h2>'+tr('Markdown 数据工具','Markdown tools')+'</h2><div class="actions"><button data-md-import31>'+tr('Markdown 导入','Import Markdown')+'</button><button data-md-template31>'+tr('下载 Markdown 样板','Download template')+'</button><button data-settings-md-export>'+tr('Markdown 下载 / 导出','Export Markdown')+'</button></div></section>'+settingsResourceMarkup()+'<section class="settings-section"><h2>'+tr('备份与恢复','Backup and recovery')+'</h2><button data-go3="safety60">'+tr('打开数据与存储中心','Open data and storage')+'</button></section>'+storageStatusMarkup521()+transferMarkup()+modularBackupMarkup54()+'<section class="settings-section"><h2>'+tr('安装与离线','Install & offline')+'</h2><p data-pwa-status role="status"></p><div class="actions"><button data-pwa-install></button><button data-pwa-check>检查应用新版本</button><button data-pwa-refresh hidden>'+tr('保存并更新应用','Save & update app')+'</button><button id="settingsOfflineGuide">'+tr('离线说明','Offline guide')+'</button></div><p class="hint" data-pwa-update-status role="status"></p></section><details class="settings-section"><summary>'+tr('高级工具','Advanced tools')+'</summary><p class="hint">'+tr('可编辑 HTML 副本包含程序、资料和已安装资源，适合独立离线留档。它使用独立资料空间，不与原 PWA 持续同步，也不会自动更新。日常备份或设备接力请使用“导入与导出”的分模块备份。','An editable HTML copy bundles the app, materials and installed resources for standalone offline use. It has a separate workspace and does not sync or update with the PWA. Use the complete JSON above for routine backups and transfers.')+'</p><div class="actions"><button data-action="offlineCopy">'+tr('导出可编辑 HTML 副本','Export editable HTML copy')+'</button><button id="settingsBackupText">'+tr('备份文本','Backup text')+'</button><button data-cache-clear52>'+tr('清除程序缓存','Clear application cache')+'</button><button class="danger-button" data-backup-clear>'+tr('清除本地数据','Clear local data')+'</button></div></details><footer class="settings-versions"><h2>'+tr('版本信息','Versions')+'</h2><dl>'+versions.map(([label,version])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(version)+'</dd></div>').join('')+'</dl></footer></div>';
 }
 function openSettings(first=false,focusResources=false) {
   return go3(focusResources?'settings:learning':'settings');
@@ -48211,25 +48522,7 @@ function bindSettingsControls() {
   bindTransferControls();
   bindSettingsNavigation53();
   bindModularBackup54();
-  const themeButtons = $$('[data-setting-theme],[data-theme-choice]');
-  themeButtons.forEach(b=>b.onclick=()=>{
-    const theme=b.dataset.settingTheme||b.dataset.themeChoice;
-    if(ctx.busy||ctx.state.theme===theme)return;
-    ctx.state.theme=theme;
-    scheduleSave();
-    applyCelestialTheme(theme);
-    for (const choice of themeButtons) {
-      const selected = (choice.dataset.settingTheme || choice.dataset.themeChoice) === theme;
-      choice.classList.toggle('chosen', selected);
-      choice.setAttribute('aria-pressed', String(selected));
-    }
-  });
-  const atlasMotion = $('[data-celestial-motion-toggle]');
-  if (atlasMotion) atlasMotion.onclick = () => {
-    setCelestialMotionPaused(!celestialMotionPaused());
-    atlasMotion.setAttribute('aria-pressed', String(celestialMotionPaused()));
-  };
-  const language=$('#uiLanguage');if(language)language.onchange=()=>{if(ctx.busy||ctx.state.uiLang===language.value)return;ctx.state.uiLang=language.value;scheduleSave();render();};
+  bindAppearanceSettings61();
   if(!$('#resourceSettings'))return;
   bindMarkdown31();
   $('[data-settings-md-export]').onclick=()=>exportFile('md');
@@ -48312,7 +48605,7 @@ function bindSettingsNavigation53(){
  }
  nav.classList.add('qc-scope');
  for(const [key,panel] of panels) panel.hidden=key!==active;
- const appearance=document.createElement('section');appearance.className='settings-section';appearance.innerHTML='<h2>界面布局</h2><label class="field"><span>当前设备偏好</span><select id="runMode53"><option value="auto">自动选择</option><option value="full">完整版</option><option value="lite">精简版</option></select></label><p class="hint">当前为'+(isLite53()?'精简版':'完整版')+'。偏好仅保存在当前设备，不随跨设备备份传递；空间不足时编辑器提供只读审阅。</p>';panels.get('appearance').append(appearance);
+ const appearance=document.createElement('section');appearance.className='settings-section';appearance.innerHTML='<h2>'+tr('界面布局','Interface layout')+'</h2><label class="field"><span>'+tr('当前设备偏好','Layout on this device')+'</span><select id="runMode53"><option value="auto">'+tr('自动选择','Automatic')+'</option><option value="full">'+tr('完整版','Full')+'</option><option value="lite">'+tr('精简版','Compact')+'</option></select></label><p class="hint">'+(isLite53()?tr('当前为精简版。空间不足时可审阅简历。','Compact layout is active. Resumes can be reviewed in a smaller workspace.'):tr('当前为完整版。','Full layout is active.'))+'</p>';panels.get('appearance').append(appearance);
  const navigation=document.createElement('section');navigation.className='settings-section';navigation.innerHTML='<h2>启动与首页</h2><label class="field"><span>默认启动页面</span><select id="startRoute53"><option value="home">首页</option><option value="quiz">练习中心</option><option value="resumes">简历管理中心</option><option value="reading">阅读扩展</option><option value="learning-review">错题与收藏</option></select></label><label class="check"><input id="homeCards53" type="checkbox">显示首页学习状态卡片</label>';panels.get('navigation').prepend(navigation);
  bindBrowserModeSettings(navigation);
  const learning=document.createElement('section');learning.className='settings-section';learning.innerHTML='<h2>默认练习偏好</h2><label class="field"><span>默认每组题数（1—200）</span><input id="defaultPractice53" type="number" min="1" max="200" step="1"></label><p class="hint">每组开始前仍可临时调整题数，不改变已开始的练习。</p><button data-go3="question-bank">打开题库管理</button>';panels.get('learning').prepend(learning);
@@ -49260,7 +49553,7 @@ function shell (content) {
     const selected=navCenter61(ctx.state.route)===id;
     return '<a href="'+routeHref61(id)+'" data-go3="'+id+'" class="nav-home '+(selected?'active':'')+'"'+(selected?' aria-current="page"':'')+'>'+icon3(icon)+'<span>'+tr(zh,en)+'</span></a>';
   }).join('');
-  return '<div class="shell3 '+(ctx.state.sidebarHidden?'nav-hidden':'')+'"><button class="nav-backdrop" data-action3="toggleNav" aria-label="'+tr('收起菜单','Close menu')+'"></button><aside class="sidebar3" id="sidebar3" '+(navVisible?'':'inert')+'><a class="brand3" href="#" data-go3="home"><span class="brand-mark">'+LOGO+'</span><span><strong>启程</strong><small>PERSONAL STUDIO</small></span></a><button class="sidebar-close50" data-action3="toggleNav" aria-label="'+tr('收起菜单','Close menu')+'">'+icon3('close')+'</button><div class="nav-caption">'+tr('我的成长档案','YOUR PERSONAL WORKSPACE')+'</div><nav aria-label="'+tr('工作台导航','Workspace navigation')+'">'+navigation+'</nav><div class="sidebar-tools"><div class="sidebar-save52" data-save-state="saved"><div class="sidebar-save-copy52"><span class="sidebar-save-eyebrow52">'+tr('工作进度','WORKSPACE')+'</span><div id="savedStatus" class="save-status" role="status" aria-live="polite">'+tr('已保存','Saved')+'</div></div><button class="sidebar-save-button52" data-action="save" aria-label="'+tr('保存当前工作进度到本机','Save current progress on this device')+'">'+icon3('download')+'<span>'+tr('保存进度','Save progress')+'</span></button></div><button class="sidebar-bottom-link" data-go3="settings">'+GEAR+'<span>'+tr('设置','Settings')+'</span></button></div></aside><main class="main3"><header class="topbar3"><div class="topbar-left"><button class="menu-toggle" data-action3="toggleNav" aria-controls="sidebar3" aria-expanded="'+navVisible+'" aria-label="'+tr('展开或收起菜单','Toggle menu')+'">'+icon3('menu')+'</button><div class="topbar-context"><div class="qc-scope app-path61" data-app-path61></div>'+(simpleToolbar?'':dailyQuoteMarkup(true))+'</div></div><div class="topbar-actions">'+searchButton53()+(isHome||simpleToolbar?'':'<button class="primary" data-action="save">'+tr('保存进度','Save')+'</button>')+'</div></header><div class="page-content3" id="workspaceContent">'+content+'</div><footer class="quiet-footer"><span>QICHENG PERSONAL STUDIO</span><span>'+tr('在这里，记录成长的每一步。','A place for every step of your growth.')+'</span></footer></main></div>'+help()+'<input type="file" id="backupInput" accept=".json,application/json" hidden><datalist id="awardCategories">'+options(cats('awards'),'')+'</datalist><datalist id="experienceCategories">'+options(cats('experiences'),'')+'</datalist><datalist id="languageList">'+options(['英语','德语','西班牙语','法语','日语','俄语'],'')+'</datalist>';
+  return '<div class="shell3 '+(ctx.state.sidebarHidden?'nav-hidden':'')+'"><button class="nav-backdrop" data-action3="toggleNav" aria-label="'+tr('收起菜单','Close menu')+'"></button><aside class="sidebar3" id="sidebar3" '+(navVisible?'':'inert')+'><a class="brand3" href="#" data-go3="home"><span class="brand-mark">'+LOGO+'</span><span><strong>启程</strong><small>PERSONAL STUDIO</small></span></a><button class="sidebar-close50" data-action3="toggleNav" aria-label="'+tr('收起菜单','Close menu')+'">'+icon3('close')+'</button><div class="nav-caption">'+tr('我的成长档案','YOUR PERSONAL WORKSPACE')+'</div><nav aria-label="'+tr('工作台导航','Workspace navigation')+'">'+navigation+'</nav><div class="sidebar-tools"><div class="sidebar-save52" data-save-state="saved"><div class="sidebar-save-copy52"><span class="sidebar-save-eyebrow52">'+tr('工作进度','WORKSPACE')+'</span><div id="savedStatus" class="save-status" role="status" aria-live="polite">'+tr('已保存','Saved')+'</div></div><button class="sidebar-save-button52" data-action="save" aria-label="'+tr('保存当前工作进度到本机','Save current progress on this device')+'">'+icon3('download')+'<span>'+tr('保存进度','Save progress')+'</span></button></div><button class="sidebar-bottom-link" data-go3="settings">'+GEAR+'<span>'+tr('设置','Settings')+'</span></button></div></aside><main class="main3"><header class="topbar3"><div class="topbar-left"><button class="menu-toggle" data-action3="toggleNav" aria-controls="sidebar3" aria-expanded="'+navVisible+'" aria-label="'+tr('展开或收起菜单','Toggle menu')+'">'+icon3('menu')+'</button><div class="topbar-context"><div class="qc-scope app-path61" data-app-path61></div>'+(isHome?dailyQuoteMarkup(true):'')+'</div></div><div class="topbar-actions">'+searchButton53()+(isHome||simpleToolbar?'':'<button class="primary" data-action="save">'+tr('保存进度','Save')+'</button>')+'</div></header><div class="page-content3" id="workspaceContent">'+content+'</div><footer class="quiet-footer"><span>QICHENG PERSONAL STUDIO</span><span>'+tr('在这里，记录成长的每一步。','A place for every step of your growth.')+'</span></footer></main></div>'+help()+'<input type="file" id="backupInput" accept=".json,application/json" hidden><datalist id="awardCategories">'+options(cats('awards'),'')+'</datalist><datalist id="experienceCategories">'+options(cats('experiences'),'')+'</datalist><datalist id="languageList">'+options(['英语','德语','西班牙语','法语','日语','俄语'],'')+'</datalist>';
 }
 
 // View position belongs to this running session, never to the user's saved data.
@@ -49296,13 +49589,13 @@ function updateShell50 () {
   if (languageChanged) {
     const template = document.createElement('template');
     template.innerHTML = shell('');
-    for (const selector of ['.sidebar3','.topbar3','#helpPanel','#helpToggle','#awardCategories','#experienceCategories','#languageList']) {
+    for (const selector of ['.sidebar3','.topbar3','.quiet-footer','#helpPanel','#helpToggle','#awardCategories','#experienceCategories','#languageList']) {
       const previous = $(selector), next = template.content.querySelector(selector);
       if (previous && next) previous.replaceWith(next);
     }
   } else {
     const context = $('.topbar-context'), quote = context?.querySelector('.topbar-quote');
-    const quoteHTML = simpleToolbar ? '' : dailyQuoteMarkup(true);
+    const quoteHTML = isHome ? dailyQuoteMarkup(true) : '';
     if (context && context.dataset.quoteHTML !== quoteHTML) {
       quote?.remove(); if (quoteHTML) context.insertAdjacentHTML('beforeend',quoteHTML);
       context.dataset.quoteHTML = quoteHTML;
@@ -49368,6 +49661,7 @@ function render () {
   cancelOrderInteraction();
   ctx.previewToken ++;
   if (! ctx.state.route) ctx.state.route = ROUTE22 [ctx.state.step] || 'profile';
+  document.documentElement.lang = ctx.state.uiLang === 'en' ? 'en' : 'zh-CN';
   applyCelestialTheme(ctx.state.theme);
   document.body.classList.toggle('resume-editor53',ctx.state.route.startsWith('resume-editor:'));
   const pages3 = {

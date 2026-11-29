@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {FakeFactory} from './support.mjs';
 import {practiceHistoryRoute61,parsePracticeRoute61} from '../js/practice-route61.js';
+import {qcSwitch} from '../js/ui-components.js';
 
 async function harness() {
   const factory = new FakeFactory(), ctx = {state:{route:'home',uiLang:'zh'},persistencePaused:false};
@@ -16,6 +17,7 @@ async function harness() {
   const storage=storeModule.namespace.storage;
   for(const method of ['set','setMany','update','remove']){const original=storage[method];storage[method]=(...args)=>{writes.push({method,key:args[0]});return original(...args);};}
   const dependencies={
+    '../ui53.js':{uiIcon53:()=>''},'../ui-components.js':{qcSwitch},
     '../practice-route61.js':{practiceHistoryRoute61,parsePracticeRoute61},
     '../workbench-data60.js':{sourceId60:()=>'test-device'},'../storage.js':{storage},'../resources.js':{listPracticeSubjects:()=>[{id:'english',name:'英语'},{id:'chinese',name:'语文'}],listImportedQuizPackSummaries:()=>[],listPracticeBankSummaries:()=>banks.map(b=>({...b,questionCount:b.questions.length,sourceBankIds:[b.bank.id]})),getPracticeBank:id=>banks.find(b=>b.bank.id===id),loadPracticeSample:async id=>banks.find(b=>b.bank.id===id),countPracticeMarks:(id,field,marks)=>marks.filter(mark=>mark.bankId===id&&mark[field]&&banks.find(b=>b.bank.id===id)?.questions.some(q=>q.id===mark.questionId)).length},'../state.js':{ctx},
     '../app.js':{render(){},confirmAction:async()=>true,go3:route=>{ctx.state.route=route;}},

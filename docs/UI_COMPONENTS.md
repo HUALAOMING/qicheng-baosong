@@ -31,7 +31,7 @@ document.querySelector('#settings').append(qcGroup({title:'外观', rows:[motion
 | `qcButton` | `{label,variant,icon,disabled,onClick}` → button | variant：primary、secondary、quiet、danger；type=button；导航用链接行 |
 | `qcIcon` | `name` → SVG | 24×24 viewBox，1.7 线宽；装饰 aria-hidden；独立按钮由调用方给名称 |
 | `qcGroup` | `{title,actions:Node[],rows:(Node或控制器)[]}` → section | 标题语义、一个圆角列表、内缩细线；组操作集中在标题右侧 |
-| `qcRow` | `{title,note,icon,href,status,onNavigate}` → div/a | 有 href 才是导航行；加进入箭头；无 href 是普通记录。只截获无修饰左键，保留新标签打开 |
+| `qcRow` | `{title,note,icon,href,status,control,onNavigate}` → div/a | 有 href 时用导航行及进入箭头。普通行可通过 control 放入已有控件的 DOM 或控制器，供窄容器换行。导航只截获无修饰左键 |
 | `qcSwitch` | `{label,note,icon,value,disabled,onChange,persist,onError}` → 控制器 | 原生 checkbox + role=switch，label 整行点击；Space；不用于任务选择 |
 | `qcChoice` | `{label,options,value,onChange,kind,panels}` → 控制器 | 默认 segmented/radiogroup；kind=tabs 生成 tablist；options 为 `{value,label,disabled?}[]` |
 | `qcBreadcrumb` | `{items,label,onNavigate,onBack,onUp,maxVisible}` → 控制器 | items 为 `{label,href?,…业务元数据}[]`；最后一项当前页；maxVisible 最少3、默认4 |
@@ -51,6 +51,8 @@ document.querySelector('#settings').append(qcGroup({title:'外观', rows:[motion
 Switch 控制器：`.input`、只读 `.value`、`await .setValue(boolean,{notify=false,save=false})`、`.setDisabled(boolean)`、`.destroy()`。用户操作默认 notify+save；程序化绑定默认只更新视图，避免回调循环。状态立即变化，持久化期间禁用重复输入并设置 aria-busy；异常回退上一值并调用 onError，返回 false。成功返回 true。提供 persist 时必须提供可见错误反馈，不能把内存更新当保存成功。组件不选择存储位置；Gallery persist 只是 Map。
 
 Choice 控制器：`.value`、`.setValue(value,{notify=false})`、`.refresh()`、`.destroy()`。value 为字符串；无效／禁用值返回 false。方向键循环，Home／End 跳首尾，跳过禁用项；点击、Space、Enter 均为原生按钮行为。挂载后 refresh 对齐选中底板；ResizeObserver／resize 跟随宽度变化。tabs 的 panels 按 options 顺序一一对应，设置 aria-controls、tabpanel、hidden，不参与全局路由。
+
+外观设置和 Gallery 用 `qcRow({title,control:choice})` 将分段选择器放在行尾，使用 `qcSwitch` 承担整行开关。应用启用低性能模式时通过组件动效变量缩减过渡时长。产品层负责维护偏好和卸载控制器。
 
 Breadcrumb 控制器：`.setItems(items)` 动态刷新，`.back()` 调用历史接口，`.up()` 传入倒数第二级给上级接口。组件本身不修改 URL 或全局路由。长路径保留根和末两级，中间「…」可展开所有祖先，`overflowLabel` 提供展开按钮的本地化名称。当前名称视觉省略时仍保留完整文本和 title。中英文 label 与各项名称由调用方提供，Gallery 两语言可操作。
 

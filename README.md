@@ -1,6 +1,6 @@
 # 启程 PWA 6.0.2
 
-本地 `dev/6.1` 连续开发工程：第一阶段设计基础已建立，运行包版本暂保留 6.0.2，第四阶段统一调整。入口为 [路线图](docs/ROADMAP_6.1.md)、[设计系统](DESIGN.md)、[共享组件](docs/UI_COMPONENTS.md)、[导航规范](docs/NAVIGATION.md)、[阶段交接](docs/PHASE_1_HANDOFF.md)。
+本地 `dev/6.1` 连续开发工程。第三阶段完成视觉精修、动态星图和外观模式，运行包版本暂保留 6.0.2。参见[路线图](docs/ROADMAP_6.1.md)、[设计系统](DESIGN.md)、[共享组件](docs/UI_COMPONENTS.md)、[导航规范](docs/NAVIGATION.md)及[第三阶段交接](docs/PHASE_3_HANDOFF.md)。
 
 开发 Gallery：运行 `node scripts/serve.mjs` 后打开 `http://127.0.0.1:4177/dev/ui-gallery.html`。它不进入产品导航、不访问用户 DB，示例仅在内存中；测试应使用独立端口与浏览器上下文。
 

@@ -343,8 +343,7 @@ button svg,.file-button svg{
   padding:36px 42px 50px;
   max-width:1680px;
   margin:auto;
-  min-height:calc(100vh - 145px);
-  animation:pageEnter3 .25s ease-out
+  min-height:calc(100vh - 145px)
 }
 .nav-hidden .page-content3{
   max-width:1800px
@@ -1638,16 +1637,6 @@ body[data-theme=obsidian] .preflight3 li.suggestion{
   background:var(--accent);
   border-color:var(--accent);
   color:var(--accent-ink)
-}
-@keyframes pageEnter3{
-  from{
-    opacity:.6;
-    transform:translateY(5px)
-  }
-  to{
-    opacity:1;
-    transform:translateY(0)
-  }
 }
 @media(min-width:1700px){
   .page-content3{

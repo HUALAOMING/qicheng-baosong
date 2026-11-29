@@ -270,61 +270,6 @@ body[data-theme] .home-beta .home-edit-button53:not([aria-pressed=true]) {
 .startup301 .startup-track301 i { background: var(--ui-brand-bg); }
 dialog.startup-choices52 { border-radius: var(--radius); overflow: auto; }
 
-.settings-page .theme-cards3 {
-  grid-template-columns: repeat(2, minmax(0,1fr));
-  gap: clamp(.7rem,2vw,1rem);
-  max-width: 44rem;
-}
-.settings-page .theme-cards3 .theme-card {
-  padding: .42rem .42rem .85rem;
-  min-width: 0;
-  text-align: start;
-  border: 1px solid var(--ui-control-border);
-  border-radius: 13px;
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: none;
-  touch-action: manipulation;
-}
-.settings-page .theme-cards3 .theme-card:is(:hover, [aria-pressed=true]) {
-  border-color: var(--ui-brand);
-}
-.settings-page .theme-cards3 .theme-card[aria-pressed=true] {
-  box-shadow: 0 0 0 1px var(--ui-brand);
-}
-.settings-page .theme-card :is(strong, small) { margin-inline: .45rem; }
-.settings-page .theme-card strong { font-size: .88rem; }
-.settings-page .theme-card small { font-size: .75rem; line-height: 1.35; }
-.settings-page .theme-cards3 .theme-sample {
-  color: #43546a !important;
-  background: #f3f0e8 !important;
-  min-block-size: 4.8rem;
-  block-size: clamp(4.8rem,10vw,7rem) !important;
-  margin-bottom: .6rem;
-  display: block !important;
-  overflow: hidden;
-  border-radius: 8px;
-}
-.settings-page .theme-cards3 .sample-obsidian {
-  color: #9baecf !important;
-  background: #0d182d !important;
-}
-.theme-sample svg { display: block; width: 100%; height: 100%; margin: 0; }
-.theme-sample .theme-sample-node { fill: #b18435; }
-.sample-obsidian .theme-sample-node { fill: #ffc07a; }
-.celestial-motion-setting { margin-block: -.25rem 1.3rem; }
-.celestial-motion-setting > button {
-  min-height: var(--ui-control-height);
-  background: var(--ui-secondary);
-  color: var(--ui-secondary-ink);
-  border-color: var(--ui-control-border);
-}
-.celestial-motion-setting > button[aria-pressed=true] {
-  background: var(--ui-selected);
-  color: var(--ui-brand);
-  border-color: var(--ui-brand);
-}
-
 #storageCenter60 { max-width: 68rem; margin-inline: auto; }
 #storageCenter60 > .transfer-times {
   max-width: 46rem;

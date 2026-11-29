@@ -23,16 +23,23 @@ function qcStatus(text, tone = 'neutral') {
   const element = qcNode('span', 'qc-status'); element.dataset.tone = tone; element.setAttribute('role', 'status'); element.setAttribute('aria-atomic', 'true');
   element.append(qcIcon(tone === 'success' ? 'check' : 'about'), qcNode('span', '', text)); return element;
 }
-function qcCopy(title, note) {
-  const copy = qcNode('span', 'qc-row-copy'); copy.append(qcNode('span', 'qc-row-title', title));
-  if (note) copy.append(qcNode('span', 'qc-row-note', note)); return copy;
+function qcCopy(title, note, labelId) {
+  const copy = qcNode('span', 'qc-row-copy'), label = qcNode('span', 'qc-row-title', title);
+  if (labelId) label.id = labelId;
+  copy.append(label);
+  if (note) {
+    const hint = qcNode('span', 'qc-row-note', note);
+    if (labelId) hint.id = labelId + '-hint';
+    copy.append(hint);
+  }
+  return copy;
 }
 function qcSwitch({label, note, icon, value = false, disabled = false, onChange, persist, onError} = {}) {
-  const element = qcNode('label', 'qc-row qc-row--setting');
-  if (icon) element.append(qcIcon(icon)); element.append(qcCopy(label, note));
+  const element = qcNode('label', 'qc-row qc-row--setting'), labelId = qcUid();
+  if (icon) element.append(qcIcon(icon)); element.append(qcCopy(label, note, labelId));
   const visual = qcNode('span', 'qc-switch'), input = qcNode('input'); input.type = 'checkbox'; input.setAttribute('role', 'switch'); input.checked = !!value;
-  const text = element.querySelector('.qc-row-title'); text.id = qcUid(); input.setAttribute('aria-labelledby', text.id);
-  if (note) {const hint = element.querySelector('.qc-row-note'); hint.id = qcUid(); input.setAttribute('aria-describedby', hint.id);}
+  input.setAttribute('aria-labelledby', labelId);
+  if (note) input.setAttribute('aria-describedby', labelId + '-hint');
   visual.append(input, qcNode('span', 'qc-switch-track')); element.append(visual);
   let locked = !!disabled, busy = false, current = !!value, alive = true;
   const paint = () => {input.checked = current; input.disabled = locked || busy; element.setAttribute('aria-disabled', String(locked || busy)); element.setAttribute('aria-busy', String(busy));};
@@ -63,11 +70,19 @@ function qcChoice({label, options, value, onChange, kind = 'segmented', panels =
     element.append(button); return button;
   });
   let current = buttons.find(b => b.dataset.value === String(value) && !b.disabled) || buttons.find(b => !b.disabled);
-  const position = () => {if (!current || !element.isConnected) return; thumb.style.width = current.offsetWidth + 'px'; thumb.style.transform = 'translateX(' + current.offsetLeft + 'px)';};
-  const paint = () => {buttons.forEach((b, i) => {const selected = b === current; b.setAttribute(attr, String(selected)); b.tabIndex = selected ? 0 : -1; if (tabs && panels[i]) panels[i].hidden = !selected;}); position();};
+  const position = (animate = false) => {
+    if (!current || !element.isConnected) return;
+    thumb.style.transition = animate === true ? '' : 'none';
+    thumb.style.width = current.offsetWidth + 'px';
+    thumb.style.transform = 'translateX(' + current.offsetLeft + 'px)';
+  };
+  const paint = (animate = false) => {
+    buttons.forEach((b, i) => {const selected = b === current; b.setAttribute(attr, String(selected)); b.tabIndex = selected ? 0 : -1; if (tabs && panels[i]) panels[i].hidden = !selected;});
+    position(animate);
+  };
   function setValue(next, {notify = false} = {}) {
     const target = buttons.find(b => b.dataset.value === String(next) && !b.disabled); if (!target) return false;
-    const changed = current !== target; current = target; paint(); if (changed && notify) onChange?.(target.dataset.value); return true;
+    const changed = current !== target; current = target; paint(changed && notify); if (changed && notify) onChange?.(target.dataset.value); return true;
   }
   function click(event) {const button = event.target.closest('button'); if (buttons.includes(button)) setValue(button.dataset.value, {notify:true});}
   function keydown(event) {
@@ -88,12 +103,17 @@ function qcGroup({title, actions = [], rows = []} = {}) {
   head.append(heading); const toolbar = qcNode('div', 'qc-group-actions'); toolbar.append(...actions); head.append(toolbar);
   const list = qcNode('ul', 'qc-list'); rows.forEach(row => {const li = qcNode('li'); li.append(row.element || row); list.append(li);}); element.append(head, list); return element;
 }
-function qcRow({title, note, icon, href, status, onNavigate} = {}) {
+function qcRow({title, note, icon, href, status, control, onNavigate} = {}) {
   const row = qcNode(href ? 'a' : 'div', 'qc-row');
   if (href) {row.href = qcSafeHref(href); if (onNavigate) row.addEventListener('click', event => {if (qcPlainClick(event)) {event.preventDefault(); onNavigate();}});}
   if (icon) row.append(qcIcon(icon)); row.append(qcCopy(title, note));
-  const end = qcNode('span', 'qc-row-end'); if (status) end.append(qcNode('span', '', status));
-  if (href) {const arrow = qcIcon('right'); arrow.classList.add('qc-disclosure'); end.append(arrow);} row.append(end); return row;
+  const end = qcNode(control && !href ? 'div' : 'span', 'qc-row-end'); if (status) end.append(qcNode('span', '', status));
+  if (href) {const arrow = qcIcon('right'); arrow.classList.add('qc-disclosure'); end.append(arrow);}
+  if (!href && control) {
+    row.classList.add('qc-row--control');
+    end.append(control.element || control);
+  }
+  row.append(end); return row;
 }
 function qcSafeHref(href) {
   const url = new URL(href, document.baseURI); return ['http:', 'https:', 'file:'].includes(url.protocol) ? url.href : '#';

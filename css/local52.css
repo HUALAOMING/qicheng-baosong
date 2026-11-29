@@ -12,8 +12,8 @@
 #introFontSize541::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(to right,var(--accent) var(--intro-fill541),var(--line) var(--intro-fill541))}
 #introFontSize541::-moz-range-track{height:6px;border-radius:999px;background:var(--line)}
 #introFontSize541::-moz-range-progress{height:6px;border-radius:999px;background:var(--accent)}
-#introFontSize541::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border:1px solid #00000012;border-radius:50%;background:#fff;box-shadow:0 2px 7px #0003;transition:transform 180ms cubic-bezier(.2,.8,.2,1),box-shadow 180ms ease}
-#introFontSize541::-moz-range-thumb{width:24px;height:24px;box-sizing:border-box;border:1px solid #00000012;border-radius:50%;background:#fff;box-shadow:0 2px 7px #0003;transition:transform 180ms cubic-bezier(.2,.8,.2,1),box-shadow 180ms ease}
+#introFontSize541::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border:1px solid #00000012;border-radius:50%;background:#fff;box-shadow:0 2px 7px #0003;transition:transform var(--qc-duration-control,180ms) var(--qc-ease),box-shadow var(--qc-duration-control,180ms) ease}
+#introFontSize541::-moz-range-thumb{width:24px;height:24px;box-sizing:border-box;border:1px solid #00000012;border-radius:50%;background:#fff;box-shadow:0 2px 7px #0003;transition:transform var(--qc-duration-control,180ms) var(--qc-ease),box-shadow var(--qc-duration-control,180ms) ease}
 #introFontSize541:active::-webkit-slider-thumb{transform:scale(1.16);box-shadow:0 3px 10px #0003,0 0 0 5px color-mix(in srgb,var(--accent) 12%,transparent)}
 #introFontSize541:active::-moz-range-thumb{transform:scale(1.16);box-shadow:0 3px 10px #0003,0 0 0 5px color-mix(in srgb,var(--accent) 12%,transparent)}
 @media(prefers-reduced-motion:reduce){#introFontSize541::-webkit-slider-thumb{transition:none}#introFontSize541::-moz-range-thumb{transition:none}#introFontSize541:active::-webkit-slider-thumb{transform:none}#introFontSize541:active::-moz-range-thumb{transform:none}}

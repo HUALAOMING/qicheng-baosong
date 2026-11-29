@@ -39,12 +39,42 @@ function celestialArc(orbit, start, end) {
   return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${orbit.radius} ${orbit.radius * orbit.squash} ${orbit.tilt * 180 / Math.PI} ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
 }
 
+const celestialBodies = [
+  [0,.62,2.3], [0,3.73,2.1], [1,1.82,2.8], [1,4.62,2.2],
+  [2,.29,3.6], [2,2.91,2.1], [2,4.93,2.6],
+  [3,1.45,2.4], [3,4.1,3.4],
+  [4,2.32,4.4,true,'δ +36°',-1], [4,5.04,2.5], [4,.32,2.2],
+  [5,.75,3.2,false,'α 06h',1], [5,2.67,2.6], [5,5.42,2.4],
+  [6,1.39,4.1,true], [6,3.48,3,false,'α 18h',-1], [6,5.61,2.5],
+  [7,1.07,2.5], [7,3.67,2.8], [7,5.44,2.1],
+  [8,2.54,3.8], [9,3.56,4,true], [9,5.83,2.8]
+];
+const celestialPeriods = [86,111,145,188,227,267,313,361,296,341];
+
+function celestialBodyFrame(index, seconds) {
+  const [ring, phase] = celestialBodies[index];
+  const angle = phase + seconds * celestialTau / celestialPeriods[ring];
+  const [x,y] = celestialPoint(celestialOrbits[ring], angle);
+  const depth = (Math.sin(angle) + 1) / 2;
+  const shimmer = index % 5 === 0 ? .035 * Math.sin(seconds * 1.15 + index) : 0;
+  return {x,y,scale:.83 + .28 * depth,opacity:.68 + .29 * depth + shimmer};
+}
+
+function paintCelestialBodies(nodes, seconds) {
+  nodes.forEach(([node,sphere],index)=>{
+    const frame = celestialBodyFrame(index, seconds);
+    node.setAttribute('transform', `translate(${frame.x.toFixed(2)} ${frame.y.toFixed(2)})`);
+    sphere.setAttribute('transform', `scale(${frame.scale.toFixed(3)})`);
+    node.setAttribute('opacity', frame.opacity.toFixed(3));
+  });
+}
+
 function buildCelestialChart() {
   const { width, height, x, y } = celestialPlane;
   const rings = celestialOrbits.map((orbit, index) => {
     const { radius, squash, tilt } = orbit;
     const style = index >= 8 ? 'secondary' : [1, 4, 6].includes(index) ? 'primary' : '';
-    return `<ellipse class="${style}" cx="${x}" cy="${y}" rx="${radius}" ry="${(radius * squash).toFixed(1)}" transform="rotate(${tilt * 180 / Math.PI} ${x} ${y})"/>`;
+    return `<ellipse class="${style}" cx="${x}" cy="${y}" rx="${radius}" ry="${radius * squash}" transform="rotate(${tilt * 180 / Math.PI} ${x} ${y})"/>`;
   }).join('');
   const tickRings = [[2, 48], [4, 96], [6, 120]];
   const majorTicks = [], minorTicks = [];
@@ -57,22 +87,9 @@ function buildCelestialChart() {
       target.push(celestialLine(celestialPoint(orbit, angle, -1), celestialPoint(orbit, angle, major ? 13 : 6)));
     }
   }
-  const nodes = [
-    { ring: 2, angle: .29, size: 3.6 },
-    { ring: 3, angle: 4.1, size: 3.4 },
-    { ring: 4, angle: 2.32, size: 4.4, gold: true, label: 'δ +36°', side: -1 },
-    { ring: 4, angle: 5.04, size: 2.5 },
-    { ring: 5, angle: .75, size: 3.2, label: 'α 06h', side: 1 },
-    { ring: 6, angle: 1.39, size: 4.1, gold: true },
-    { ring: 6, angle: 3.48, size: 3.0, label: 'α 18h', side: -1 },
-    { ring: 7, angle: 3.67, size: 2.8 },
-    { ring: 8, angle: 2.54, size: 3.8 },
-    { ring: 9, angle: 3.56, size: 4.0, gold: true },
-    { ring: 9, angle: 5.83, size: 2.8 }
-  ].map(({ ring, angle, size, gold, label, side }) => {
-    const [px, py] = celestialPoint(celestialOrbits[ring], angle);
+  const nodes = celestialBodies.map(([ring,,size,gold,label,side]) => {
     const caption = label ? `<path class="celestial-guide" d="M${size + 4} ${side < 0 ? 3 : -3} l16 ${side * 12} h12" transform="scale(${side} 1)"/><text x="${side * 42}" y="${side * 15}" text-anchor="${side < 0 ? 'end' : 'start'}">${label}</text>` : '';
-    return `<g class="celestial-node${gold ? ' gold' : ''}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)})">${caption}<circle r="${size + 4.7}" class="celestial-halo"/><circle r="${size}"/></g>`;
+    return `<g class="celestial-node${gold ? ' gold' : ''}" data-orbit="${ring}">${caption}<g class="celestial-sphere"><circle r="${size + 3.9}" class="celestial-halo"/><circle r="${size}"/></g></g>`;
   }).join('');
   const axes = [
     celestialLine([x - 855, y], [x + 855, y]),
@@ -85,7 +102,7 @@ function buildCelestialChart() {
     <path class="celestial-ticks" d="${minorTicks.join('')}"/>
     <path class="celestial-ticks major" d="${majorTicks.join('')}"/>
     <path class="celestial-orbit-trace" d="${celestialArc(celestialOrbits[2], 4.08, 4.74)}${celestialArc(celestialOrbits[4], 1.67, 2.33)}${celestialArc(celestialOrbits[6], 1.39, 1.95)}"/>
-    ${nodes}
+    <g class="celestial-bodies">${nodes}</g>
     <g class="celestial-origin" transform="translate(${x} ${y})">
       <circle r="24"/><circle r="11"/>
       <path d="M-32 0h17M15 0h17M0-32v17M0 15v17"/>
@@ -211,12 +228,20 @@ function createCelestialArtwork() {
   const scene = document.createElement('div');
   scene.className = 'celestial-scene';
   scene.innerHTML = buildCelestialChart();
-  const galaxy = document.createElement('canvas');
-  galaxy.className = 'celestial-galaxy';
-  drawCelestialGalaxy(galaxy);
-  scene.prepend(galaxy);
   art.append(scene);
-  return art;
+  const bodies = [...scene.querySelectorAll('.celestial-node')].map(node=>[node,node.querySelector('.celestial-sphere')]);
+  let galaxy;
+  return {
+    element:art,
+    paint:seconds=>paintCelestialBodies(bodies,seconds),
+    showGalaxy() {
+      if (galaxy) return;
+      galaxy = document.createElement('canvas');
+      galaxy.className = 'celestial-galaxy';
+      drawCelestialGalaxy(galaxy);
+      scene.prepend(galaxy);
+    }
+  };
 }
 
-export { createCelestialArtwork };
+export { createCelestialArtwork, celestialBodyFrame };

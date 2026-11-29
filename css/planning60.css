@@ -43,11 +43,25 @@
 .plan-section-head60 h2,.plan-section-head60 h3,.plan-section-head60 p { margin:0; }
 .plan-section-head60 h2 { font-size:1.25rem; }
 .plan-section-head60 h3,.plan-stage-milestones60 h3 { font-size:1rem; }
-.plan-timeline60,.plan-event-list60 { display:grid; gap:.65rem; }
+.plan-timeline60,.plan-event-list60 {
+  display:grid;
+  padding-inline:var(--qc-space-3);
+  background:var(--qc-surface);
+  border:1px solid var(--qc-line);
+  border-radius:var(--qc-radius-group);
+}
 .plan-stage60,.plan-event60,.plan-empty60 {
   background:var(--surface); border:1px solid var(--line); border-radius:.9rem; min-width:0;
 }
 .plan-stage60 { scroll-margin-top:5rem; }
+.plan-timeline60 > .plan-stage60,.plan-event-list60 > .plan-event60 {
+  background:transparent;
+  border:0;
+  border-radius:0;
+}
+.plan-timeline60 > .plan-stage60 + .plan-stage60,.plan-event-list60 > .plan-event60 + .plan-event60 {
+  border-top:1px solid var(--qc-line);
+}
 .plan-stage60 > details > summary {
   display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:.65rem;
   min-height:3.75rem; padding:.75rem; list-style:none; cursor:pointer; border-radius:.9rem;
