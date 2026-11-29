@@ -1,0 +1,35 @@
+/* Qicheng's semantic source. Theme IDs remain compatible with 6.0.2. */
+:root {
+  --qc-bg:#f7f6f2; --qc-surface:#fffefa; --qc-surface-subtle:#f1efe8;
+  --qc-text:#302c24; --qc-text-secondary:#625b4e; --qc-text-tertiary:#70685b;
+  --qc-accent:#76540e; --qc-accent-bg:#efc44e; --qc-accent-hover:#e7b63c; --qc-on-accent:#33260e;
+  --qc-selected:#fbf0d1; --qc-hover:#f5f1e5; --qc-pressed:#eee4c8;
+  --qc-success:#22664c; --qc-warning:#8d570c; --qc-danger:#a92a3d; --qc-danger-bg:#a53042; --qc-on-danger:#fff;
+  --qc-line:#e1ddd3; --qc-border:#d9d3c5; --qc-control-outline:#847b6a; --qc-focus:#76540e;
+  --qc-switch-off:#807b70; --qc-switch-thumb:#fff; --qc-disabled-opacity:.5;
+  --qc-font:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --qc-text-xs:.8125rem; --qc-text-sm:.875rem; --qc-text-md:1rem; --qc-text-lg:1.125rem; --qc-text-xl:1.5rem; --qc-text-title:2rem;
+  --qc-weight-normal:400; --qc-weight-medium:500; --qc-weight-strong:650; --qc-leading:1.6; --qc-leading-title:1.2;
+  --qc-space-1:.25rem; --qc-space-2:.5rem; --qc-space-3:.75rem; --qc-space-4:1rem; --qc-space-5:1.5rem; --qc-space-6:2rem; --qc-space-7:3rem;
+  --qc-radius-sm:.375rem; --qc-radius-control:.625rem; --qc-radius-group:.875rem; --qc-radius-dialog:1.125rem; --qc-radius-pill:999px;
+  --qc-control-height:2.75rem; --qc-target:2.75rem; --qc-row-height:4.25rem;
+  --qc-icon:1.25rem; --qc-icon-stroke:1.7;
+  --qc-shadow-none:none; --qc-shadow-menu:0 6px 24px #3028171a; --qc-shadow-dialog:0 20px 65px #1e2c4733;
+  --qc-scrim:#16120b80; --qc-duration-fast:120ms; --qc-duration-control:180ms; --qc-duration-panel:240ms; --qc-ease:cubic-bezier(.22,1,.36,1);
+  --qc-z-menu:20; --qc-z-dialog:100; --qc-content-width:75rem;
+  /* Legacy values stay exact until each consumer is migrated in Phase II. */
+  --qc-legacy-secondary:#f8f5ee; --qc-legacy-secondary-ink:#594b38; --qc-progress:#a37420;
+}
+body[data-theme="obsidian"] {
+  --qc-bg:#17181b; --qc-surface:#202125; --qc-surface-subtle:#292a2e;
+  --qc-text:#f4f0e9; --qc-text-secondary:#c5beb2; --qc-text-tertiary:#b1a99c;
+  --qc-accent:#ffb273; --qc-accent-bg:#eb984f; --qc-accent-hover:#f4a760; --qc-on-accent:#271509;
+  --qc-selected:#39302f; --qc-hover:#302c28; --qc-pressed:#42352a;
+  --qc-success:#8ed7ad; --qc-warning:#ffca86; --qc-danger:#ffb7bf;
+  --qc-line:#3b3b3f; --qc-border:#4a4e60; --qc-control-outline:#aaa293; --qc-focus:#ffb273;
+  --qc-switch-off:#77746c; --qc-shadow-menu:0 6px 24px #0005; --qc-shadow-dialog:0 20px 65px #02061180; --qc-scrim:#0009;
+  --qc-legacy-secondary:#1d2739; --qc-legacy-secondary-ink:#e4e9f3; --qc-progress:#ed9f55;
+}
+@media(prefers-reduced-motion:reduce) {
+  :root {--qc-duration-fast:0ms;--qc-duration-control:0ms;--qc-duration-panel:0ms;}
+}

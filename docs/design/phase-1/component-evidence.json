@@ -1,0 +1,126 @@
+{
+  "browser": "Windows Edge / Playwright",
+  "viewports": [
+    "1440×1000 desktop",
+    "1280×800 laptop",
+    "1024×768 tablet landscape",
+    "820×1180 tablet portrait"
+  ],
+  "checks": [
+    {
+      "name": "Gallery opens without DB, storage or Service Worker access",
+      "status": "PASS"
+    },
+    {
+      "name": "Setting row click, Space, state binding and memory persistence",
+      "status": "PASS"
+    },
+    {
+      "name": "Persistence failure rolls back and reports error",
+      "status": "PASS"
+    },
+    {
+      "name": "Async persistence disables repeat writes until transaction completes",
+      "status": "PASS"
+    },
+    {
+      "name": "Progressive disclosure opens by keyboard and keeps details grouped",
+      "status": "PASS"
+    },
+    {
+      "name": "Disabled switch cannot change through row or keyboard",
+      "status": "PASS"
+    },
+    {
+      "name": "Segmented arrows, Home and End expose one selected radio",
+      "status": "PASS"
+    },
+    {
+      "name": "Tabs control corresponding panels and keyboard selection",
+      "status": "PASS"
+    },
+    {
+      "name": "Breadcrumb overflow exposes all ancestors, parent hooks and dynamic safe text",
+      "status": "PASS"
+    },
+    {
+      "name": "Context menu arrows, Escape, focus restoration and outside dismissal",
+      "status": "PASS"
+    },
+    {
+      "name": "Native danger dialog cancels, traps focus, confirms and restores focus",
+      "status": "PASS"
+    },
+    {
+      "name": "Safari 14 dialog fallback isolates background, traps focus and cleans up",
+      "status": "PASS"
+    },
+    {
+      "name": "Dialog async failure stays open with actionable error",
+      "status": "PASS"
+    },
+    {
+      "name": "Checkbox, slider, input error and select are operable",
+      "status": "PASS"
+    },
+    {
+      "name": "New component text and control colors meet contrast targets in both themes",
+      "status": "PASS"
+    },
+    {
+      "name": "Two themes at desktop, laptop and ordinary tablet viewports without page overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "Long paths retain current label and all ancestors in tablet layout",
+      "status": "PASS"
+    },
+    {
+      "name": "English labels, dynamic paths and enlarged text preserve layout",
+      "status": "PASS"
+    },
+    {
+      "name": "Reduced motion cancels switch and segment transitions",
+      "status": "PASS"
+    },
+    {
+      "name": "Visible keyboard focus, menu and danger dialog screenshots in both themes",
+      "status": "PASS"
+    }
+  ],
+  "errors": [],
+  "requests": [
+    "http://127.0.0.1:6192/dev/ui-gallery.html",
+    "http://127.0.0.1:6192/css/design-tokens.css",
+    "http://127.0.0.1:6192/css/ui-components.css",
+    "http://127.0.0.1:6192/dev/ui-gallery.css",
+    "http://127.0.0.1:6192/dev/ui-gallery.mjs",
+    "http://127.0.0.1:6192/js/ui-components.js",
+    "http://127.0.0.1:6192/js/ui-icons.js",
+    "http://127.0.0.1:6192/assets/icons/icon.svg",
+    "http://127.0.0.1:6192/assets/icons/icon.svg",
+    "http://127.0.0.1:6192/assets/icons/icon.svg"
+  ],
+  "contrast": [
+    {
+      "theme": "pudding",
+      "text": 13.767914923408483,
+      "secondary": 6.657266450777152,
+      "tertiary": 5.4472204827820025,
+      "accent": 8.89959984622993,
+      "danger": 6.771316774248252,
+      "control": 4.143258453266245,
+      "focus": 6.834366456136297
+    },
+    {
+      "theme": "obsidian",
+      "text": 14.159215469086233,
+      "secondary": 8.717591404208525,
+      "tertiary": 6.9118953577313675,
+      "accent": 7.629895941073734,
+      "danger": 6.771316774248252,
+      "control": 6.355851762687426,
+      "focus": 9.089356012710905
+    }
+  ]
+}

@@ -1,3 +1,7 @@
 tests/generated/
 node_modules/
 .DS_Store
+
+# Local skill execution caches
+__pycache__/
+*.pyc

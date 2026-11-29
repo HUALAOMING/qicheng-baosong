@@ -1,39 +1,39 @@
 /* Interaction colors are shared independently of the page and artwork palette. */
 :root {
-  --ui-brand: #76540e;
-  --ui-brand-bg: #efc44e;
-  --ui-progress: #a37420;
-  --ui-brand-hover: #e7b63c;
-  --ui-brand-ink: #33260e;
-  --ui-selected: #fbf0d1;
-  --ui-secondary: #f8f5ee;
-  --ui-secondary-ink: #594b38;
-  --ui-control-border: #d9d3c5;
-  --ui-danger: #a92a3d;
-  --ui-danger-bg: #a53042;
-  --ui-success: #22664c;
-  --ui-warning: #8d570c;
+  --ui-brand: var(--qc-accent);
+  --ui-brand-bg: var(--qc-accent-bg);
+  --ui-progress: var(--qc-progress);
+  --ui-brand-hover: var(--qc-accent-hover);
+  --ui-brand-ink: var(--qc-on-accent);
+  --ui-selected: var(--qc-selected);
+  --ui-secondary: var(--qc-legacy-secondary);
+  --ui-secondary-ink: var(--qc-legacy-secondary-ink);
+  --ui-control-border: var(--qc-border);
+  --ui-danger: var(--qc-danger);
+  --ui-danger-bg: var(--qc-danger-bg);
+  --ui-success: var(--qc-success);
+  --ui-warning: var(--qc-warning);
   --ui-control-height: 44px;
   --ui-radius: 10px;
   --ui-gap: .625rem;
-  --ui-dialog-shadow: 0 20px 65px #1e2c4733;
+  --ui-dialog-shadow: var(--qc-shadow-dialog);
 }
 
 body[data-theme="obsidian"] {
-  --ui-brand: #ffb273;
-  --ui-brand-bg: #eb984f;
-  --ui-progress: #ed9f55;
-  --ui-brand-hover: #f4a760;
-  --ui-brand-ink: #271509;
-  --ui-selected: #39302f;
-  --ui-secondary: #1d2739;
-  --ui-secondary-ink: #e4e9f3;
-  --ui-control-border: #4a4e60;
-  --ui-dialog-shadow: 0 20px 65px #02061180;
-  --ui-danger: #ffb7bf;
-  --ui-danger-bg: #a53042;
-  --ui-success: #8ed7ad;
-  --ui-warning: #ffca86;
+  --ui-brand: var(--qc-accent);
+  --ui-brand-bg: var(--qc-accent-bg);
+  --ui-progress: var(--qc-progress);
+  --ui-brand-hover: var(--qc-accent-hover);
+  --ui-brand-ink: var(--qc-on-accent);
+  --ui-selected: var(--qc-selected);
+  --ui-secondary: var(--qc-legacy-secondary);
+  --ui-secondary-ink: var(--qc-legacy-secondary-ink);
+  --ui-control-border: var(--qc-border);
+  --ui-dialog-shadow: var(--qc-shadow-dialog);
+  --ui-danger: var(--qc-danger);
+  --ui-danger-bg: var(--qc-danger-bg);
+  --ui-success: var(--qc-success);
+  --ui-warning: var(--qc-warning);
 }
 
 body :is(button.primary, a.file-button.primary):not(.danger-button) {

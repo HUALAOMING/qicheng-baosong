@@ -1,0 +1,35 @@
+{
+  "checks": [
+    {
+      "name": "6.0.2 app boots with shared icon registry and unchanged route entry points",
+      "status": "PASS"
+    },
+    {
+      "name": "All former ui53 glyph paths remain byte-for-byte identical",
+      "status": "PASS"
+    },
+    {
+      "name": "6.0.2 control colors remain exact through aliases in both themes",
+      "status": "PASS"
+    },
+    {
+      "name": "Workspace input, blur and navigation remain unsaved until explicit save",
+      "status": "PASS"
+    },
+    {
+      "name": "Existing dialog helper opens and dismisses a synthetic dialog",
+      "status": "PASS"
+    },
+    {
+      "name": "Packaged shared files are hash-listed and available after offline reload",
+      "status": "PASS"
+    },
+    {
+      "name": "Portable HTML still boots and renders unchanged settings without module requests",
+      "status": "PASS"
+    }
+  ],
+  "errors": [],
+  "scope": "Synthetic data; fresh Edge contexts; http://127.0.0.1:9594; no user profile",
+  "cachedRevision": "bf51bf00781f"
+}
