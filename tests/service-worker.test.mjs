@@ -45,6 +45,15 @@ test('worker does not intercept personal writes, external URLs or backup downloa
   const w=worker();await w.event('install');assert.equal(await w.event('fetch',{request:new Request(scope+'notes',{method:'POST',body:'user data'})}),undefined);assert.equal(await w.event('fetch',{request:new Request('https://university.test/admissions')}),undefined);assert.equal(await w.event('fetch',{request:new Request(scope+'Qicheng_Backup.json')}),undefined);
 });
 test('explicit no-store resource updates bypass worker; mutable manifests are not precached',async()=>{const w=worker();await w.event('install');assert.equal(await w.event('fetch',{request:new Request(scope+'data/resources/english-grammar.json',{cache:'no-store'})}),undefined);assert.equal(paths.includes('data/resources/manifest.json'),false);});
+test('the live access path bypasses precaching and the offline navigation fallback',async()=>{
+  const w=worker();
+  const resource='data/resources/access-ratify.json';
+  assert.equal(paths.includes(resource),false);
+  for(const request of [
+    new Request(scope+resource+'?_=123',{cache:'no-store'}),
+    {url:scope+resource,method:'GET',mode:'navigate',cache:'default'}
+  ]) assert.equal(await w.event('fetch',{request}),undefined);
+});
 test('new version retains preceding cache and unrelated apps; legacy single-window activation works',async()=>{
   const first=worker();await first.event('install');first.shared.stores.set('another-app-cache',new Map());const oldName=[...first.shared.stores.keys()][0];const updated=worker({code:changeRevision('test-update'),shared:first.shared});await updated.event('install');await updated.event('message',{data:{type:'ACTIVATE_UPDATE'}});assert.ok(updated.skipped());await updated.event('activate');const names=[...updated.shared.stores.keys()];assert.ok(names.includes('another-app-cache'));assert.ok(names.includes(oldName));assert.ok(names.some(n=>n.includes('v5-test-update')));updated.offline();assert.ok(await updated.event('fetch',{request:new Request(scope+'js/storage.js')}));
 });

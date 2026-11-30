@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Qicheng Access 管理工具</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;--bg:#f7f6f2;--surface:#fffefa;--ink:#302c24;--muted:#625b4e;--line:#d9d3c5;--accent:#efc44e;--focus:#76540e}
+@media(prefers-color-scheme:dark){:root{--bg:#17181b;--surface:#202125;--ink:#f4f0e9;--muted:#c5beb2;--line:#555057;--accent:#eb984f;--focus:#ffb273}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink)}
+main{width:min(calc(100% - 2rem),64rem);margin:2rem auto}
+h1,h2,p{margin:0}
+h1{font-size:2rem;line-height:1.2}
+h2{font-size:1.2rem;margin-bottom:.75rem}
+header p,p[role=status],.note{color:var(--muted)}
+header p{margin-top:.5rem}
+section{margin-top:1.25rem}
+.settings,.list-panel{padding:1.25rem;background:var(--surface);border:1px solid var(--line);border-radius:.875rem}
+.settings,.names,.row,.files{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+.settings select{margin-left:.5rem}
+.names{align-items:stretch;margin-top:1rem}
+.list-panel{flex:1 1 23rem;min-width:0}
+.row{margin-top:.5rem}
+.row input[type=text]{flex:1 1 7rem;min-width:0}
+.list-panel>ul{list-style:none;margin:1rem 0;padding:0}
+.list-panel>ul li+li{border-top:1px solid var(--line);padding-top:.5rem}
+label{display:block}
+button,input,select,textarea{font:inherit}
+button,input,select,textarea{min-height:2.75rem;border:1px solid var(--line);border-radius:.6rem;background:var(--surface);color:var(--ink);padding:.45rem .65rem}
+input[type=file]{max-width:100%}
+textarea{display:block;width:100%;margin:.3rem 0 .5rem;resize:vertical}
+button{cursor:pointer}
+button:hover{border-color:var(--focus)}
+button.primary{background:var(--accent);color:#33260e;border-color:var(--accent);font-weight:650}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.files{margin-top:1.25rem}
+p[role=status]{min-height:1.6em;margin-top:.7rem;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Qicheng Access 管理工具</h1>
+    <p>在此编辑名单，下载配置文件后到仓库替换原文件。</p>
+  </header>
+  <section class="settings" aria-label="访问设置">
+    <label>访问模式
+      <select id="mode">
+        <option value="open">全开放</option>
+        <option value="blacklist">黑名单</option>
+        <option value="whitelist">白名单</option>
+      </select>
+    </label>
+    <p class="note">切换模式时保留两份名单。</p>
+  </section>
+  <div class="names" id="lists"></div>
+  <div class="files">
+    <label for="importPolicy">导入已有配置</label>
+    <input id="importPolicy" type="file" accept=".json,application/json">
+    <button type="button" class="primary" id="exportPolicy">下载 access-ratify.json</button>
+  </div>
+  <p id="status" role="status" aria-atomic="true"></p>
+</main>
+<script id="access-policy-source">
+const accessPolicyPath = 'data/resources/access-ratify.json';
+const accessPolicyModes = ['open','blacklist','whitelist'];
+const initialAccessPolicy = Object.freeze({
+  mode:'open', blacklist:Object.freeze([]), whitelist:Object.freeze([])
+});
+
+function normalizeAccessName(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function validateAccessPolicy(value) {
+  if (!value || !accessPolicyModes.includes(value.mode) ||
+      !Array.isArray(value.blacklist) || !Array.isArray(value.whitelist)) {
+    throw new Error('访问配置格式无效。');
+  }
+  const clean = {mode:value.mode,blacklist:[],whitelist:[]};
+  for (const list of ['blacklist','whitelist']) {
+    const names = value[list].map(normalizeAccessName);
+    if (names.some(name=>!name) || new Set(names).size !== names.length) {
+      throw new Error('名单包含空白、无效或重复姓名。');
+    }
+    clean[list] = names;
+  }
+  return clean;
+}
+
+function allowsAccessName(policy, value) {
+  const name = normalizeAccessName(value);
+  if (!name) return false;
+  if (policy.mode === 'open') return true;
+  if (policy.mode === 'blacklist') return !policy.blacklist.includes(name);
+  return policy.mode === 'whitelist' && policy.whitelist.includes(name);
+}
+</script>
+<script>
+'use strict';
+let policy = validateAccessPolicy(initialAccessPolicy);
+const mode = document.getElementById('mode');
+const lists = document.getElementById('lists');
+const status = document.getElementById('status');
+const editors = new Map();
+
+function create(tag, text) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function action(label, run) {
+  const button = create('button',label);
+  button.type = 'button';
+  button.onclick = run;
+  return button;
+}
+
+function updateRowList(key, focusIndex = -1) {
+  const target = editors.get(key);
+  target.list.replaceChildren();
+  policy[key].forEach((name,index)=>{
+    const row = create('li');
+    row.className = 'row';
+    const input = create('input');
+    input.type = 'text';
+    input.value = name;
+    input.setAttribute('aria-label',target.label+'第 '+(index+1)+' 个姓名');
+    const save = ()=>{
+      const edited = normalizeAccessName(input.value);
+      if (!edited || policy[key].some((item,i)=>i!==index&&item===edited)) {
+        status.textContent = edited ? '名单已有此姓名。' : '请填写姓名。';
+        input.focus();
+        return;
+      }
+      policy[key][index] = edited;
+      input.value = edited;
+      status.textContent = '姓名已更新。';
+    };
+    input.addEventListener('keydown', event=>{if(event.key==='Enter'){event.preventDefault();save();}});
+    row.append(input,action('保存',save),action('删除',()=>{
+      policy[key].splice(index,1);
+      updateRowList(key,Math.min(index,policy[key].length-1));
+      status.textContent = '已删除该姓名。';
+    }));
+    target.list.append(row);
+    if (index === focusIndex) input.focus();
+  });
+  target.count.textContent = policy[key].length+' 人';
+  if (!policy[key].length) target.list.append(create('li','名单为空。'));
+}
+
+function createListEditor(key,label) {
+  const panel = create('section');
+  panel.className = 'list-panel';
+  const heading = create('h2',label);
+  const count = create('p');
+  count.className = 'note';
+  const list = create('ul');
+  const namesLabel = create('label','添加姓名（每行一个）');
+  const names = create('textarea');
+  names.rows = 3;
+  namesLabel.append(names);
+  const addButton = action('加入'+label,()=>{
+    const entries = names.value.split(/\r?\n/).map(normalizeAccessName).filter(Boolean);
+    const seen = new Set(policy[key]), repeats = new Set();
+    let added = 0;
+    for (const name of entries) {
+      if (seen.has(name)) repeats.add(name);
+      else {seen.add(name);policy[key].push(name);added++;}
+    }
+    if (!entries.length) {status.textContent = '请输入至少一个姓名。';names.focus();return;}
+    names.value = '';
+    updateRowList(key);
+    status.textContent = '已加入 '+added+' 个姓名。'+(repeats.size ? ' 已跳过重复姓名：'+[...repeats].join('、') : '');
+  });
+  panel.append(heading,count,list,namesLabel,addButton);
+  lists.append(panel);
+  editors.set(key,{label,count,list});
+}
+
+createListEditor('blacklist','黑名单');
+createListEditor('whitelist','白名单');
+function syncPolicy(next) {
+  policy = next;
+  mode.value = policy.mode;
+  editors.forEach((_,key)=>updateRowList(key));
+}
+syncPolicy(policy);
+mode.onchange = ()=>{policy.mode=mode.value;status.textContent='访问模式已切换。';};
+document.getElementById('importPolicy').onchange = async event=>{
+  const input = event.target;
+  if (!input.files[0]) return;
+  try {
+    syncPolicy(validateAccessPolicy(JSON.parse(await input.files[0].text())));
+    status.textContent = '已导入配置。';
+  } catch (error) {
+    status.textContent = '导入失败。'+error.message;
+  } finally {
+    input.value = '';
+  }
+};
+document.getElementById('exportPolicy').onclick = ()=>{
+  const data = JSON.stringify(validateAccessPolicy(policy),null,2)+'\n';
+  const url = URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  const link = create('a');
+  link.href = url;
+  link.download = 'access-ratify.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  status.textContent = '已生成 access-ratify.json。';
+};
+</script>
+</body>
+</html>

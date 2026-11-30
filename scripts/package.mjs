@@ -5,10 +5,18 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {Script} from 'node:vm';
 import {createServiceWorker521} from './service-worker-template.mjs';
+import {accessPolicyPath,validateAccessPolicy} from '../js/access-policy.js';
 const root = fileURLToPath(new URL('../',import.meta.url));
 await import('./prepare-resources.mjs');
 const read = name => readFile(path.join(root,name));
 const json = async name => JSON.parse(await read(name));
+validateAccessPolicy(await json(accessPolicyPath));
+const accessAdminPath = 'dev/access-admin.html';
+const accessAdmin = (await read(accessAdminPath)).toString();
+const accessPolicySource = (await read('js/access-policy.js')).toString().replace(/^export\s*\{[^}]*\};\s*$/m,'').trimEnd();
+const accessPolicyMarker = /(<script id="access-policy-source">)[\s\S]*?(<\/script>)/;
+if (!accessPolicyMarker.test(accessAdmin)) throw new Error('Access 管理工具缺少共享校验代码位置。');
+await writeFile(path.join(root,accessAdminPath),accessAdmin.replace(accessPolicyMarker,(_,start,end)=>start+'\n'+accessPolicySource+'\n'+end));
 const orderedModules = [
   'js/state.js','js/data.js','js/utils/helpers.js','js/constants.js','js/model.js','js/storage.js','js/bank-store521.js','js/resources.js',
   'js/local-files52.js','js/ai-instructions52.js','js/modules/introductions.js','js/modules/page-help52.js','js/transfer.js','js/modules/journal.js','js/modules/exam-calendar.js','js/autosave.js','js/utils/validation.js','js/modules/images.js','js/modules/profile.js','js/modules/resume.js',
@@ -80,7 +88,7 @@ async function walk(relative) {
   for (const e of entries) { const p = path.posix.join(relative,e.name); if(e.isDirectory()) result.push(...await walk(p)); else result.push(p); }
   return result;
 }
-const assets = ['index.html','recovery.html','manifest.webmanifest',...await walk('css'),...await walk('js'),...await walk('data'),...await walk('assets'),...await walk('workers')].filter(name => !['data/static-resources.json','data/resources/manifest.json'].includes(name)).sort();
+const assets = ['index.html','recovery.html','manifest.webmanifest',...await walk('css'),...await walk('js'),...await walk('data'),...await walk('assets'),...await walk('workers')].filter(name => !['data/static-resources.json','data/resources/manifest.json',accessPolicyPath].includes(name)).sort();
 const hashes = {};
 const hash = createHash('sha256');
 // A lifecycle-only worker change must never write/delete the active cache.

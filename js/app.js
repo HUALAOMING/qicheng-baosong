@@ -1,6 +1,8 @@
 import {showQichengDialog} from './utils/browser-dialog.js';
 import {confirmDialog60} from './utils/confirm-dialog60.js';
 import {applyCelestialTheme, updateCelestialScene, switchCelestialView} from './celestial-motion.js';
+import {loadAccessPolicy,readAccessProfile,showAccessSetup,showAccessRestriction} from './access-gate.js';
+import {allowsAccessName} from './access-policy.js';
 import {preparePlanning60,planningPage60,bindPlanning60,refreshPlannerHome60,bindPlanClock60} from './modules/planning60.js';
 import {prepareTasks60,tasksPage60,bindTasks60} from './modules/tasks60.js';
 import {prepareFocus60,focusPage60,bindFocus60,startFocusRuntime60} from './modules/focus60.js';
@@ -519,11 +521,32 @@ function setStartupProgress(value, zh, en) {
   $('#startupStatus').textContent = tr(zh, en);
 }
 async function boot () {
-  const requestedRoute61=routeFromHash61(globalThis.location?.hash);
-  const builtins = loadBuiltinData();
-  const savedWorkspace = storage.open().then(() => storage.getCurrent({lazyAssets:true}));
+  const policyRequest = loadAccessPolicy();
   setStartupProgress(1, '正在读取本机保存的进度…', 'Reading saved progress…');
-  const [, stored] = await Promise.all([builtins, savedWorkspace]);
+  await storage.open();
+  const stored = await storage.getCurrent({lazyAssets:true});
+  ctx.state = fresh();
+  const display = stored || globalThis.QICHENG_EMBEDDED?.draft;
+  ctx.state.uiLang = display?.uiLang === 'en' ? 'en' : 'zh';
+  document.documentElement.lang = ctx.state.uiLang === 'en' ? 'en' : 'zh-CN';
+  applyCelestialTheme(display?.theme === 'obsidian' ? 'obsidian' : 'pudding');
+  const policy = await policyRequest;
+  const profile = readAccessProfile();
+  if (!profile) {
+    showAccessSetup(policy,()=>window.QichengStartup.run(async()=>{
+      await openStartupWorkspace(await storage.getCurrent({lazyAssets:true}));
+    }));
+    return;
+  }
+  if (!allowsAccessName(policy,profile.name)) {
+    showAccessRestriction();
+    return;
+  }
+  return openStartupWorkspace(stored);
+}
+async function openStartupWorkspace(stored) {
+  const requestedRoute61=routeFromHash61(globalThis.location?.hash);
+  await loadBuiltinData();
   ctx.state = fresh ();
   const embedded = globalThis.QICHENG_EMBEDDED?.draft;
   if (stored !== undefined) ctx.state = validateDraft (stored,{trustedLocal:true});

@@ -110,7 +110,11 @@ class FakeFactory {
 }
 async function setup() {
   const document=makeDocument(),factory=new FakeFactory();
+  const local = new Map([['qicheng-access-profile:qicheng-v4',JSON.stringify({
+    initialized:true,name:'Synthetic fixture',grade:'Grade 12',school:'Fixture school'
+  })]]);
   Object.assign(globalThis,{document,window:globalThis,self:globalThis,indexedDB:factory,innerWidth:1280,
+    localStorage:{getItem:key=>local.get(key)??null,setItem:(key,value)=>local.set(key,String(value)),removeItem:key=>local.delete(key)},
     FontFace:class { load(){return Promise.resolve(this);} },
     matchMedia:()=>({matches:false}),requestAnimationFrame:fn=>{fn();return 1;},
     scrollTo(){},scrollBy(){},addEventListener(){},removeEventListener(){},location:{reload(){}},

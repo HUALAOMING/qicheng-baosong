@@ -1,0 +1,11 @@
+{
+  "browser": "158.0.4370.45",
+  "passed": [
+    "open mode initializes once, trim required values, preserves deep links, and sends no profile or credentials",
+    "blacklist and whitelist update without repackaging and malformed or failed reads preserve restrictions",
+    "regular tablet, solid and low-performance modes in compatibility startup; denied first setup writes no identity",
+    "real 6.0.2 upgrade requires setup, restricted export preserves old learning data, and full import leaves access identity intact",
+    "active Service Worker sees live policy changes, offline reload respects last valid policy, and first offline setup uses the bundled policy",
+    "standalone developer tool imports, edits, removes, deduplicates and exports both lists over file URL without network"
+  ]
+}

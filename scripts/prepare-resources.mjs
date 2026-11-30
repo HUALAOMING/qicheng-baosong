@@ -2,6 +2,7 @@ import {readFile,writeFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import {accessPolicyPath} from '../js/access-policy.js';
 const resourceRoot = fileURLToPath(new URL('../data/resources/',import.meta.url));
 // Optional one-time conversion of the already reviewed Model Test 31–45 JSON.
 // Keep every question ID, answer, explanation and supported inline emphasis verbatim.
@@ -18,7 +19,8 @@ if (process.argv[2]) {
     await writeFile(path.join(resourceRoot,id+'.json'),JSON.stringify({schemaVersion:1,bank:{id,name:'English '+section,subject:'english',section:section.toLowerCase(),version:'1.0.0'},questions},null,2)+'\n');
   }
 }
-const resourceNames=(await readdir(resourceRoot)).filter(name=>name.endsWith('.json') && name!=='manifest.json').sort();
+const resourceNames=(await readdir(resourceRoot))
+  .filter(name=>name.endsWith('.json') && name!=='manifest.json' && name!==path.basename(accessPolicyPath)).sort();
 const entries=[];
 const seen=new Set();
 for (const filename of resourceNames) {

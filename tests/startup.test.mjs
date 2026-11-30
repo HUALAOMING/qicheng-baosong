@@ -58,7 +58,11 @@ test('exported standalone HTML executes without any network imports/resources an
   document.head={appendChild(script){new vm.Script(script.textContent).runInContext(context);}};
   const window={addEventListener(){},removeEventListener(){},scrollTo(){},scrollBy(){},matchMedia:()=>({matches:false})};let network=0;
   const failures=new Map();
+  const local=new Map([['qicheng-access-profile:qicheng-v4-copy-portable-fixture',JSON.stringify({
+    initialized:true,name:'Synthetic fixture',grade:'Grade 12',school:'Fixture school'
+  })]]);
   const context=vm.createContext({window,self:window,document,HTMLElement:document.body.constructor,crypto,
+    localStorage:{getItem:key=>local.get(key)??null,setItem:(key,value)=>local.set(key,String(value))},
     sessionStorage:{setItem:(key,value)=>failures.set(key,value),removeItem:key=>failures.delete(key)},indexedDB:new FakeFactory(),innerWidth:1280,innerHeight:900,console,Blob,File,URL,DOMException,
     Uint8Array,Uint16Array,Uint32Array,Int16Array,ArrayBuffer,DataView,TextDecoder,TextEncoder,AbortController,atob,btoa,structuredClone,
     FontFace:class{load(){return Promise.resolve(this);}},navigator:{onLine:false,userAgent:'Node test harness'},location:{reload(){}},

@@ -9692,6 +9692,43 @@ body[data-theme][data-celestial-paused] :is(#celestialAtlas,.celestial-camera,.c
   #celestialAtlas { display: none; }
 }
 </style>
+<style data-source="css/access.css">.access-screen {
+  display:grid;
+  align-items:center;
+  justify-items:start;
+  min-height:100vh;
+  box-sizing:border-box;
+  width:min(100%,75rem);
+  margin-inline:auto;
+  padding:var(--qc-space-7) clamp(1rem,5vw,4rem);
+}
+body[data-celestial-route="access"] {transition:none;}
+body[data-celestial-solid] .access-screen {justify-items:center;}
+.access-panel {
+  width:min(100%,30rem);
+  padding:clamp(1.25rem,4vw,2.5rem);
+  background:var(--qc-surface);
+  border:1px solid var(--qc-line);
+  border-radius:var(--qc-radius-dialog);
+}
+.access-panel h1 {
+  margin:0;
+  font-size:var(--qc-text-title);
+  font-weight:var(--qc-weight-strong);
+  line-height:var(--qc-leading-title);
+}
+.access-panel h1:focus {outline:none;}
+.access-note {margin:var(--qc-space-3) 0 var(--qc-space-5);color:var(--qc-text-secondary);}
+.access-form {display:grid;gap:var(--qc-space-4);}
+.access-form .qc-button {justify-self:start;margin-top:var(--qc-space-2);}
+.access-panel .qc-error {margin:0;}
+.access-panel p.qc-error:not(:empty) {margin-top:var(--qc-space-2);}
+.access-panel p.qc-error:empty {display:none;}
+.access-actions {display:flex;flex-wrap:wrap;gap:var(--qc-space-2);}
+@media(max-width:56rem) {
+  .access-screen {justify-items:center;}
+}
+</style>
 <style data-source="css/compat.css">/* Browser fallbacks apply only where the native feature is unavailable. */
 dialog:not([open]) { display: none; }
 html[data-inert-fallback] [inert]:not(body) { pointer-events: none; user-select: none; }
@@ -34169,6 +34206,192 @@ const UI_THEMES3 = [
 
 
 
+
+
+
+
+
+
+function readAccessValue(key, validate) {
+  try {
+    return validate(JSON.parse(localStorage.getItem(key)));
+  } catch {
+    return null;
+  }
+}
+
+function localAccessProfileKey() {
+  return 'qicheng-access-profile:' + DATABASE_NAME;
+}
+
+function readAccessProfile() {
+  return readAccessValue(localAccessProfileKey(), profile => {
+    if (profile?.initialized !== true ||
+        !['name','grade','school'].every(field=>normalizeAccessName(profile[field]))) return null;
+    return profile;
+  });
+}
+
+async function loadAccessPolicy() {
+  // Portable documents keep their existing fully local startup contract.
+  if (globalThis.QICHENG_STATIC) return initialAccessPolicy;
+  const url = new URL(accessPolicyPath,document.baseURI);
+  const cacheKey = 'qicheng-access-policy:' + url.pathname;
+  const fallback = () => readAccessValue(cacheKey,validateAccessPolicy) || initialAccessPolicy;
+  if (navigator.onLine === false) return fallback();
+  url.searchParams.set('_',String(Date.now()));
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(),3500);
+  try {
+    const response = await fetch(url,{
+      cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal
+    });
+    if (!response.ok) return fallback();
+    const policy = validateAccessPolicy(await response.json());
+    try { localStorage.setItem(cacheKey,JSON.stringify(policy)); }
+    catch { /* Apply the validated policy for this launch even if disk storage is full. */ }
+    return policy;
+  } catch {
+    return fallback();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function accessScreen(state,title,message) {
+  const main = document.createElement('main');
+  main.className = 'qc-scope access-screen';
+  main.dataset.accessScreen = state;
+  const panel = document.createElement('section');
+  panel.className = 'access-panel';
+  const heading = document.createElement('h1');
+  heading.id = 'accessHeading';
+  heading.tabIndex = -1;
+  heading.textContent = title;
+  panel.setAttribute('aria-labelledby',heading.id);
+  const intro = document.createElement('p');
+  intro.className = 'access-note';
+  intro.textContent = message;
+  const status = document.createElement('p');
+  status.className = 'qc-error';
+  status.setAttribute('role','status');
+  panel.append(heading,intro);
+  main.append(panel);
+  document.getElementById('app').replaceChildren(main);
+  updateCelestialScene('access', main);
+  heading.focus();
+  return {panel,status};
+}
+
+function showAccessRestriction(startOver) {
+  const {panel,status} = accessScreen('restricted',tr('访问受限','Access restricted'),
+    tr('当前无法进入学习空间。你仍可导出本机学习资料。','The study space is unavailable. You can still export your local study data.'));
+  const actions = document.createElement('div');
+  actions.className = 'access-actions';
+  const exportButton = qcButton({label:tr('导出本机学习资料','Export local study data'),variant:'primary',
+    async onClick() {
+      exportButton.disabled = true;
+      status.textContent = '';
+      try {
+        const backup = await captureBackup60('访问受限时导出本机资料');
+        download(JSON.stringify(backup),'application/json','启程-完整备份.json');
+      } catch {
+        status.textContent = tr('无法读取本机备份，请重试。','Could not read the local backup. Try again.');
+      } finally {
+        exportButton.disabled = false;
+      }
+    }});
+  actions.append(exportButton,qcButton({label:tr('重新检查访问权限','Check access again'),onClick:()=>location.reload()}));
+  if (startOver) actions.append(qcButton({label:tr('返回填写','Back to setup'),variant:'quiet',onClick:startOver}));
+  panel.append(actions,status);
+}
+
+function showAccessSetup(policy,continueStartup,values = {}) {
+  const {panel,status} = accessScreen('setup',tr('初始化个人学习空间','Set up your study space'),
+    tr('姓名用于在本机检查访问权限。姓名、年级和学校均保存在此浏览器中。','Your browser checks access using your name. Your name, grade and school stay in this browser.'));
+  const form = document.createElement('form');
+  form.className = 'access-form';
+  form.autocomplete = 'off';
+  const fields = [
+    ['name',tr('姓名','Name')],
+    ['grade',tr('年级','Grade')],
+    ['school',tr('学校','School')]
+  ].map(([name,label])=>qcField({name,label,value:values[name] || ''}));
+  fields.forEach(field=>{
+    field.control.required = true;
+    field.control.addEventListener('input',()=>field.setError());
+    form.append(field.element);
+  });
+  const submit = qcButton({label:tr('进入学习空间','Open study space'),variant:'primary'});
+  submit.type = 'submit';
+  form.append(submit,status);
+  panel.append(form);
+  form.onsubmit = event => {
+    event.preventDefault();
+    const entered = Object.fromEntries(fields.map(({control})=>[control.name,control.value.trim()]));
+    const invalid = fields.find(({control})=>!entered[control.name]);
+    if (invalid) {
+      invalid.setError(tr('请填写此项。','Fill in this field.'));
+      invalid.control.focus();
+      return;
+    }
+    const existing = readAccessProfile();
+    const profile = existing || {...entered,initialized:true};
+    if (!allowsAccessName(policy,profile.name)) {
+      showAccessRestriction(existing ? undefined : ()=>showAccessSetup(policy,continueStartup,entered));
+      return;
+    }
+    if (!existing) {
+      try { localStorage.setItem(localAccessProfileKey(),JSON.stringify(profile)); }
+      catch {
+        status.textContent = tr('无法保存本机资料。请允许此网站使用浏览器存储后重试。',
+          'Could not save your details. Allow browser storage for this site and try again.');
+        return;
+      }
+    }
+    submit.disabled = true;
+    continueStartup();
+  };
+}
+
+
+
+const accessPolicyPath = 'data/resources/access-ratify.json';
+const accessPolicyModes = ['open','blacklist','whitelist'];
+const initialAccessPolicy = Object.freeze({
+  mode:'open', blacklist:Object.freeze([]), whitelist:Object.freeze([])
+});
+
+function normalizeAccessName(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function validateAccessPolicy(value) {
+  if (!value || !accessPolicyModes.includes(value.mode) ||
+      !Array.isArray(value.blacklist) || !Array.isArray(value.whitelist)) {
+    throw new Error('访问配置格式无效。');
+  }
+  const clean = {mode:value.mode,blacklist:[],whitelist:[]};
+  for (const list of ['blacklist','whitelist']) {
+    const names = value[list].map(normalizeAccessName);
+    if (names.some(name=>!name) || new Set(names).size !== names.length) {
+      throw new Error('名单包含空白、无效或重复姓名。');
+    }
+    clean[list] = names;
+  }
+  return clean;
+}
+
+function allowsAccessName(policy, value) {
+  const name = normalizeAccessName(value);
+  if (!name) return false;
+  if (policy.mode === 'open') return true;
+  if (policy.mode === 'blacklist') return !policy.blacklist.includes(name);
+  return policy.mode === 'whitelist' && policy.whitelist.includes(name);
+}
+
+
+
 // One projected chart underlies the daylight orbits and the night galaxy.
 // The chart's coordinates are illustrative, in units of its drawing plane.
 const celestialPlane = { width: 1840, height: 1240, x: 920, y: 620 };
@@ -34418,7 +34641,7 @@ function createCelestialArtwork() {
 
 
 
-const celestialFullRoutes = new Set(['home','explore','dashboard']);
+const celestialFullRoutes = new Set(['home','explore','dashboard','access']);
 const celestialFocusRoutes = new Set([
   'profile','education','statement','academics','scores','awards','experiences','practices',
   'achievements','custom','learning','self-introductions','daily-quote','classic','focus60',
@@ -49363,6 +49586,8 @@ function bind () {
 
 
 
+
+
 // 启程 · js/app.js
 
 function confirmAction(title, message, label=tr('确认','Confirm'), {danger=true}={}) {
@@ -49834,11 +50059,32 @@ function setStartupProgress(value, zh, en) {
   $('#startupStatus').textContent = tr(zh, en);
 }
 async function boot () {
-  const requestedRoute61=routeFromHash61(globalThis.location?.hash);
-  const builtins = loadBuiltinData();
-  const savedWorkspace = storage.open().then(() => storage.getCurrent({lazyAssets:true}));
+  const policyRequest = loadAccessPolicy();
   setStartupProgress(1, '正在读取本机保存的进度…', 'Reading saved progress…');
-  const [, stored] = await Promise.all([builtins, savedWorkspace]);
+  await storage.open();
+  const stored = await storage.getCurrent({lazyAssets:true});
+  ctx.state = fresh();
+  const display = stored || globalThis.QICHENG_EMBEDDED?.draft;
+  ctx.state.uiLang = display?.uiLang === 'en' ? 'en' : 'zh';
+  document.documentElement.lang = ctx.state.uiLang === 'en' ? 'en' : 'zh-CN';
+  applyCelestialTheme(display?.theme === 'obsidian' ? 'obsidian' : 'pudding');
+  const policy = await policyRequest;
+  const profile = readAccessProfile();
+  if (!profile) {
+    showAccessSetup(policy,()=>window.QichengStartup.run(async()=>{
+      await openStartupWorkspace(await storage.getCurrent({lazyAssets:true}));
+    }));
+    return;
+  }
+  if (!allowsAccessName(policy,profile.name)) {
+    showAccessRestriction();
+    return;
+  }
+  return openStartupWorkspace(stored);
+}
+async function openStartupWorkspace(stored) {
+  const requestedRoute61=routeFromHash61(globalThis.location?.hash);
+  await loadBuiltinData();
   ctx.state = fresh ();
   const embedded = globalThis.QICHENG_EMBEDDED?.draft;
   if (stored !== undefined) ctx.state = validateDraft (stored,{trustedLocal:true});

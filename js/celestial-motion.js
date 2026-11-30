@@ -1,6 +1,6 @@
 import {createCelestialArtwork} from './celestial-atlas.js';
 
-const celestialFullRoutes = new Set(['home','explore','dashboard']);
+const celestialFullRoutes = new Set(['home','explore','dashboard','access']);
 const celestialFocusRoutes = new Set([
   'profile','education','statement','academics','scores','awards','experiences','practices',
   'achievements','custom','learning','self-introductions','daily-quote','classic','focus60',
