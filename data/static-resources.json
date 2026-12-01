@@ -1,6 +1,6 @@
 {
-  "revision": "2e9bafcc26b4",
-  "appVersion": "6.1.0",
+  "revision": "df6f386f9d76",
+  "appVersion": "6.1.1",
   "mandatoryUpdate": true,
   "assets": [
     "assets/editable-template.html",
@@ -214,7 +214,7 @@
     "workers/json-worker.js"
   ],
   "hashes": {
-    "assets/editable-template.html": "2a367c2da4c50f521018bb53779fed458a8e0fc0bc1734573b02708484bcd84b",
+    "assets/editable-template.html": "ca1b2cab7cab128a2a89d5ad76f50228438a7550c73d3040e6f64d599496cd30",
     "assets/fonts/cjk.ttf": "ee38813ea00c3e32add4268fff7fff9e39417b4913cb13be2415164a47807cc2",
     "assets/fonts/latin.ttf": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280",
     "assets/icons/apple-touch-icon.png": "93d6cdf4393012dc9d70987d25908d6eae661840fcff9d3e4ddc7bc4a654c5fd",
@@ -330,7 +330,7 @@
     "data/universities.json": "bb84de33a514b3be7f7d30f82e5d8945ee6d7f0d6a3852e5c428d3fad5f8e370",
     "data/university-dates.json": "e59c4ae0a533dd88149624bdb717415ea1968e973999718d304b193a265b2a53",
     "data/university-exams.json": "ce3f568cde982b492b3bf20d1b98ed25ad121e0d487465843371a54a208d2f50",
-    "index.html": "1f4bcd66477ab60cb31309c4c5615186ca64cacbfa66fe1023bbe90fa850ec45",
+    "index.html": "cbecc2b3409c02971fad25d51edad1706c74aba8a42334dcf8f3fd0342e4d977",
     "js/access-gate.js": "831e0f36c845312ade13fbdc6e1ad1a4644d08f8c559242b8caf9b1418708873",
     "js/access-policy.js": "b6f25a43d803ec93bb2c6f0209759af7ba983688bdaafe3466a0e350c1a5a212",
     "js/ai-instructions52.js": "1c8eb3781bb25b136703607570ecc92e24018bc2a2256f9736a84c68ad3a35dc",
@@ -342,7 +342,7 @@
     "js/celestial-atlas.js": "d90fe6fad369431616b60f528b53765f581cee3c69a789de32eae1778fe24213",
     "js/celestial-motion.js": "f5e0f8ff6535918b789f06c049066e66f876db172be1bc0b522be0d34e0ed3fe",
     "js/compat.js": "2f8715c8424aed798ccae52017d20ef4a6b566785190ca1685d77c8b63278a32",
-    "js/constants.js": "2cbc5834b8fa698e2cbae832163a327d018712fb93162d3b4b7873f4a9f0dfc0",
+    "js/constants.js": "4bb1d2c3fb4a6e1e0a271094f76deee4bc28061af47538f610faba3937a9f328",
     "js/crop-editor532.js": "2ff4b4d510372e858d8550902c637d52c9b270e6e9318e9de41c581b43b81c3c",
     "js/crop-geometry532.js": "86cbd8089139d1d86ba9a5a07becad0fbbf4ba974b14f38d7d7378e42595ead7",
     "js/data.js": "1fd3ca5ae27b247eaab50c697f936592b0b4c2a7c5b28d99cd111a5e8ed9fc7d",
@@ -421,7 +421,7 @@
     "js/utils/validation.js": "4393057d30d9fded5e26d0166833ad8c1d42d14ab534beb650029f8bff1e6b1e",
     "js/workbench-data60.js": "d138ed897ee509cdf7821a38ae97e6df501649f3f21a31b0a7bf06e9ca0bf8dd",
     "manifest.webmanifest": "738243c7f2a925e01720cb213506d03cb684e6094691a7b52f06760c0f72b922",
-    "recovery.html": "e6bee4277c50a8eceac51ca4ef73ac56f6765194cddcd3ac21ba6946acc67d80",
+    "recovery.html": "8af4f9ea1966ae8805632a54271075d91c53ce3ccd97cfa98547379ea56bbf81",
     "workers/json-worker.js": "174083d446d766073963e0b05537d7433a146f1b1032a8282dda9cc87ac5bcdc"
   }
 }

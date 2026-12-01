@@ -1,5 +1,8 @@
 {
-  "mode": "open",
-  "blacklist": [],
+  "mode": "blacklist",
+  "blacklist": [
+    "陈文迪",
+    "罗民松川"
+  ],
   "whitelist": []
 }
