@@ -328,22 +328,15 @@ function mountNavigation61(content) {
     const breadcrumb=qcBreadcrumb({
       items:path,label:tr('页面路径','Page path'),overflowLabel:tr('展开上级路径','Show parent paths'),
       onNavigate:item=>go3(item.route),
-      onBack:()=>globalThis.history.back(),
       onUp:item=>go3(item.route)
     });
     breadcrumb.element.classList.add('app-breadcrumb61');
-    const canGoBack=historyEntry61?.index>0;
-    const hasParent=path.length>1;
-    if(canGoBack||hasParent) {
+    // Settings categories share one page and their own section navigation.
+    if(path.length>1&&!route.startsWith('settings:')) {
       const actions=document.createElement('div');actions.className='app-path-actions61';
-      const back=qcButton({label:tr('返回','Back'),icon:'back',disabled:!canGoBack,onClick:()=>breadcrumb.back()});
-      back.title=tr('返回上一页面','Back to the previous page');
-      actions.append(back);
-      if(hasParent) {
-        const up=qcButton({label:tr('上一级','Up'),icon:'up',onClick:()=>breadcrumb.up()});
-        up.title=tr('返回上一级','Go to the parent page');
-        actions.append(up);
-      }
+      const up=qcButton({label:tr('上一级','Up'),icon:'up',onClick:()=>breadcrumb.up()});
+      up.title=tr('返回上一级','Go to the parent page');
+      actions.append(up);
       pathHost.append(actions);
     }
     pathHost.append(breadcrumb.element);

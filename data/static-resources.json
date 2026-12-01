@@ -1,5 +1,5 @@
 {
-  "revision": "df6f386f9d76",
+  "revision": "a2e728828fd1",
   "appVersion": "6.1.1",
   "mandatoryUpdate": true,
   "assets": [
@@ -214,7 +214,7 @@
     "workers/json-worker.js"
   ],
   "hashes": {
-    "assets/editable-template.html": "ca1b2cab7cab128a2a89d5ad76f50228438a7550c73d3040e6f64d599496cd30",
+    "assets/editable-template.html": "e87676d2b8cf93dbb0b29491ac18303fe39ee04a1c1447f6ec4db1ccc7488fa2",
     "assets/fonts/cjk.ttf": "ee38813ea00c3e32add4268fff7fff9e39417b4913cb13be2415164a47807cc2",
     "assets/fonts/latin.ttf": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280",
     "assets/icons/apple-touch-icon.png": "93d6cdf4393012dc9d70987d25908d6eae661840fcff9d3e4ddc7bc4a654c5fd",
@@ -294,7 +294,7 @@
     "css/learning53.css": "a39a0a25687e9f08cc65d8602830ca0b28af63e78f85bfc2416f7a459e242c04",
     "css/local52.css": "389dbaf8d9f89ecf56ae4e3c6e81fb6116b4a4652b0f7d1aa157f78563de6da5",
     "css/materials54.css": "e14e69490efe92900591117fb37862d8c3176a1ce663742a656643beb56b07ac",
-    "css/navigation61.css": "6616a0cb79f3cc8b74944a8dc46f1e0c9153c18cd426f0e8a7800c5989c71a6d",
+    "css/navigation61.css": "60b88b811b00e851bfbb24380a11e3c353249a2912b7fd341d1b43bd357da57b",
     "css/planning60.css": "1f456b6793669854f83e5a746b54e7df124061f1979ac09b017afebbb2861325",
     "css/polish52.css": "edb37f2e9864f8b53b7327574f8fbdb16e6a1e8b14f6e83daf05c1ac2a046d7c",
     "css/pwa.css": "38ca09f347cdcb70ccf1fb11a26644ca4b4535de73009572597f933c79e01315",
@@ -334,7 +334,7 @@
     "js/access-gate.js": "831e0f36c845312ade13fbdc6e1ad1a4644d08f8c559242b8caf9b1418708873",
     "js/access-policy.js": "b6f25a43d803ec93bb2c6f0209759af7ba983688bdaafe3466a0e350c1a5a212",
     "js/ai-instructions52.js": "1c8eb3781bb25b136703607570ecc92e24018bc2a2256f9736a84c68ad3a35dc",
-    "js/app.js": "9c685825a66a4e68e314d2e68fe7ff99acbbcf8d7bd26cf9a09b77935d6bab1a",
+    "js/app.js": "52925955ccfa0c2aed9cb3eb5cbcf96890acfdca3b01cc2001bfb7117ec40830",
     "js/autosave.js": "74b910cf583bde62aa4fa50eaf6d928fd85c8efa48cf1f54d7301b75f287661f",
     "js/backup.js": "19575cb2cf2f9802eb5a5f7ca22d3ba4550e19bb1460ea1f154a57048e871b2f",
     "js/bank-store521.js": "4973ee51f66dc07458aac9d521442630e6b0547f205f7a7658a1a51833277c18",

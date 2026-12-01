@@ -28,7 +28,6 @@
 .app-breadcrumb61 li:last-child {min-width:24%;}
 .app-path-actions61 {display:flex;flex:none;gap:var(--qc-space-1);}
 .app-path-actions61 .qc-button {padding-inline:var(--qc-space-2);white-space:nowrap;border-color:var(--qc-line);}
-.app-path-actions61 .qc-button:disabled {border-color:transparent;}
 .qc-section-nav61 {
   display:flex;
   flex-wrap:wrap;

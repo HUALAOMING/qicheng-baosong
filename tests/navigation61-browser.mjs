@@ -77,7 +77,7 @@ try{
   await check('Direct entry works and separates the actual previous page from its parent',async()=>{
     await go('dashboard');
     await go('calendar');
-    await page.getByRole('button',{name:'返回',exact:true}).click();
+    await page.evaluate(()=>history.back());
     await page.waitForFunction(()=>ResumeStudio.getState().route==='dashboard');
     await go('calendar');
     await page.getByRole('button',{name:'上一级',exact:true}).click();
@@ -86,7 +86,7 @@ try{
     await page.getByRole('link',{name:'学习与资源',exact:true}).waitFor();
     assert.equal(await path(),'学习与资源');
   });
-  await check('Two-level paths expose independent back and parent actions, including on tablet',async()=>{
+  await check('Only section subpages expose an Up button, including on tablet',async()=>{
     const controls=page.locator('[data-app-path61] .app-path-actions61');
     const back=controls.getByRole('button',{name:'返回',exact:true});
     const up=controls.getByRole('button',{name:'上一级',exact:true});
@@ -94,12 +94,20 @@ try{
     await go('profile');
     await page.reload();
     await ready();
-    await back.click();
+    assert.equal(await back.count(),0);
+    await page.evaluate(()=>history.back());
     await page.waitForFunction(()=>ResumeStudio.getState().route==='dashboard');
+    for(const route of ['home','explore','settings','settings:learning']){
+      await go(route);
+      assert.equal(await controls.count(),0);
+    }
+    await go('quiz');
+    await up.click();
+    await page.waitForFunction(()=>ResumeStudio.getState().route==='explore');
     await go('profile');
     await page.setViewportSize({width:820,height:1180});
     try{
-      assert.equal(await back.isEnabled(),true);
+      assert.equal(await controls.getByRole('button').count(),1);
       await up.click();
       await page.waitForFunction(()=>ResumeStudio.getState().route==='information');
       for(const [route,icon] of [['explore','learning'],['resumes','content']]){
@@ -113,7 +121,7 @@ try{
     try{
       await direct.goto(base+'/#route=education');
       await direct.waitForFunction(()=>window.ResumeStudio?.getState().route==='education');
-      assert.equal(await direct.getByRole('button',{name:'返回',exact:true}).isDisabled(),true);
+      assert.equal(await direct.getByRole('button',{name:'返回',exact:true}).count(),0);
       await direct.getByRole('button',{name:'上一级',exact:true}).click();
       await direct.waitForFunction(()=>ResumeStudio.getState().route==='information');
     }finally{await direct.close();}
@@ -197,7 +205,7 @@ try{
     await page.locator('#globalSearchForm53').evaluate(form=>form.requestSubmit());
     await page.locator('[data-search-result53]').filter({hasText:'面试英文版'}).first().click();
     await page.waitForFunction(id=>ResumeStudio.getState().route==='files:item/'+id,fileId);
-    await page.getByRole('button',{name:'返回',exact:true}).click();
+    await page.evaluate(()=>history.back());
     await page.locator('#globalSearchInput53').waitFor();
     assert.equal(await page.locator('#globalSearchInput53').inputValue(),'面试英文版');
     await page.keyboard.press('Escape');
