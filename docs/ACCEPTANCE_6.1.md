@@ -35,6 +35,7 @@ Edge Gallery 20 组及星图 6 组通过。使用桌面、笔记本和常规平�
 
 ## 发布
 
-- 正式构建 [v6.1.0](https://github.com/HUALAOMING/qicheng-baosong/commit/v6.1.0) · [GitHub Pages](https://hualaoming.github.io/qicheng-baosong/)
+- 2026-12-01 已快进发布至 `main` 并建立正式标签 `v6.1.0`。GitHub Pages 的构建和部署均成功。[正式提交 1bcc2f8](https://github.com/HUALAOMING/qicheng-baosong/commit/1bcc2f8f8548444a923704c6491ca308a191f055) · [v6.1.0](https://github.com/HUALAOMING/qicheng-baosong/tree/v6.1.0) · [Pages 部署](https://github.com/HUALAOMING/qicheng-baosong/actions/runs/46682345578)
+- 线上清单确认 6.1.0、`11a38cf8ebb7`、`mandatoryUpdate: true`。首页、恢复页、Worker、安装清单和代表性样式及脚本与正式构建的 SHA-256 一致。[打开启程](https://hualaoming.github.io/qicheng-baosong/)
 - 正式授权文件位于 `data/resources/access-ratify.json`。[配置文件](https://hualaoming.github.io/qicheng-baosong/data/resources/access-ratify.json)
-- 本地验收已通过。部署及原地址升级结果在上线验证后补录。
+- 部署前在独立的持久化 Edge 配置安装线上 6.0.2，确认旧 Worker 已控制页面后保存合成资料和学习记录。部署后正常打开同一地址即自动升级，无更新按钮交互。新版本保留两条记录，读取正式名单，按顺序显示初始化和更新公告，进入首页、练习、题库及外观设置。离线重启仍可进入 6.1.0，已完成的初始化和已关闭的公告均不重复出现。可复查 [验收脚本](../tests/release61-live-browser.mjs)。
