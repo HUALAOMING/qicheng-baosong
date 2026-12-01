@@ -45,7 +45,7 @@ function applyCelestialTheme(theme) {
 
 function celestialMotionLimited() {
   return celestialAppearance.low || document.hidden || celestialScene?.pageHidden || celestialScene?.reduced.matches ||
-    celestialScene?.lowDevice || window.QichengStartup?.effective === 'compat';
+    window.QichengStartup?.effective === 'compat';
 }
 
 function mountCelestialScene(mount) {
@@ -63,9 +63,10 @@ function mountCelestialScene(mount) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const forcedColors = matchMedia('(forced-colors: active)');
   const pointer = matchMedia('(pointer: fine)');
-  const lowDevice = (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4)
+  const lightweight = (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4)
     || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
-  const scene = {mount,camera,parallax,drift,comet,reduced,forcedColors,pointer,lowDevice,
+  const scene = {mount,camera,parallax,drift,comet,reduced,forcedColors,pointer,lightweight,
+    frameInterval:lightweight ? 60 : 30,
     frame:null,last:null,seconds:0,homeSeconds:0,x:0,y:0,tracking:false};
   for (const media of [reduced,forcedColors,pointer]) {
     if (media.addEventListener) media.addEventListener('change', syncCelestialScene);
@@ -77,8 +78,8 @@ function mountCelestialScene(mount) {
   return scene;
 }
 
-function nextCelestialComet() {
-  return 20 + Math.random() * 25;
+function nextCelestialComet(first = false) {
+  return first ? 4 + Math.random() * 3 : 10 + Math.random() * 8;
 }
 
 function paintCelestialComet(scene) {
@@ -138,8 +139,8 @@ function tickCelestialScene(now) {
   if (!scene.active) return;
   if (scene.last === null) scene.last = now;
   const delta = now - scene.last;
-  // Update orbit samples at roughly 30 Hz. The camera uses its own compositor clock.
-  if (delta >= 30) {
+  // Sample orbits more sparsely on modest devices. The camera uses its own compositor clock.
+  if (delta >= scene.frameInterval) {
     const seconds = Math.min(delta, 90) / 1000;
     scene.seconds += seconds;
     scene.last = now;
@@ -171,7 +172,7 @@ function syncCelestialScene() {
   const solid = celestialAppearance.solid;
   body.toggleAttribute?.('data-celestial-solid', solid);
   body.toggleAttribute?.('data-celestial-paused', Boolean(limited));
-  body.toggleAttribute?.('data-celestial-low-power', Boolean(celestialAppearance.low || scene?.lowDevice));
+  body.toggleAttribute?.('data-celestial-low-power', celestialAppearance.low);
   const color = solid
     ? (body.dataset.theme === 'obsidian' ? '#17181b' : '#f7f6f2')
     : (body.dataset.theme === 'obsidian' ? '#080f23' : '#f8f5ed');
@@ -191,7 +192,7 @@ function syncCelestialScene() {
     clearCelestialComet(scene);
     if (home) {
       scene.homeSeconds = 0;
-      scene.nextComet = nextCelestialComet();
+      scene.nextComet = nextCelestialComet(true);
     }
     scene.home = home;
   }
@@ -215,7 +216,7 @@ function syncCelestialScene() {
     scene.mount.append(scene.camera,scene.comet);
     scene.mount.dataset.ready = 'true';
   }
-  trackCelestialPointer(scene, active && scene.pointer.matches);
+  trackCelestialPointer(scene, active && !scene.lightweight && scene.pointer.matches);
   if (active && !scene.active) {
     scene.active = true;
     scene.frame = requestAnimationFrame(tickCelestialScene);

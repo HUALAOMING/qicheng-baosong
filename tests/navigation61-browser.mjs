@@ -86,6 +86,50 @@ try{
     await page.getByRole('link',{name:'学习与资源',exact:true}).waitFor();
     assert.equal(await path(),'学习与资源');
   });
+  await check('Two-level paths expose independent back and parent actions, including on tablet',async()=>{
+    const controls=page.locator('[data-app-path61] .app-path-actions61');
+    const back=controls.getByRole('button',{name:'返回',exact:true});
+    const up=controls.getByRole('button',{name:'上一级',exact:true});
+    await go('dashboard');
+    await go('profile');
+    await page.reload();
+    await ready();
+    await back.click();
+    await page.waitForFunction(()=>ResumeStudio.getState().route==='dashboard');
+    await go('profile');
+    await page.setViewportSize({width:820,height:1180});
+    try{
+      assert.equal(await back.isEnabled(),true);
+      await up.click();
+      await page.waitForFunction(()=>ResumeStudio.getState().route==='information');
+      for(const [route,icon] of [['explore','learning'],['resumes','content']]){
+        const glyph=await page.locator('.sidebar3 [data-go3="'+route+'"] path').getAttribute('d');
+        assert.equal(glyph,await page.evaluate(async name=>(await import('/js/ui-icons.js')).qcIconPaths[name],icon));
+      }
+      await page.getByRole('link',{name:'个人基本信息',exact:true}).click();
+      await page.screenshot({path:out+'/profile-path-tablet.png'});
+    }finally{await page.setViewportSize({width:1440,height:950});}
+    const direct=await context.newPage();
+    try{
+      await direct.goto(base+'/#route=education');
+      await direct.waitForFunction(()=>window.ResumeStudio?.getState().route==='education');
+      assert.equal(await direct.getByRole('button',{name:'返回',exact:true}).isDisabled(),true);
+      await direct.getByRole('button',{name:'上一级',exact:true}).click();
+      await direct.waitForFunction(()=>ResumeStudio.getState().route==='information');
+    }finally{await direct.close();}
+  });
+  await check('The update prompt can be clicked above the standard and resume toolbars',async()=>{
+    const prompt=page.locator('[data-pwa-offer]');
+    for(const route of ['profile','resume-review:'+await page.evaluate(()=>ResumeStudio.getState().versions[0].id)]){
+      await go(route);
+      await prompt.evaluate(element=>{element.hidden=false;element.querySelector('[data-pwa-offer-title]').textContent='测试更新';});
+      assert.ok(await prompt.evaluate(element=>{
+        const bounds=element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(bounds.left+15,bounds.top+15));
+      }));
+    }
+    await prompt.evaluate(element=>{element.hidden=true;});
+  });
   await check('Navigation retains pending profile input and active quiz answer drafts',async()=>{
     await go('profile');
     await page.locator('[data-bind="profile.name"]').fill('Phase II 合成同学');

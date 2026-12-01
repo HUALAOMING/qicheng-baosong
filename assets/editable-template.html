@@ -5623,16 +5623,25 @@ body[data-theme=obsidian] .preflight3 li.suggestion{
   .nav-mobile-open .sidebar3{
     transform:translateX(0)
   }
-  .nav-mobile-open .nav-backdrop{
+  .nav-backdrop{
     display:block;
     position:fixed;
     inset:0;
     background:#10203266;
-    backdrop-filter:blur(3px);
     border:0;
     border-radius:0;
     padding:0;
-    z-index:80
+    z-index:80;
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transition:opacity .22s ease,visibility 0s linear .22s
+  }
+  .nav-mobile-open .nav-backdrop{
+    opacity:1;
+    visibility:visible;
+    pointer-events:auto;
+    transition-delay:0s
   }
   .page-content3{
     padding:27px 23px 40px
@@ -6167,7 +6176,7 @@ body[data-theme=obsidian] .preflight3 li.suggestion{
   position:fixed;
   top:calc(env(safe-area-inset-top,0px) + 12px);
   right:calc(env(safe-area-inset-right,0px) + 12px);
-  z-index:50;
+  z-index:300; /* Above the workbench and resume toolbars. */
   width:min(360px,calc(100% - 24px));
   padding:16px;
   border:1px solid var(--line);
@@ -7307,7 +7316,7 @@ body[data-theme=blue] .home-beta{--home-surface:linear-gradient(135deg,#fffffffa
 @media(max-width:600px){.home-beta .home-status-board{padding:20px 16px}.home-beta .home-status-day strong{max-width:2em;min-height:3em;line-height:1.5;text-wrap:balance}}
 @media(max-width:900px){.sidebar-close50{display:grid;place-items:center;position:absolute;top:22px;right:12px;width:44px;min-height:44px;padding:10px;background:transparent;border-color:transparent;border-radius:12px}.sidebar-close50 svg{width:21px;height:21px}.sidebar3 .brand3{padding-right:40px}.sidebar-close50:active{background:var(--soft)}}
 /* Touch surfaces keep the gloss through gradients rather than repeated GPU blur layers. */
-@media(pointer:coarse),(max-width:900px){.shell3,.sidebar3{transition:none!important}.home-beta button,.explore-book,.nav-sub,.nav-group-toggle{transition:none!important}.home-beta button:hover,.explore-book:hover{transform:none!important}body[data-theme=obsidian]{background-attachment:scroll}body[data-theme=obsidian] .sidebar3{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1b1b20}body[data-theme=obsidian] .topbar3{backdrop-filter:none;-webkit-backdrop-filter:none;background:#17171df7}body[data-theme=obsidian] .home-beta .home-goal,body[data-theme=obsidian] .home-beta .home-goal+.home-goal,body[data-theme=obsidian] .home-beta .home-quote,body[data-theme=obsidian] .home-beta .home-progress-grid,body[data-theme=obsidian] .quiz-dashboard{backdrop-filter:none;-webkit-backdrop-filter:none;background:radial-gradient(ellipse 125% 48% at 20% -10%,#ffd0a51c,transparent 80%),linear-gradient(145deg,#302b2d,#222127 75%,#2c272a)}.order-drag-float{box-shadow:0 8px 25px #0003}}
+@media(pointer:coarse),(max-width:900px){.shell3{transition:none!important}.home-beta button,.explore-book,.nav-sub,.nav-group-toggle{transition:none!important}.home-beta button:hover,.explore-book:hover{transform:none!important}body[data-theme=obsidian]{background-attachment:scroll}body[data-theme=obsidian] .sidebar3{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1b1b20}body[data-theme=obsidian] .topbar3{backdrop-filter:none;-webkit-backdrop-filter:none;background:#17171df7}body[data-theme=obsidian] .home-beta .home-goal,body[data-theme=obsidian] .home-beta .home-goal+.home-goal,body[data-theme=obsidian] .home-beta .home-quote,body[data-theme=obsidian] .home-beta .home-progress-grid,body[data-theme=obsidian] .quiz-dashboard{backdrop-filter:none;-webkit-backdrop-filter:none;background:radial-gradient(ellipse 125% 48% at 20% -10%,#ffd0a51c,transparent 80%),linear-gradient(145deg,#302b2d,#222127 75%,#2c272a)}.order-drag-float{box-shadow:0 8px 25px #0003}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){body[data-theme=obsidian] .home-beta .home-goal,body[data-theme=obsidian] .home-beta .home-goal+.home-goal,body[data-theme=obsidian] .home-beta .home-quote,body[data-theme=obsidian] .home-beta .home-progress-grid{backdrop-filter:none;-webkit-backdrop-filter:none;background:#29272c}.home-beta .home-goal:after,.home-beta .home-quote:after,.home-beta .home-progress-grid:after{display:none}}
 @media(prefers-reduced-motion:reduce){.page-content3,.shell3,.sidebar3,.learning-utilities>*{animation:none!important;transition:none!important}}
 </style>
@@ -8199,11 +8208,11 @@ dialog.startup-choices52 { border-radius: var(--radius); overflow: auto; }
   body[data-theme] :is(.main3 .panel, .home-beta .home-goal, .stage-overview60, .settings-section, dialog) {
     transition: background-color var(--celestial-theme-duration, 680ms) ease, border-color var(--celestial-theme-duration, 680ms) ease;
   }
-  body[data-theme] :is(button, a.file-button) {
+  body[data-theme] :is(button, a.file-button):where(:not(.nav-backdrop)) {
     transition: background-color var(--celestial-hover) ease, border-color var(--celestial-hover) ease,
       color var(--celestial-hover) ease, transform var(--celestial-press) cubic-bezier(.2,.75,.25,1);
   }
-  body[data-theme] :is(button, a.file-button):active:not(:disabled):not([aria-disabled=true]) {
+  body[data-theme] :is(button, a.file-button):where(:not(.nav-backdrop)):active:not(:disabled):not([aria-disabled=true]) {
     transform: scale(.985);
   }
 }
@@ -9661,7 +9670,8 @@ body[data-celestial-paused] {
   --qc-duration-control:0ms;
   --qc-duration-panel:0ms;
 }
-body[data-theme][data-celestial-paused] :is(#celestialAtlas,.celestial-camera,.celestial-parallax,.topbar3,.sidebar3,.nav-backdrop) { transition:none; }
+body[data-celestial-paused] :is(#celestialAtlas,.celestial-camera,.celestial-parallax,.topbar3) { transition:none; }
+body[data-celestial-low-power] :is(.shell3,.sidebar3,.nav-backdrop) { transition:none; }
 
 /* The sky and the app shell stay live as the workspace surface crossfades. */
 :root[data-celestial-transition] { view-transition-name: none; }
@@ -9686,7 +9696,7 @@ body[data-theme][data-celestial-paused] :is(#celestialAtlas,.celestial-camera,.c
 
 @media (prefers-reduced-motion: reduce) {
   :root { --celestial-theme-duration: 0ms; }
-  #celestialAtlas, .celestial-camera, .celestial-parallax { transition: none; }
+  #celestialAtlas, .celestial-camera, .celestial-parallax, .nav-backdrop { transition: none; }
   ::view-transition-old(celestial-workspace), ::view-transition-new(celestial-workspace) { animation: none; }
 }
 
@@ -34309,8 +34319,8 @@ function showAccessRestriction(startOver) {
 }
 
 function showAccessSetup(policy,continueStartup,values = {}) {
-  const {panel,status} = accessScreen('setup',tr('初始化个人学习空间','Set up your study space'),
-    tr('姓名用于在本机检查访问权限。姓名、年级和学校均保存在此浏览器中。','Your browser checks access using your name. Your name, grade and school stay in this browser.'));
+  const {panel,status} = accessScreen('setup',tr('欢迎使用启程','Welcome to Qicheng'),
+    tr('请填写以下信息以继续。信息仅保存在本机，姓名用于访问校验。已有学习资料会保留。','Fill in your details to continue. Your information stays on this device. Your name is used to check access, and your existing study data is kept.'));
   const form = document.createElement('form');
   form.className = 'access-form';
   form.autocomplete = 'off';
@@ -34688,7 +34698,7 @@ function applyCelestialTheme(theme) {
 
 function celestialMotionLimited() {
   return celestialAppearance.low || document.hidden || celestialScene?.pageHidden || celestialScene?.reduced.matches ||
-    celestialScene?.lowDevice || window.QichengStartup?.effective === 'compat';
+    window.QichengStartup?.effective === 'compat';
 }
 
 function mountCelestialScene(mount) {
@@ -34706,9 +34716,10 @@ function mountCelestialScene(mount) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const forcedColors = matchMedia('(forced-colors: active)');
   const pointer = matchMedia('(pointer: fine)');
-  const lowDevice = (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4)
+  const lightweight = (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4)
     || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
-  const scene = {mount,camera,parallax,drift,comet,reduced,forcedColors,pointer,lowDevice,
+  const scene = {mount,camera,parallax,drift,comet,reduced,forcedColors,pointer,lightweight,
+    frameInterval:lightweight ? 60 : 30,
     frame:null,last:null,seconds:0,homeSeconds:0,x:0,y:0,tracking:false};
   for (const media of [reduced,forcedColors,pointer]) {
     if (media.addEventListener) media.addEventListener('change', syncCelestialScene);
@@ -34720,8 +34731,8 @@ function mountCelestialScene(mount) {
   return scene;
 }
 
-function nextCelestialComet() {
-  return 20 + Math.random() * 25;
+function nextCelestialComet(first = false) {
+  return first ? 4 + Math.random() * 3 : 10 + Math.random() * 8;
 }
 
 function paintCelestialComet(scene) {
@@ -34781,8 +34792,8 @@ function tickCelestialScene(now) {
   if (!scene.active) return;
   if (scene.last === null) scene.last = now;
   const delta = now - scene.last;
-  // Update orbit samples at roughly 30 Hz. The camera uses its own compositor clock.
-  if (delta >= 30) {
+  // Sample orbits more sparsely on modest devices. The camera uses its own compositor clock.
+  if (delta >= scene.frameInterval) {
     const seconds = Math.min(delta, 90) / 1000;
     scene.seconds += seconds;
     scene.last = now;
@@ -34814,7 +34825,7 @@ function syncCelestialScene() {
   const solid = celestialAppearance.solid;
   body.toggleAttribute?.('data-celestial-solid', solid);
   body.toggleAttribute?.('data-celestial-paused', Boolean(limited));
-  body.toggleAttribute?.('data-celestial-low-power', Boolean(celestialAppearance.low || scene?.lowDevice));
+  body.toggleAttribute?.('data-celestial-low-power', celestialAppearance.low);
   const color = solid
     ? (body.dataset.theme === 'obsidian' ? '#17181b' : '#f7f6f2')
     : (body.dataset.theme === 'obsidian' ? '#080f23' : '#f8f5ed');
@@ -34834,7 +34845,7 @@ function syncCelestialScene() {
     clearCelestialComet(scene);
     if (home) {
       scene.homeSeconds = 0;
-      scene.nextComet = nextCelestialComet();
+      scene.nextComet = nextCelestialComet(true);
     }
     scene.home = home;
   }
@@ -34858,7 +34869,7 @@ function syncCelestialScene() {
     scene.mount.append(scene.camera,scene.comet);
     scene.mount.dataset.ready = 'true';
   }
-  trackCelestialPointer(scene, active && scene.pointer.matches);
+  trackCelestialPointer(scene, active && !scene.lightweight && scene.pointer.matches);
   if (active && !scene.active) {
     scene.active = true;
     scene.frame = requestAnimationFrame(tickCelestialScene);
@@ -49697,6 +49708,7 @@ function bind () {
 
 
 
+
 // 启程 · js/app.js
 
 function confirmAction(title, message, label=tr('确认','Confirm'), {danger=true}={}) {
@@ -49886,7 +49898,7 @@ function shell (content) {
   const navVisible = isMobile ? document.body.classList.contains ('nav-mobile-open') : ! ctx.state.sidebarHidden;
   const navigation = centers61.filter(([id])=>id!=='settings'&&(!isLite53()||id!=='dashboard')).map(([id,zh,en,icon])=>{
     const selected=navCenter61(ctx.state.route)===id;
-    return '<a href="'+routeHref61(id)+'" data-go3="'+id+'" class="nav-home '+(selected?'active':'')+'"'+(selected?' aria-current="page"':'')+'>'+icon3(icon)+'<span>'+tr(zh,en)+'</span></a>';
+    return '<a href="'+routeHref61(id)+'" data-go3="'+id+'" class="nav-home '+(selected?'active':'')+'"'+(selected?' aria-current="page"':'')+'>'+uiIcon53(icon)+'<span>'+tr(zh,en)+'</span></a>';
   }).join('');
   return '<div class="shell3 '+(ctx.state.sidebarHidden?'nav-hidden':'')+'"><button class="nav-backdrop" data-action3="toggleNav" aria-label="'+tr('收起菜单','Close menu')+'"></button><aside class="sidebar3" id="sidebar3" '+(navVisible?'':'inert')+'><a class="brand3" href="#" data-go3="home"><span class="brand-mark">'+LOGO+'</span><span><strong>启程</strong><small>PERSONAL STUDIO</small></span></a><button class="sidebar-close50" data-action3="toggleNav" aria-label="'+tr('收起菜单','Close menu')+'">'+icon3('close')+'</button><div class="nav-caption">'+tr('我的成长档案','YOUR PERSONAL WORKSPACE')+'</div><nav aria-label="'+tr('工作台导航','Workspace navigation')+'">'+navigation+'</nav><div class="sidebar-tools"><div class="sidebar-save52" data-save-state="saved"><div class="sidebar-save-copy52"><span class="sidebar-save-eyebrow52">'+tr('工作进度','WORKSPACE')+'</span><div id="savedStatus" class="save-status" role="status" aria-live="polite">'+tr('已保存','Saved')+'</div></div><button class="sidebar-save-button52" data-action="save" aria-label="'+tr('保存当前工作进度到本机','Save current progress on this device')+'">'+icon3('download')+'<span>'+tr('保存进度','Save progress')+'</span></button></div><button class="sidebar-bottom-link" data-go3="settings">'+GEAR+'<span>'+tr('设置','Settings')+'</span></button></div></aside><main class="main3"><header class="topbar3"><div class="topbar-left"><button class="menu-toggle" data-action3="toggleNav" aria-controls="sidebar3" aria-expanded="'+navVisible+'" aria-label="'+tr('展开或收起菜单','Toggle menu')+'">'+icon3('menu')+'</button><div class="topbar-context"><div class="qc-scope app-path61" data-app-path61></div>'+(isHome?dailyQuoteMarkup(true):'')+'</div></div><div class="topbar-actions">'+searchButton53()+(isHome||simpleToolbar?'':'<button class="primary" data-action="save">'+tr('保存进度','Save')+'</button>')+'</div></header><div class="page-content3" id="workspaceContent">'+content+'</div><footer class="quiet-footer"><span>QICHENG PERSONAL STUDIO</span><span>'+tr('在这里，记录成长的每一步。','A place for every step of your growth.')+'</span></footer></main></div>'+help()+'<input type="file" id="backupInput" accept=".json,application/json" hidden><datalist id="awardCategories">'+options(cats('awards'),'')+'</datalist><datalist id="experienceCategories">'+options(cats('experiences'),'')+'</datalist><datalist id="languageList">'+options(['英语','德语','西班牙语','法语','日语','俄语'],'')+'</datalist>';
 }
@@ -49978,10 +49990,18 @@ function mountNavigation61(content) {
       onUp:item=>go3(item.route)
     });
     breadcrumb.element.classList.add('app-breadcrumb61');
-    if(path.length>=3||route.startsWith('resume-')) {
+    const canGoBack=historyEntry61?.index>0;
+    const hasParent=path.length>1;
+    if(canGoBack||hasParent) {
       const actions=document.createElement('div');actions.className='app-path-actions61';
-      if(historyEntry61?.index>0) actions.append(qcButton({label:tr('返回','Back'),icon:'back',onClick:()=>breadcrumb.back()}));
-      actions.append(qcButton({label:tr('上一级','Up'),icon:'up',onClick:()=>breadcrumb.up()}));
+      const back=qcButton({label:tr('返回','Back'),icon:'back',disabled:!canGoBack,onClick:()=>breadcrumb.back()});
+      back.title=tr('返回上一页面','Back to the previous page');
+      actions.append(back);
+      if(hasParent) {
+        const up=qcButton({label:tr('上一级','Up'),icon:'up',onClick:()=>breadcrumb.up()});
+        up.title=tr('返回上一级','Go to the parent page');
+        actions.append(up);
+      }
       pathHost.append(actions);
     }
     pathHost.append(breadcrumb.element);
@@ -50194,6 +50214,10 @@ async function boot () {
 }
 async function openStartupWorkspace(stored) {
   const requestedRoute61=routeFromHash61(globalThis.location?.hash);
+  const existingHistory=globalThis.history?.state;
+  if(existingHistory?.qicheng61&&existingHistory.route===requestedRoute61&&Number.isSafeInteger(existingHistory.index)&&existingHistory.index>0) {
+    historyEntry61=existingHistory;
+  }
   await loadBuiltinData();
   ctx.state = fresh ();
   const embedded = globalThis.QICHENG_EMBEDDED?.draft;

@@ -100,8 +100,8 @@ function showAccessRestriction(startOver) {
 }
 
 function showAccessSetup(policy,continueStartup,values = {}) {
-  const {panel,status} = accessScreen('setup',tr('初始化个人学习空间','Set up your study space'),
-    tr('姓名用于在本机检查访问权限。姓名、年级和学校均保存在此浏览器中。','Your browser checks access using your name. Your name, grade and school stay in this browser.'));
+  const {panel,status} = accessScreen('setup',tr('欢迎使用启程','Welcome to Qicheng'),
+    tr('请填写以下信息以继续。信息仅保存在本机，姓名用于访问校验。已有学习资料会保留。','Fill in your details to continue. Your information stays on this device. Your name is used to check access, and your existing study data is kept.'));
   const form = document.createElement('form');
   form.className = 'access-form';
   form.autocomplete = 'off';

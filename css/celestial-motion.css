@@ -101,7 +101,8 @@ body[data-celestial-paused] {
   --qc-duration-control:0ms;
   --qc-duration-panel:0ms;
 }
-body[data-theme][data-celestial-paused] :is(#celestialAtlas,.celestial-camera,.celestial-parallax,.topbar3,.sidebar3,.nav-backdrop) { transition:none; }
+body[data-celestial-paused] :is(#celestialAtlas,.celestial-camera,.celestial-parallax,.topbar3) { transition:none; }
+body[data-celestial-low-power] :is(.shell3,.sidebar3,.nav-backdrop) { transition:none; }
 
 /* The sky and the app shell stay live as the workspace surface crossfades. */
 :root[data-celestial-transition] { view-transition-name: none; }
@@ -126,7 +127,7 @@ body[data-theme][data-celestial-paused] :is(#celestialAtlas,.celestial-camera,.c
 
 @media (prefers-reduced-motion: reduce) {
   :root { --celestial-theme-duration: 0ms; }
-  #celestialAtlas, .celestial-camera, .celestial-parallax { transition: none; }
+  #celestialAtlas, .celestial-camera, .celestial-parallax, .nav-backdrop { transition: none; }
   ::view-transition-old(celestial-workspace), ::view-transition-new(celestial-workspace) { animation: none; }
 }
 

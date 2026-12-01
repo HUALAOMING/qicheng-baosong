@@ -303,11 +303,11 @@ dialog.startup-choices52 { border-radius: var(--radius); overflow: auto; }
   body[data-theme] :is(.main3 .panel, .home-beta .home-goal, .stage-overview60, .settings-section, dialog) {
     transition: background-color var(--celestial-theme-duration, 680ms) ease, border-color var(--celestial-theme-duration, 680ms) ease;
   }
-  body[data-theme] :is(button, a.file-button) {
+  body[data-theme] :is(button, a.file-button):where(:not(.nav-backdrop)) {
     transition: background-color var(--celestial-hover) ease, border-color var(--celestial-hover) ease,
       color var(--celestial-hover) ease, transform var(--celestial-press) cubic-bezier(.2,.75,.25,1);
   }
-  body[data-theme] :is(button, a.file-button):active:not(:disabled):not([aria-disabled=true]) {
+  body[data-theme] :is(button, a.file-button):where(:not(.nav-backdrop)):active:not(:disabled):not([aria-disabled=true]) {
     transform: scale(.985);
   }
 }

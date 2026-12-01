@@ -150,22 +150,26 @@ try {
   await page.locator('[data-setting-theme=obsidian]').press('End');
   assert.equal(await page.locator('[data-setting-theme=obsidian]').getAttribute('aria-checked'),'true');
   await navigate(page,'home');
-  await page.waitForTimeout(1000);
-  await shot(page,'home-dark');
   await page.evaluate(()=>{window.phase3Galaxy=document.querySelector('.celestial-galaxy');});
   assert.ok((await sample(page)).canvas>0);
-  await page.locator('.celestial-comet:not([hidden])').waitFor({state:'attached',timeout:51000});
-  evidence.comet=[];
-  for(let i=1;i<=4;i++) {
-    if(i>1) await page.waitForTimeout(260);
-    const frame=await sample(page);
-    evidence.comet.push(frame.comet);
-    await shot(page,'comet-0'+i);
-  }
+  await page.locator('.celestial-comet:not([hidden])').waitFor({state:'attached',timeout:9500});
+  // Keep screenshot latency out of the timing assertion.
+  evidence.comet=await page.evaluate(async()=>{
+    const comet=document.querySelector('.celestial-comet');
+    const frames=[];
+    for(let i=0;i<4;i++){
+      await new Promise(resolve=>setTimeout(resolve,240));
+      frames.push(comet.hidden?null:{transform:comet.style.transform,opacity:+comet.style.opacity});
+    }
+    return frames;
+  });
+  await shot(page,'comet-01');
   await page.locator('.celestial-comet[hidden]').waitFor({state:'attached'});
   assert.ok(evidence.comet.every(Boolean));
   assert.equal(new Set(evidence.comet.map(frame=>frame.transform)).size,4);
   assert.ok(Math.max(...evidence.comet.map(frame=>frame.opacity))>.5);
+  await shot(page,'home-dark');
+  await page.locator('.celestial-comet:not([hidden])').waitFor({state:'attached',timeout:20500});
   mark('Homepage comet was generated on the real clock, traveled with a tail, faded, and was removed');
 
   await navigate(page,'explore');
@@ -326,15 +330,40 @@ try {
     ['pure-start',{...high,solid:true},'standard'],
     ['compat',{...high,compat:true},'compat']
   ]) {
-    const isolated=await browser.newContext({viewport:{width:1024,height:768},serviceWorkers:'block',storageState:initializedBrowserState61(base)});
+    const lightweight=scenario==='low-device';
+    const isolated=await browser.newContext({viewport:lightweight?{width:820,height:1180}:{width:1024,height:768},hasTouch:lightweight,serviceWorkers:'block',storageState:initializedBrowserState61(base)});
     try {
       await instrument(isolated,opts);
       const samplePage=await isolated.newPage();
       await samplePage.goto(base+'/#route=home');
       await ready(samplePage);
-      const result=await paused(samplePage,opts.solid?'off':'static');
-      assert.equal(result.stats.requested,0);
-      assert.equal(result.children,opts.solid?0:2);
+      let result;
+      if(lightweight){
+        await samplePage.locator('#celestialAtlas[data-ready]').waitFor({state:'attached'});
+        const initial=await sample(samplePage);
+        assert.equal(await samplePage.evaluate(()=>matchMedia('(pointer:coarse)').matches),true);
+        await samplePage.evaluate(()=>{
+          window.tabletMenuTransitions=[];
+          for(const [selector,property] of [['.sidebar3','transform'],['.nav-backdrop','opacity']]){
+            document.querySelector(selector).addEventListener('transitionrun',event=>{
+              if(event.propertyName===property) window.tabletMenuTransitions.push(property);
+            });
+          }
+        });
+        const menu=samplePage.locator('.menu-toggle');
+        await menu.tap();
+        await samplePage.waitForFunction(()=>['transform','opacity'].every(property=>window.tabletMenuTransitions.includes(property)),null,{timeout:4000});
+        await samplePage.screenshot({path:out+'/menu-tablet.png'});
+        await samplePage.getByRole('button',{name:'收起菜单'}).first().tap();
+        result=await sample(samplePage);
+        assert.equal(result.mode,'dynamic');
+        assert.notEqual(result.bodies[0].x,initial.bodies[0].x);
+        assert.equal(result.stats.peak,1);
+      } else {
+        result=await paused(samplePage,opts.solid?'off':'static');
+        assert.equal(result.stats.requested,0);
+        assert.equal(result.children,opts.solid?0:2);
+      }
       if(opts.compat) assert.equal(await samplePage.evaluate(()=>window.QichengStartup.effective),engine);
       await navigate(samplePage,'settings:appearance');
       assert.equal(await motion(samplePage).isChecked(),scenario==='migrated');

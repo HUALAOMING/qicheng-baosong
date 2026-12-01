@@ -90,6 +90,8 @@ try {
   await context.addCookies([{name:'access_test_cookie',value:'synthetic',url:base}]);
   await start(page,'planning60');
   await setup(page).waitFor();
+  assert.equal(await setup(page).getByRole('heading').innerText(),'欢迎使用启程');
+  assert.match(await setup(page).innerText(),/已有学习资料会保留/);
   assert.equal(await page.evaluate(()=>Boolean(window.ResumeStudio)),false);
   await page.evaluate(()=>localStorage.setItem('qicheng-release-notice:qicheng-v4:6.0.2','seen'));
   await page.waitForFunction(()=>Number(getComputedStyle(document.getElementById('celestialAtlas')).opacity)>.99);

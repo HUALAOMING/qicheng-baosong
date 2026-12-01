@@ -9,6 +9,7 @@ import {prepareFocus60,focusPage60,bindFocus60,startFocusRuntime60} from './modu
 import {prepareTraining60,trainingPage60,bindTraining60} from './modules/training60.js';
 import {centers61,canonicalRoute61,knownRoute61,routeHref61,routeFromHash61,navArea61,navCenter61,routePath61,navigationMenu61,plainNavigationClick61,centerPage61,fillCenter61} from './navigation61.js';
 import {qcBreadcrumb,qcButton} from './ui-components.js';
+import {uiIcon53} from './ui53.js';
 import {renderSafety60,bindSafety60} from './modules/safety60.js';
 import {prepareUpgrade60,startSafety60} from './safety60.js';
 import {loadFeature53,loadedFeature53,flushLoadedFeatures53,hasPendingFeatures53} from './features53.js';
@@ -239,7 +240,7 @@ function shell (content) {
   const navVisible = isMobile ? document.body.classList.contains ('nav-mobile-open') : ! ctx.state.sidebarHidden;
   const navigation = centers61.filter(([id])=>id!=='settings'&&(!isLite53()||id!=='dashboard')).map(([id,zh,en,icon])=>{
     const selected=navCenter61(ctx.state.route)===id;
-    return '<a href="'+routeHref61(id)+'" data-go3="'+id+'" class="nav-home '+(selected?'active':'')+'"'+(selected?' aria-current="page"':'')+'>'+icon3(icon)+'<span>'+tr(zh,en)+'</span></a>';
+    return '<a href="'+routeHref61(id)+'" data-go3="'+id+'" class="nav-home '+(selected?'active':'')+'"'+(selected?' aria-current="page"':'')+'>'+uiIcon53(icon)+'<span>'+tr(zh,en)+'</span></a>';
   }).join('');
   return '<div class="shell3 '+(ctx.state.sidebarHidden?'nav-hidden':'')+'"><button class="nav-backdrop" data-action3="toggleNav" aria-label="'+tr('收起菜单','Close menu')+'"></button><aside class="sidebar3" id="sidebar3" '+(navVisible?'':'inert')+'><a class="brand3" href="#" data-go3="home"><span class="brand-mark">'+LOGO+'</span><span><strong>启程</strong><small>PERSONAL STUDIO</small></span></a><button class="sidebar-close50" data-action3="toggleNav" aria-label="'+tr('收起菜单','Close menu')+'">'+icon3('close')+'</button><div class="nav-caption">'+tr('我的成长档案','YOUR PERSONAL WORKSPACE')+'</div><nav aria-label="'+tr('工作台导航','Workspace navigation')+'">'+navigation+'</nav><div class="sidebar-tools"><div class="sidebar-save52" data-save-state="saved"><div class="sidebar-save-copy52"><span class="sidebar-save-eyebrow52">'+tr('工作进度','WORKSPACE')+'</span><div id="savedStatus" class="save-status" role="status" aria-live="polite">'+tr('已保存','Saved')+'</div></div><button class="sidebar-save-button52" data-action="save" aria-label="'+tr('保存当前工作进度到本机','Save current progress on this device')+'">'+icon3('download')+'<span>'+tr('保存进度','Save progress')+'</span></button></div><button class="sidebar-bottom-link" data-go3="settings">'+GEAR+'<span>'+tr('设置','Settings')+'</span></button></div></aside><main class="main3"><header class="topbar3"><div class="topbar-left"><button class="menu-toggle" data-action3="toggleNav" aria-controls="sidebar3" aria-expanded="'+navVisible+'" aria-label="'+tr('展开或收起菜单','Toggle menu')+'">'+icon3('menu')+'</button><div class="topbar-context"><div class="qc-scope app-path61" data-app-path61></div>'+(isHome?dailyQuoteMarkup(true):'')+'</div></div><div class="topbar-actions">'+searchButton53()+(isHome||simpleToolbar?'':'<button class="primary" data-action="save">'+tr('保存进度','Save')+'</button>')+'</div></header><div class="page-content3" id="workspaceContent">'+content+'</div><footer class="quiet-footer"><span>QICHENG PERSONAL STUDIO</span><span>'+tr('在这里，记录成长的每一步。','A place for every step of your growth.')+'</span></footer></main></div>'+help()+'<input type="file" id="backupInput" accept=".json,application/json" hidden><datalist id="awardCategories">'+options(cats('awards'),'')+'</datalist><datalist id="experienceCategories">'+options(cats('experiences'),'')+'</datalist><datalist id="languageList">'+options(['英语','德语','西班牙语','法语','日语','俄语'],'')+'</datalist>';
 }
@@ -331,10 +332,18 @@ function mountNavigation61(content) {
       onUp:item=>go3(item.route)
     });
     breadcrumb.element.classList.add('app-breadcrumb61');
-    if(path.length>=3||route.startsWith('resume-')) {
+    const canGoBack=historyEntry61?.index>0;
+    const hasParent=path.length>1;
+    if(canGoBack||hasParent) {
       const actions=document.createElement('div');actions.className='app-path-actions61';
-      if(historyEntry61?.index>0) actions.append(qcButton({label:tr('返回','Back'),icon:'back',onClick:()=>breadcrumb.back()}));
-      actions.append(qcButton({label:tr('上一级','Up'),icon:'up',onClick:()=>breadcrumb.up()}));
+      const back=qcButton({label:tr('返回','Back'),icon:'back',disabled:!canGoBack,onClick:()=>breadcrumb.back()});
+      back.title=tr('返回上一页面','Back to the previous page');
+      actions.append(back);
+      if(hasParent) {
+        const up=qcButton({label:tr('上一级','Up'),icon:'up',onClick:()=>breadcrumb.up()});
+        up.title=tr('返回上一级','Go to the parent page');
+        actions.append(up);
+      }
       pathHost.append(actions);
     }
     pathHost.append(breadcrumb.element);
@@ -548,6 +557,10 @@ async function boot () {
 }
 async function openStartupWorkspace(stored) {
   const requestedRoute61=routeFromHash61(globalThis.location?.hash);
+  const existingHistory=globalThis.history?.state;
+  if(existingHistory?.qicheng61&&existingHistory.route===requestedRoute61&&Number.isSafeInteger(existingHistory.index)&&existingHistory.index>0) {
+    historyEntry61=existingHistory;
+  }
   await loadBuiltinData();
   ctx.state = fresh ();
   const embedded = globalThis.QICHENG_EMBEDDED?.draft;
