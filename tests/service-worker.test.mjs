@@ -67,9 +67,9 @@ test('permanent failure reports error without emitting ready or false completion
   const w=worker({failure:'assets/fonts/cjk.ttf'});await assert.rejects(w.event('install'));assert.equal(w.shared.stores.size,0);const failures=w.notices.filter(n=>n.type==='UPDATE_CACHE_FAILED');assert.equal(failures.length,1);assert.match(failures[0].detail,/assets\/fonts\/cjk.ttf/);assert.equal(w.notices.some(n=>n.type==='UPDATE_CACHE_READY'),false);
 });
 test('hash mismatch rejects mixed-version resources instead of installing broken release',async()=>{const w=worker({tamper:'js/app.js'});await assert.rejects(w.event('install'),/资源校验不一致/);assert.equal(w.shared.stores.size,0);});
-test('automatic worker discovery transfers no assets until the user requests the release',async()=>{
+test('optional releases transfer no assets until the user requests the release',async()=>{
   const old=worker();await old.event('install');
-  const candidate={code:changeRevision('candidate'),shared:old.shared,active:true};
+  const candidate={code:changeRevision('candidate').replace('const MANDATORY_UPDATE = true;', 'const MANDATORY_UPDATE = false;'),shared:old.shared,active:true};
   const automatic=worker(candidate);
   await assert.rejects(automatic.event('install'),/等待用户确认/);
   assert.equal(automatic.downloads(),0);

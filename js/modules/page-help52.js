@@ -247,7 +247,7 @@ const pageHelpContent52 = {
       ['外观与资源', 'Appearance and resources', '选择浅色或深色主题及界面语言。学习与资源提供资源更新和学习偏好，新增题库与导入题包从练习中心的题库管理进入。', 'Choose Light or Dark and your interface language. Learning and resources provides updates and study preferences. Create question banks and import packs through Practice center.'],
       ['保存与恢复', 'Save and restore', '“保存进度”写入当前浏览器的本地数据库，不生成下载文件。设置中的“导入与导出”提供分项备份，并兼容旧版完整 JSON。', 'Save progress writes to this browser without generating a file. Settings > Import & export provides separate backups and accepts legacy complete JSON files.'],
       ['缓存与本地数据', 'Cache and local records', '“清除程序缓存”清理离线程序资源，与“清除本地数据”分开；清除前请先手动保存。清除本地数据会移除个人资料和学习记录，操作前请核对提示。', 'Clear application cache removes offline program resources and is separate from Clear local data. Save a file before clearing. Clearing local data removes personal and study records; read the confirmation first.'],
-      ['获取更新', 'Get updates', '点击“检查应用新版本”，发现更新后使用“保存并更新应用”。已安装的题库资源可单独通过“在线获取最新版资源”更新。', 'Choose Check for app updates, then Save & update app when an update is available. Installed bank resources can be updated separately with Get latest resources online.']
+      ['获取更新', 'Get updates', '联网时可检查新版。必需更新在校验资源并安全保存后自动应用。题库可通过“在线获取最新版资源”单独更新。', 'Check for updates while online. Required updates apply after verification and a safe save. Use Get latest resources online to update question banks separately.']
     ]
   }
 };

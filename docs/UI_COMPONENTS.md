@@ -60,6 +60,8 @@ Menu 控制器：`.trigger`、`.open(last=false)`、`.close(restore=false)`、`.
 
 Dialog 控制器：`.open({forceFallback=false})`、`.close()`、`.destroy()`。默认原生 showModal；缺失时 fallback 遮罩、背景 aria-hidden、手动焦点循环；不依赖 Safari 14 的 inert。异步确认过程中禁止二次确认与取消，完成后关闭；拒绝时显示错误并保持打开。不要同时堆叠多个弹窗。destroy 在页面拆卸时调用。forceFallback 仅用于验收；真实 Safari 仍需后续设备验证。
 
+单按钮公告传入 `cancelLabel: null`。焦点落在确认按钮，Escape 与点击该按钮均执行确认。正文可以传入文本或已构造的列表元素。关闭事件在原生和兼容弹窗中都可用于安排下一个启动界面。版本公告在 `js/release-notice.js` 按版本维护中英文内容，关闭状态保存在本机。
+
 Field `.setError(message)` 同步 invalid、关联描述与错误显示；清空字符串移除错误。业务验证由调用方负责，不为示例引入新数据规则。
 
 ## 渐进接入与验证

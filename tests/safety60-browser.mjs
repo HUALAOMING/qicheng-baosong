@@ -1,3 +1,4 @@
+import {initializedBrowserState61} from './initialized-browser61.mjs';
 // Real Edge IndexedDB and site clearing. A test adapter maps the directory API
 // to an isolated OS folder so the native chooser is not required in headless CI.
 import assert from 'node:assert/strict';
@@ -101,6 +102,7 @@ try{
   const {storage}=await import(new URL('js/storage.js',base)),db=await storage.open();
   await new Promise((resolve,reject)=>{const tx=db.transaction('records','readwrite');tx.objectStore('records').put({__workspace521:1,fields:{missing:{ids:['absent']}}},'current');tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});
  },base);
+ await page.evaluate(entries=>{for(const {name,value} of entries)localStorage.setItem(name,value);},initializedBrowserState61(base).origins[0].localStorage);
  await page.goto(base);await page.locator('#restoreEmergency').click();
  const rescueSource=await page.evaluate(async({base,name})=>(await import(new URL('js/safety60.js',base))).readFolderBackup60(syntheticFolder60(),name),{base,name:before.name});
  await page.locator('[data-rescue-file]').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(rescueSource))});

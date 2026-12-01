@@ -185,13 +185,22 @@ async function planParts54(parts,archives,workspace,records){
  // Core and learning JSON keep references; validate only after all selected parts
  // have been assembled, so a missing file can never silently erase an attachment.
  await resolveImages54(next,next.assets);
- const checked=validateDraft(next,{trustedLocal:true});validateRecords54({...records,...writes});validateRecords60({...records,...writes});
+ const checked=validateDraft(next,{trustedLocal:true});
+ const combined={...records,...writes,current:checked};
+ validateRecords54(combined);
+ // An existing workspace may reference originals already stored in local IndexedDB.
+ // verifyPart54 rejects local pointers in every imported module.
+ validateRecords60(combined,{trustedLocal:true});
  return {next:checked,writes,added,parts:[...seen,...(archives.length?['files']:[])]};
+}
+function comparisonWorkspace61(records){
+ // Compare identical projections on both sides, including linked photo previews.
+ return validateDraft(records.current||snapshot3({forStorage:true}),{trustedLocal:true});
 }
 async function planPartsPreview61(parts,archives){
  ensureRecoveryIdle61();
  const {clock,records}=await storage.getAll({withClock:true,lazyAssets:true});
- const workspace=records.current||snapshot3({forStorage:true});
+ const workspace=comparisonWorkspace61(records);
  const incoming=await planParts54(parts,archives,workspace,records);
  const diff=diffRecords60({...records,current:workspace},{...records,...incoming.writes,current:incoming.next},{allowMissingRemoval:false});
  return {clock,diff};
@@ -210,7 +219,7 @@ async function commitParts54(parts,archives=[],preview){
   const snapshot=preview?await storage.getAll({withClock:true,lazyAssets:true}):null;
   const expectedClock=snapshot?.clock??((await storage.get('@521:clock'))||0);
   if(preview&&preview.clock!==expectedClock)throw new Error('预览后本机资料已改变，请重新比较。');
-  const workspace=snapshot?.records.current||snapshot3({forStorage:true});
+  const workspace=snapshot?comparisonWorkspace61(snapshot.records):snapshot3({forStorage:true});
   const records=snapshot?.records||await storage.getUserRecords();
   const plan=await planParts54(checked,archives,workspace,records);
   const removals=[];

@@ -1,3 +1,4 @@
+import {initializedBrowserState61} from './initialized-browser61.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
@@ -20,7 +21,7 @@ try {
     });
   });
   browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
-  const context=await browser.newContext({viewport:{width:1440,height:1000},serviceWorkers:'block',locale:'zh-CN'});
+  const context=await browser.newContext({storageState:initializedBrowserState61(base),viewport:{width:1440,height:1000},serviceWorkers:'block',locale:'zh-CN'});
   const page=await context.newPage();
   page.on('pageerror',error=>errors.push(error.message));
   async function waitForBoot(){

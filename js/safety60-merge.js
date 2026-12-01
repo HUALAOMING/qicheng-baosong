@@ -101,7 +101,8 @@ function diffRecords60(local,incoming,options={}) {
     if(path.length===1 && b===undefined && localDeletes.byKey.get(root)?.question)return a;
     const object=value=>value===undefined||value!==null&&typeof value==='object'&&!Array.isArray(value);
     const split=!path.length || root==='current'&&(path.length===1||path.length===2&&['profile','learning','statement','academics'].includes(path[1])) ||
-      path.length===1&&(root==='settings:quiz-library'||root?.startsWith('resource:')&&(a?.bank||b?.bank));
+      path.length===1&&(root==='settings:quiz-library'||root?.startsWith('resource:')&&(a?.bank||b?.bank)) ||
+      root==='settings:quiz-library' && path.length===2 && path[1]==='assignments' && a!==undefined && b!==undefined;
     if(split&&object(a)&&object(b)){
       const result=Object.create(null);
       for(const key of new Set([...Object.keys(a||{}),...Object.keys(b||{})])){

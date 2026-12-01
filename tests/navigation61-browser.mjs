@@ -1,3 +1,4 @@
+import {initializedBrowserState61} from './initialized-browser61.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {mkdir,writeFile} from 'node:fs/promises';
@@ -29,7 +30,7 @@ async function check(label,fn){
 }
 try{
   browser=await chromium.launch({channel:'msedge',headless:true});
-  context=await browser.newContext({locale:'zh-CN',viewport:{width:1440,height:950},reducedMotion:'reduce',serviceWorkers:'block'});
+  context=await browser.newContext({storageState:initializedBrowserState61(base),locale:'zh-CN',viewport:{width:1440,height:950},reducedMotion:'reduce',serviceWorkers:'block'});
   page=await context.newPage();
   page.setDefaultTimeout(10000);
   page.on('pageerror',error=>result.errors.push(error.message));
@@ -62,7 +63,7 @@ try{
     await page.locator('#restoreBackupText').click();
     await page.locator('[data-diff60] h2').waitFor();
     assert.equal(await current(),'safety60');
-    const other=await browser.newContext({viewport:{width:1440,height:950},serviceWorkers:'block'});
+    const other=await browser.newContext({storageState:initializedBrowserState61(base),viewport:{width:1440,height:950},serviceWorkers:'block'});
     try{
       const startup=await other.newPage();
       await startup.goto(base);

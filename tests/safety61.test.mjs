@@ -110,6 +110,28 @@ test('safe defaults retain local blanks, unknowns, device settings and deletion 
   assert.equal(impact.requiresConfirmation,true);
 });
 
+test('restored question packs retain their individual library assignments and real names',async()=>{
+  const bank=id=>({id,name:'Synthetic '+id,version:'1.0.0',subject:'custom',section:'custom'});
+  const pack=id=>({schemaVersion:1,origin:'custom',bank:bank(id),questions:[
+    {id:'q1',type:'true-false',question:'Synthetic question',answer:true,explanation:''}
+  ]});
+  const library='settings:quiz-library';
+  const a=bank('user-local'), b=bank('user-incoming');
+  const local={current:fresh(),[library]:{schemaVersion:1,banks:[a],assignments:{'pack-local':a.id,'pack-shared':a.id}},
+    'resource:custom:pack-local':pack('pack-local'),'resource:custom:pack-shared':pack('pack-shared')};
+  const incoming={current:local.current,[library]:{schemaVersion:1,banks:[b],assignments:{'pack-new':b.id,'pack-shared':b.id}},
+    'resource:custom:pack-new':pack('pack-new'),'resource:custom:pack-shared':pack('pack-shared')};
+  await install(local);
+  const plan=await makePlan(incoming);
+  const row=plan.diff.describe('en').find(change=>change.id===operation(library,'assignments','pack-shared'));
+  assert.equal(row?.title,'Synthetic pack-shared');
+  assert.deepEqual(row.fields.map(field=>[field.name,field.local,field.incoming]),[['Question pack assignments',a.name,b.name]]);
+  await commitRecovery60(plan);
+  const saved=await storage.getAll();
+  assert.deepEqual({...saved[library].assignments},{'pack-local':a.id,'pack-shared':a.id,'pack-new':b.id});
+  assert.equal(saved['resource:custom:pack-new'].questions.length,1);
+});
+
 test('the submitted quiz null marker is classified as a deletion, distinct from a blank answer',()=>{
   const key='quiz:draft:active';
   const old={[key]:{answers:[null],question:{id:'example'}}};

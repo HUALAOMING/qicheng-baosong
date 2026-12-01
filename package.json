@@ -1,6 +1,9 @@
 {
   "name": "qicheng-pwa",
-  "version": "6.0.2",
+  "version": "6.1.0",
+  "qichengRelease": {
+    "mandatoryUpdate": true
+  },
   "private": true,
   "type": "module",
   "description": "启程 Local First PWA · 原生 HTML/CSS/JavaScript",

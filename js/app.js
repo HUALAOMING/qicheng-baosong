@@ -48,6 +48,7 @@ import {examCalendarPage,initializeExamCalendar,validateExamCalendarRecords} fro
 import {introductionsPage52,introductionForRoute61,introductionLabel52} from './modules/introductions.js';
 import {stageHomeMarkup60} from './modules/stage-home60.js';
 import {showStartupChoice52} from './local-files52.js';
+import {showReleaseNotice} from './release-notice.js';
 import {getPageHelp52} from './modules/page-help52.js';
 // 启程 · js/app.js
 
@@ -179,7 +180,8 @@ async function go3 (route,{historyMode='push',entry=null}={}) {
     task.succeed('页面资料已就绪');
   }catch(error){task.fail(error);toast(error.message);return;}
   if(sequence!==routeSequence521)return;
-  const previous = ctx.state.route === route ? null : document.querySelector('#workspaceContent');
+  // A direct startup route has no previous user-visible page to crossfade.
+  const previous = historyMode === 'replace' || ctx.state.route === route ? null : document.querySelector('#workspaceContent');
   await switchCelestialView(previous, () => {
     if(sequence!==routeSequence521)return false;
     ctx.modeHint53=blockedEditor53;
@@ -630,7 +632,9 @@ async function openStartupWorkspace(stored) {
   bindHistory61();
   if(requestedRoute61) await go3(requestedRoute61,{historyMode:'replace'});
   else if(deviceSettings53.startRoute!=='home')await go3(deviceSettings53.startRoute,{historyMode:'replace'});
-  if(!requestedRoute61||requestedRoute61==='home') showStartupChoice52();
+  showReleaseNotice(()=>{
+    if(!requestedRoute61||requestedRoute61==='home') showStartupChoice52();
+  });
   // First launch stays on Home; appearance is available on the regular Settings page.
   // Give the first interactive frame priority over background offline downloads.
   const startOfflineSupport = () => setTimeout(() => { void pwa.init(); }, 0);
@@ -678,4 +682,4 @@ let globalLifecycleBound53=false,overviewRefresh53=null;
 function searchButton53(){return '<div class="global-search-anchor53"><button class="global-search-button53" data-open-search53 aria-label="搜索（Ctrl K）" aria-expanded="false">'+icon3('search')+'</button></div>';}
 async function refreshHomeOverview53(){ctx.homeOverview53=await storage.get('settings:learning-overview53')||null;}
 function bindGlobalControls53(){document.querySelectorAll('[data-open-search53]').forEach(button=>button.onclick=async()=>{const module=await loadFeature53('search');module.openSearch53();});document.querySelectorAll('[data-mode-lite53]').forEach(button=>button.onclick=async()=>{try{await saveDeviceSettings53({mode:'lite'});render();}catch(error){toast(error.message);}});}
-function bindGlobalLifecycle53(){if(globalLifecycleBound53)return;globalLifecycleBound53=true;document.addEventListener('keydown',async event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();const module=await loadFeature53('search');module.openSearch53();}});const channel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('qicheng-home-overview53'):null;channel?.unref?.();const refresh=()=>{if(ctx.state?.route==='home'&&!overviewRefresh53)overviewRefresh53=setTimeout(async()=>{overviewRefresh53=null;try{await refreshHomeOverview53();if(ctx.state.route==='home')refreshHomeOverviewView53();}catch{}},250);};if(channel)channel.onmessage=refresh;window.addEventListener('qicheng-local-write',()=>{refresh();channel?.postMessage('local-write');});window.addEventListener('focus',refresh);}
+function bindGlobalLifecycle53(){if(globalLifecycleBound53)return;globalLifecycleBound53=true;document.addEventListener('keydown',async event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();if(document.querySelector('dialog[open]'))return;const module=await loadFeature53('search');module.openSearch53();}});const channel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('qicheng-home-overview53'):null;channel?.unref?.();const refresh=()=>{if(ctx.state?.route==='home'&&!overviewRefresh53)overviewRefresh53=setTimeout(async()=>{overviewRefresh53=null;try{await refreshHomeOverview53();if(ctx.state.route==='home')refreshHomeOverviewView53();}catch{}},250);};if(channel)channel.onmessage=refresh;window.addEventListener('qicheng-local-write',()=>{refresh();channel?.postMessage('local-write');});window.addEventListener('focus',refresh);}

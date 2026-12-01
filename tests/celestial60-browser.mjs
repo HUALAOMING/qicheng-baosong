@@ -3,6 +3,7 @@ import {once} from 'node:events';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {chromium531} from './browser531-support.mjs';
+import {initializedBrowserState61} from './initialized-browser61.mjs';
 
 const out=process.env.QICHENG_ATLAS_TEST_OUT || 'tests/generated/phase3-visual';
 await mkdir(out,{recursive:true});
@@ -118,7 +119,7 @@ try {
   const base=String(address).match(/http:\/\/127\.0\.0\.1:\d+/)[0];
   browser=await chromium531.launch({channel:'msedge',headless:true});
   evidence.browser=browser.version();
-  const context=await browser.newContext({viewport:{width:1440,height:950},locale:'zh-CN',serviceWorkers:'block'});
+  const context=await browser.newContext({viewport:{width:1440,height:950},locale:'zh-CN',serviceWorkers:'block',storageState:initializedBrowserState61(base)});
   await instrument(context,high);
   const page=await context.newPage();
   page.setDefaultTimeout(12000);
@@ -325,7 +326,7 @@ try {
     ['pure-start',{...high,solid:true},'standard'],
     ['compat',{...high,compat:true},'compat']
   ]) {
-    const isolated=await browser.newContext({viewport:{width:1024,height:768},serviceWorkers:'block'});
+    const isolated=await browser.newContext({viewport:{width:1024,height:768},serviceWorkers:'block',storageState:initializedBrowserState61(base)});
     try {
       await instrument(isolated,opts);
       const samplePage=await isolated.newPage();

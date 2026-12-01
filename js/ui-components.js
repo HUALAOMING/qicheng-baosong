@@ -165,26 +165,35 @@ function qcMenu({label = '更多操作', items = []} = {}) {
   element.append(trigger, panel); return {element, trigger, open, close, destroy() {document.removeEventListener('pointerdown', outside);}};
 }
 function qcDialog({title, message, confirmLabel = '确认', cancelLabel = '取消', danger = false, onConfirm} = {}) {
-  const element = qcNode('dialog', 'qc-scope qc-dialog'), heading = qcNode('h2', '', title), description = qcNode('p', '', message); heading.id = qcUid(); description.id = qcUid();
+  const element = qcNode('dialog', 'qc-scope qc-dialog'), heading = qcNode('h2', '', title);
+  const description = message?.nodeType === 1 ? message : qcNode('p', '', message);
+  heading.id = qcUid(); description.id = qcUid();
   element.setAttribute('aria-labelledby', heading.id); element.setAttribute('aria-describedby', description.id); element.setAttribute('aria-modal', 'true'); element.setAttribute('role', 'dialog'); element.tabIndex = -1;
   const error = qcNode('p', 'qc-error'); error.setAttribute('role', 'alert'); error.hidden = true;
   const actions = qcNode('div', 'qc-dialog-actions'), cancel = qcButton({label:cancelLabel, onClick:() => close()}), accept = qcButton({label:confirmLabel, variant:danger ? 'danger' : 'primary', onClick:confirm});
-  actions.append(cancel, accept); element.append(heading, description, error, actions);
+  const singleAction = cancelLabel === null;
+  if (!singleAction) actions.append(cancel);
+  actions.append(accept); element.append(heading, description, error, actions);
   let opener, scrim, busy = false, siblings = [], mode;
   function isolate() {siblings = [...document.body.children].filter(node => node !== element && node !== scrim).map(node => [node, node.getAttribute('aria-hidden'), node.hasAttribute('inert')]); siblings.forEach(([node]) => {node.setAttribute('aria-hidden','true'); node.setAttribute('inert','');});}
   function cleanup() {scrim?.remove(); scrim = null; siblings.forEach(([node, aria, inert]) => {if (aria === null) node.removeAttribute('aria-hidden'); else node.setAttribute('aria-hidden', aria); if (!inert) node.removeAttribute('inert');}); siblings = []; if (opener?.isConnected) opener.focus();}
-  function close() {if (busy) return; if (mode === 'native' && element.open) element.close(); else {element.removeAttribute('open'); cleanup();}}
+  function close() {
+    if (busy || !element.hasAttribute('open')) return;
+    if (mode === 'native') element.close();
+    else {element.removeAttribute('open'); element.dispatchEvent(new Event('close'));}
+  }
   async function confirm() {if (busy) return; busy = true; accept.disabled = true; cancel.disabled = true; element.setAttribute('aria-busy','true'); try {await onConfirm?.(); busy = false; close();} catch (failure) {error.textContent = failure.message || String(failure); error.hidden = false; error.tabIndex = -1; error.focus();} finally {busy = false; accept.disabled = false; cancel.disabled = false; element.setAttribute('aria-busy','false');}}
   function open({forceFallback = false} = {}) {
     if (element.hasAttribute('open')) return; opener = document.activeElement; error.hidden = true; if (!element.isConnected) document.body.append(element);
     if (!forceFallback && typeof element.showModal === 'function') {mode = 'native'; element.showModal();}
     else {mode = 'fallback'; scrim = qcNode('div','qc-dialog-scrim'); document.body.append(scrim); element.setAttribute('open',''); isolate();}
-    cancel.focus();
+    (singleAction ? accept : cancel).focus();
   }
   element.addEventListener('close', cleanup);
-  element.addEventListener('cancel', event => {event.preventDefault(); close();});
+  const dismiss = () => singleAction ? confirm() : close();
+  element.addEventListener('cancel', event => {event.preventDefault(); dismiss();});
   element.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {event.preventDefault(); close();}
+    if (event.key === 'Escape') {event.preventDefault(); dismiss();}
     if (event.key !== 'Tab') return;
     const nodes = [...element.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),a[href],[tabindex="0"]')];
     if (!nodes.length) {event.preventDefault(); element.focus(); return;}

@@ -6,6 +6,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {chromium531} from './browser531-support.mjs';
+import {initializedBrowserState61} from './initialized-browser61.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const out=path.join(root,'tests/generated/compat602');
@@ -40,7 +41,8 @@ const server=createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port+scope;
 const checks=[];
-const context=await browser.newContext({viewport:{width:1360,height:900},locale:'zh-CN',acceptDownloads:true,serviceWorkers:'block'});
+const storageState=initializedBrowserState61(url);
+const context=await browser.newContext({viewport:{width:1360,height:900},locale:'zh-CN',acceptDownloads:true,serviceWorkers:'block',storageState});
 const page=await context.newPage();
 const errors=[];
 page.on('pageerror',error=>errors.push(error.message));
@@ -269,13 +271,16 @@ try{
  if(engine==='edge')await check('registered PWA opens offline and serves standalone recovery when its entry cache is missing',async()=>{
   fault='';
   allowWorker=true;
-  const installed=await browser.newContext({viewport:{width:1100,height:760},acceptDownloads:true});
+  const installed=await browser.newContext({viewport:{width:1100,height:760},acceptDownloads:true,storageState});
   try{
    const offline=await installed.newPage();
    await offline.goto(url);
    await ready(offline);
-   await offline.evaluate(()=>navigator.serviceWorker.ready);
-   await offline.reload();
+   assert.equal(await offline.evaluate(()=>Promise.race([
+    navigator.serviceWorker.ready.then(()=>true),
+    new Promise(resolve=>setTimeout(()=>resolve(false),55000))
+   ])),true,'The offline cache must finish installing.');
+   await offline.goto(url+'index.html');
    await ready(offline);
    await offline.waitForFunction(()=>navigator.serviceWorker.controller);
    await offline.evaluate(async()=>{
@@ -304,8 +309,8 @@ try{
    assert.equal(await offline.evaluate(()=>ResumeStudio.getState().profile.name),'离线恢复合成资料');
   }finally{allowWorker=false;await installed.close();}
  });
- if(engine==='edge')await check('mobile installation copy and 390 px light and dark recovery layout',async()=>{
-  const phone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'iPhone',serviceWorkers:'block'});
+ if(engine==='edge'&&!process.argv.includes('--desktop'))await check('mobile installation copy and 390 px light and dark recovery layout',async()=>{
+  const phone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,userAgent:'iPhone',serviceWorkers:'block',storageState});
   try{
    const mobile=await phone.newPage();
    fault='';

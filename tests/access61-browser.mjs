@@ -8,6 +8,7 @@ import {chromium531} from './browser531-support.mjs';
 const root=process.cwd(), out=path.resolve('tests/generated/access61');
 const legacy=path.resolve(process.env.QICHENG_ACCESS_LEGACY || '../qicheng-6.0.2-compat');
 const profileKey='qicheng-access-profile:qicheng-v4';
+const noticeKey='qicheng-release-notice:qicheng-v4:6.1.0';
 const policyKey='qicheng-access-policy:/data/resources/access-ratify.json';
 const policyPath='/data/resources/access-ratify.json';
 const names={allow:'合成访客甲',deny:'合成访客乙',other:'合成访客丙'};
@@ -20,7 +21,8 @@ const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1');
   if(url.pathname===policyPath){
     requests.push({method:req.method,query:url.search,cookie:req.headers.cookie,referrer:req.headers.referer});
-    res.writeHead(failure==='http'?503:200,{'Content-Type':'application/json','Cache-Control':'public, max-age=3600'});
+    const status=failure==='http'?503:failure==='missing'?404:200;
+    res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'public, max-age=3600'});
     res.end(failure==='json'?'{malformed':JSON.stringify(policy));
     return;
   }
@@ -49,14 +51,31 @@ async function enter(page,name){
   await form.locator('[name=school]').fill(school);
   await form.locator('[type=submit]').click();
 }
-async function ready(page){
+async function ready(page,route='home'){
   await page.waitForFunction(()=>window.ResumeStudio);
-  if(await dialog(page).count()) await dialog(page).click();
+  const shouldShow = await page.evaluate(key=>ResumeStudio.version==='6.1.0' && localStorage.getItem(key)!=='seen',noticeKey);
+  if(shouldShow){
+    const notice=page.locator('#releaseNotice61[open]');
+    await notice.waitFor();
+    assert.equal(await notice.getByRole('button').count(),1);
+    assert.equal(await page.locator('dialog[open]').count(),1);
+    await notice.getByRole('button').click();
+    await notice.waitFor({state:'detached'});
+  }
+  if(route==='home') await dialog(page).click();
+  assert.equal(await page.locator('#releaseNotice61[open]').count(),0);
 }
 async function expectRestriction(page){
   await restricted(page).waitFor();
   assert.equal(await page.evaluate(()=>Boolean(window.ResumeStudio)),false);
   assert.equal(await setup(page).count(),0);
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  const originalHash=await page.evaluate(()=>{const hash=location.hash;location.hash='#route=settings';return hash;});
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k');
+  assert.equal(await restricted(page).isVisible(),true);
+  assert.equal(await page.evaluate(()=>Boolean(window.ResumeStudio)),false);
+  await page.evaluate(hash=>history.replaceState(null,'',location.pathname+location.search+hash),originalHash);
   assert.doesNotMatch(await restricted(page).innerText(),/黑名单|白名单|blacklist|whitelist|合成访客/);
 }
 const start=(page,route='home')=>page.goto(base+'/#route='+route);
@@ -72,19 +91,35 @@ try {
   await start(page,'planning60');
   await setup(page).waitFor();
   assert.equal(await page.evaluate(()=>Boolean(window.ResumeStudio)),false);
+  await page.evaluate(()=>localStorage.setItem('qicheng-release-notice:qicheng-v4:6.0.2','seen'));
   await page.waitForFunction(()=>Number(getComputedStyle(document.getElementById('celestialAtlas')).opacity)>.99);
   await page.screenshot({path:path.join(out,'setup-light.png')});
   await enter(page,'   ');
   await page.locator('[aria-invalid=true]').waitFor();
   await enter(page,'  '+names.allow+'  ');
-  await ready(page);
+  const notice=page.locator('#releaseNotice61[open]');
+  await notice.getByRole('heading',{name:'启程 6.1 · 全新体验'}).waitFor();
+  assert.equal(await page.locator('dialog[open]').count(),1);
+  assert.equal(await notice.getByRole('button',{name:'开始体验'}).count(),1);
+  await page.screenshot({path:path.join(out,'release-notice-light.png')});
+  await page.keyboard.press('Control+k');
+  assert.equal(await page.locator('dialog[open]').count(),1);
+  const peer=await context.newPage();
+  await start(peer,'quiz');
+  await peer.locator('#releaseNotice61[open]').waitFor();
+  await notice.getByRole('button').focus();
+  await page.keyboard.press('Escape');
+  await peer.locator('#releaseNotice61').waitFor({state:'detached'});
+  await peer.close();
+  assert.equal(await page.evaluate(key=>localStorage.getItem(key),noticeKey),'seen');
+  await ready(page,'planning60');
   await page.waitForFunction(()=>ResumeStudio.getState().route==='planning60');
   assert.deepEqual(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),profileKey),
     {name:names.allow,grade,school,initialized:true});
-  assert.equal(requests.length,1);
+  assert.equal(requests.length,2);
   assert.ok(requests[0].query && !requests[0].cookie && !requests[0].referrer);
   assert.ok(!JSON.stringify(requests).includes(names.allow));
-  await page.reload();await ready(page);
+  await page.reload();await ready(page,'planning60');
   assert.equal(await setup(page).count(),0);
   assert.notEqual(requests[0].query,requests[1].query);
   check('open mode initializes once, trim required values, preserves deep links, and sends no profile or credentials');
@@ -98,9 +133,11 @@ try {
   await page.reload();await expectRestriction(page);
   failure='http';
   await page.reload();await expectRestriction(page);
+  failure='missing';
+  await page.reload();await expectRestriction(page);
   failure='';
   policy=rules('whitelist',[names.allow],[names.allow]);
-  await page.reload();await ready(page);
+  await page.reload();await ready(page,'planning60');
   policy=rules('whitelist',[],[names.deny]);
   await page.reload();await expectRestriction(page);
   check('blacklist and whitelist update without repackaging and malformed or failed reads preserve restrictions');
@@ -150,7 +187,12 @@ try {
     assert.equal(await oldPage.locator('body').getAttribute('data-theme'),'obsidian');
     await oldPage.waitForTimeout(750);
     await oldPage.screenshot({path:path.join(out,'upgrade-dark.png')});
-    await enter(oldPage,names.allow);await ready(oldPage);
+    await enter(oldPage,names.allow);
+    const englishNotice=oldPage.locator('#releaseNotice61[open]');
+    await englishNotice.getByRole('button',{name:'Get started'}).waitFor();
+    assert.equal(await oldPage.locator('dialog[open]').count(),1);
+    await oldPage.screenshot({path:path.join(out,'release-notice-dark-en.png')});
+    await ready(oldPage);
     assert.equal(await oldPage.evaluate(()=>ResumeStudio.getState().profile.name),'旧版本合成资料');
     policy=rules('blacklist',[names.allow]);
     await oldPage.reload();await expectRestriction(oldPage);
@@ -202,11 +244,14 @@ try {
     await installed.reload();await expectRestriction(installed);
     await pwa.setOffline(true);
     await installed.reload();await expectRestriction(installed);
+    assert.equal(await installed.evaluate(key=>localStorage.getItem(key),noticeKey),'seen');
     await installed.evaluate(({profileKey,policyKey})=>{
       localStorage.removeItem(profileKey);localStorage.removeItem(policyKey);
     },{profileKey,policyKey});
-    await installed.reload();await setup(installed).waitFor();
+    await start(installed);await setup(installed).waitFor();
     await enter(installed,names.allow);await ready(installed);
+    await installed.reload();await ready(installed);
+    check('version notice follows access, supports English and keyboard dismissal, and stays dismissed in other windows and after an offline reboot');
     check('active Service Worker sees live policy changes, offline reload respects last valid policy, and first offline setup uses the bundled policy');
     await pwa.close();
 

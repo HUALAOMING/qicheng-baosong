@@ -23,6 +23,21 @@ for(const icon of manifest.icons) await access(path.join(root,icon.src));
 const universities = JSON.parse(await readFile(path.join(root,'data/universities.json'),'utf8'));
 for(const university of universities) if(university.logo?.startsWith('assets/')) await access(path.join(root,university.logo));
 const resources = JSON.parse(await readFile(path.join(root,'data/static-resources.json'),'utf8'));
+const {version,qichengRelease}=JSON.parse(await readFile(path.join(root,'package.json'),'utf8'));
+if(resources.appVersion!==version || resources.mandatoryUpdate!==qichengRelease.mandatoryUpdate) {
+  throw new Error('静态资源清单的版本或更新策略与发行配置不一致。');
+}
+for(const filename of ['index.html','recovery.html','assets/editable-template.html']){
+  if(!(await readFile(path.join(root,filename),'utf8')).includes('<meta name="qicheng-version" content="'+version+'">')){
+    throw new Error('HTML 版本与发行配置不一致：'+filename);
+  }
+}
+if(!(await readFile(path.join(root,'js/constants.js'),'utf8')).includes("const VERSION = '"+version+"';")){
+  throw new Error('应用运行版本与发行配置不一致。');
+}
+if(resources.assets.some(name=>/^(dev|tests|docs)\//.test(name)||name==='data/resources/access-ratify.json')){
+  throw new Error('离线缓存包含开发文件或可变访问名单。');
+}
 const revisionCheck521=createHash('sha256');
 revisionCheck521.update(await readFile(path.join(root,'scripts/service-worker-template.mjs')));
 revisionCheck521.update((await readFile(path.join(root,'package.json'))).toString());

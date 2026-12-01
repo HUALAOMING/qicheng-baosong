@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="qicheng-version" content="6.0.2">
+<meta name="qicheng-version" content="6.1.0">
 <meta name="theme-color" content="#f8f5ed">
 <meta name="description" content="启程：本机保存、离线可用的保送资料与简历工作台。">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -8614,6 +8614,8 @@ a.qc-row:hover,.qc-row--setting:hover:not([aria-disabled=true]) {background:var(
 .qc-dialog::backdrop {background:var(--qc-scrim);}
 .qc-dialog h2 {margin:0 0 var(--qc-space-3);font-size:var(--qc-text-xl);}
 .qc-dialog p {margin:0 0 var(--qc-space-5);color:var(--qc-text-secondary);overflow-wrap:anywhere;}
+.qc-dialog ul {margin:0 0 var(--qc-space-5);padding-inline-start:1.3em;color:var(--qc-text-secondary);line-height:1.6;}
+.qc-dialog li + li {margin-top:var(--qc-space-2);}
 .qc-dialog-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:var(--qc-space-2);}
 .qc-dialog-scrim {position:fixed;inset:0;z-index:calc(var(--qc-z-dialog) - 1);background:var(--qc-scrim);}
 .qc-empty {text-align:center;padding:var(--qc-space-6);color:var(--qc-text-secondary);}
@@ -34071,7 +34073,7 @@ function savedStatus (message) {
 
 // 启程 · js/constants.js
 
-const VERSION = '6.0.2';
+const VERSION = '6.1.0';
 
 const THEMES = {
   pudding : '布丁奶油', obsidian : '黑橙质感', blue : '墨蓝学院', jade : '深海翡翠', berry : '莓果银白'
@@ -36461,13 +36463,22 @@ async function planParts54(parts,archives,workspace,records){
  // Core and learning JSON keep references; validate only after all selected parts
  // have been assembled, so a missing file can never silently erase an attachment.
  await resolveImages54(next,next.assets);
- const checked=validateDraft(next,{trustedLocal:true});validateRecords54({...records,...writes});validateRecords60({...records,...writes});
+ const checked=validateDraft(next,{trustedLocal:true});
+ const combined={...records,...writes,current:checked};
+ validateRecords54(combined);
+ // An existing workspace may reference originals already stored in local IndexedDB.
+ // verifyPart54 rejects local pointers in every imported module.
+ validateRecords60(combined,{trustedLocal:true});
  return {next:checked,writes,added,parts:[...seen,...(archives.length?['files']:[])]};
+}
+function comparisonWorkspace61(records){
+ // Compare identical projections on both sides, including linked photo previews.
+ return validateDraft(records.current||snapshot3({forStorage:true}),{trustedLocal:true});
 }
 async function planPartsPreview61(parts,archives){
  ensureRecoveryIdle61();
  const {clock,records}=await storage.getAll({withClock:true,lazyAssets:true});
- const workspace=records.current||snapshot3({forStorage:true});
+ const workspace=comparisonWorkspace61(records);
  const incoming=await planParts54(parts,archives,workspace,records);
  const diff=diffRecords60({...records,current:workspace},{...records,...incoming.writes,current:incoming.next},{allowMissingRemoval:false});
  return {clock,diff};
@@ -36486,7 +36497,7 @@ async function commitParts54(parts,archives=[],preview){
   const snapshot=preview?await storage.getAll({withClock:true,lazyAssets:true}):null;
   const expectedClock=snapshot?.clock??((await storage.get('@521:clock'))||0);
   if(preview&&preview.clock!==expectedClock)throw new Error('预览后本机资料已改变，请重新比较。');
-  const workspace=snapshot?.records.current||snapshot3({forStorage:true});
+  const workspace=snapshot?comparisonWorkspace61(snapshot.records):snapshot3({forStorage:true});
   const records=snapshot?.records||await storage.getUserRecords();
   const plan=await planParts54(checked,archives,workspace,records);
   const removals=[];
@@ -38620,6 +38631,57 @@ const recoveryTools = {
 
 
 
+const releaseNotices = {
+  '6.1.0': {
+    title:['启程 6.1 · 全新体验','Qicheng 6.1 · What’s new'],
+    items:[
+      ['练习、题库和答题记录归入练习中心。沿页面路径可以返回任意上级。','Practice, question banks and answer history now share one center. Use the breadcrumbs to return to any parent page.'],
+      ['管理页面采用分组列表，按钮和滑动开关在各处保持一致。','Grouped lists, consistent buttons and sliding switches make management pages easier to scan.'],
+      ['恢复备份时可以逐项比较本机与导入内容，确认后再覆盖或删除。','Compare local and imported records before confirming replacements or deletions.'],
+      ['首页星球沿轨道运行，彗星偶尔掠过。外观设置可开启低性能模式或纯色背景。','Planets orbit and occasional comets cross the home screen. Choose low-performance mode or a solid background in Appearance.'],
+      ['首次进入需完成一次身份验证，姓名、年级和学校保存在本机。','Complete a one-time access check. Your name, grade and school stay on this device.']
+    ]
+  }
+};
+
+function showReleaseNotice(onDone) {
+  const notice = releaseNotices[VERSION];
+  const key = 'qicheng-release-notice:' + DATABASE_NAME + ':' + VERSION;
+  let seen = false;
+  try { seen = localStorage.getItem(key) === 'seen'; } catch { /* Private browsing may restrict storage. */ }
+  if (!notice || seen) { onDone(); return; }
+
+  const list = document.createElement('ul');
+  for (const item of notice.items) {
+    const row = document.createElement('li');
+    row.textContent = tr(...item);
+    list.append(row);
+  }
+  const dialog = qcDialog({
+    title:tr(...notice.title),message:list,cancelLabel:null,
+    confirmLabel:tr('开始体验','Get started'),
+    onConfirm() {
+      try { localStorage.setItem(key,'seen'); }
+      catch { toast(tr('浏览器未能记住关闭状态。','Your browser could not remember this dismissal.')); }
+    }
+  });
+  dialog.element.id = 'releaseNotice61';
+  const sync = event => { if (event.key === key && event.newValue === 'seen') dialog.close(); };
+  window.addEventListener('storage',sync);
+  dialog.element.addEventListener('close',()=>{
+    window.removeEventListener('storage',sync);
+    dialog.element.remove();
+    onDone();
+  },{once:true});
+  dialog.open();
+}
+
+
+
+
+
+
+
 
 
 const resumeMasterKeys53=['profile','education','statement','academics','awards','experiences','practices','achievements','exams','learning','customBlocks','avatar','avatarCrop','media'];
@@ -38988,7 +39050,8 @@ function diffRecords60(local,incoming,options={}) {
     if(path.length===1 && b===undefined && localDeletes.byKey.get(root)?.question)return a;
     const object=value=>value===undefined||value!==null&&typeof value==='object'&&!Array.isArray(value);
     const split=!path.length || root==='current'&&(path.length===1||path.length===2&&['profile','learning','statement','academics'].includes(path[1])) ||
-      path.length===1&&(root==='settings:quiz-library'||root?.startsWith('resource:')&&(a?.bank||b?.bank));
+      path.length===1&&(root==='settings:quiz-library'||root?.startsWith('resource:')&&(a?.bank||b?.bank)) ||
+      root==='settings:quiz-library' && path.length===2 && path[1]==='assignments' && a!==undefined && b!==undefined;
     if(split&&object(a)&&object(b)){
       const result=Object.create(null);
       for(const key of new Set([...Object.keys(a||{}),...Object.keys(b||{})])){
@@ -39602,7 +39665,10 @@ function recoveryIdentity61(row, index, language) {
     try {identity = identity.split('/').map(decodeURIComponent).join('/');} catch {}
     return index.questions.get(identity) || value?.question || value?.base?.question || display('未找到原题的学习记录','Study record without the source question');
   }
-  if (type.kind === 'library') return name || display('题库目录','Question library');
+  if (type.kind === 'library') {
+    if (section === 'assignments' && field) return index.names.get(field) || display('题包','Question pack');
+    return name || display('题库目录','Question library');
+  }
   if (type.kind === 'quizDraft') return display('未交卷练习','Unsubmitted practice');
   if (type.kind === 'quizRecord') return [value?.bankTitle || index.names.get(value?.bankId) || display('答题记录','Practice history'), value?.submittedAt ? recoveryDateLabel61(value.submittedAt,language) : ''].filter(Boolean).join(' · ');
   const labels = {
@@ -39621,6 +39687,8 @@ function recoveryFieldRows61(row, language) {
   const a = row.local, b = row.incoming;
   if (row.order) return [{name:label('order'),key:'order',local:a,incoming:b}];
   if (type.category !== 'business') return [];
+  if (type.kind === 'library' && row.path[1] === 'assignments' && row.path.length === 3)
+    return [{key:'assignments',name:label('assignments'),local:a,incoming:b}];
   if (recoveryObject61(a) || recoveryObject61(b)) {
     const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
     return [...keys].filter(key => !recoveryOmitFields61.has(key) && label(key) &&
@@ -39665,6 +39733,8 @@ function recoveryFormat61(value, key, language = 'zh') {
 }
 function recoveryDisplayReference61(key,value,index,language){
   if(!value)return value;
+  if(key==='assignments' && typeof value==='string')return index.names.get(value) ||
+    (language==='en'?'Referenced question bank unavailable':'引用的题库不可用');
   const collections={planId:'plans',stageId:'stages',goalId:'goals',taskId:'tasks'};
   if(collections[key])return index.records['v60:'+collections[key]+':'+value]?.title ||
     (language==='en'?'Related record unavailable':'关联记录不可用');
@@ -40178,26 +40248,35 @@ function qcMenu({label = '更多操作', items = []} = {}) {
   element.append(trigger, panel); return {element, trigger, open, close, destroy() {document.removeEventListener('pointerdown', outside);}};
 }
 function qcDialog({title, message, confirmLabel = '确认', cancelLabel = '取消', danger = false, onConfirm} = {}) {
-  const element = qcNode('dialog', 'qc-scope qc-dialog'), heading = qcNode('h2', '', title), description = qcNode('p', '', message); heading.id = qcUid(); description.id = qcUid();
+  const element = qcNode('dialog', 'qc-scope qc-dialog'), heading = qcNode('h2', '', title);
+  const description = message?.nodeType === 1 ? message : qcNode('p', '', message);
+  heading.id = qcUid(); description.id = qcUid();
   element.setAttribute('aria-labelledby', heading.id); element.setAttribute('aria-describedby', description.id); element.setAttribute('aria-modal', 'true'); element.setAttribute('role', 'dialog'); element.tabIndex = -1;
   const error = qcNode('p', 'qc-error'); error.setAttribute('role', 'alert'); error.hidden = true;
   const actions = qcNode('div', 'qc-dialog-actions'), cancel = qcButton({label:cancelLabel, onClick:() => close()}), accept = qcButton({label:confirmLabel, variant:danger ? 'danger' : 'primary', onClick:confirm});
-  actions.append(cancel, accept); element.append(heading, description, error, actions);
+  const singleAction = cancelLabel === null;
+  if (!singleAction) actions.append(cancel);
+  actions.append(accept); element.append(heading, description, error, actions);
   let opener, scrim, busy = false, siblings = [], mode;
   function isolate() {siblings = [...document.body.children].filter(node => node !== element && node !== scrim).map(node => [node, node.getAttribute('aria-hidden'), node.hasAttribute('inert')]); siblings.forEach(([node]) => {node.setAttribute('aria-hidden','true'); node.setAttribute('inert','');});}
   function cleanup() {scrim?.remove(); scrim = null; siblings.forEach(([node, aria, inert]) => {if (aria === null) node.removeAttribute('aria-hidden'); else node.setAttribute('aria-hidden', aria); if (!inert) node.removeAttribute('inert');}); siblings = []; if (opener?.isConnected) opener.focus();}
-  function close() {if (busy) return; if (mode === 'native' && element.open) element.close(); else {element.removeAttribute('open'); cleanup();}}
+  function close() {
+    if (busy || !element.hasAttribute('open')) return;
+    if (mode === 'native') element.close();
+    else {element.removeAttribute('open'); element.dispatchEvent(new Event('close'));}
+  }
   async function confirm() {if (busy) return; busy = true; accept.disabled = true; cancel.disabled = true; element.setAttribute('aria-busy','true'); try {await onConfirm?.(); busy = false; close();} catch (failure) {error.textContent = failure.message || String(failure); error.hidden = false; error.tabIndex = -1; error.focus();} finally {busy = false; accept.disabled = false; cancel.disabled = false; element.setAttribute('aria-busy','false');}}
   function open({forceFallback = false} = {}) {
     if (element.hasAttribute('open')) return; opener = document.activeElement; error.hidden = true; if (!element.isConnected) document.body.append(element);
     if (!forceFallback && typeof element.showModal === 'function') {mode = 'native'; element.showModal();}
     else {mode = 'fallback'; scrim = qcNode('div','qc-dialog-scrim'); document.body.append(scrim); element.setAttribute('open',''); isolate();}
-    cancel.focus();
+    (singleAction ? accept : cancel).focus();
   }
   element.addEventListener('close', cleanup);
-  element.addEventListener('cancel', event => {event.preventDefault(); close();});
+  const dismiss = () => singleAction ? confirm() : close();
+  element.addEventListener('cancel', event => {event.preventDefault(); dismiss();});
   element.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {event.preventDefault(); close();}
+    if (event.key === 'Escape') {event.preventDefault(); dismiss();}
     if (event.key !== 'Tab') return;
     const nodes = [...element.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),a[href],[tabindex="0"]')];
     if (!nodes.length) {event.preventDefault(); element.focus(); return;}
@@ -42066,7 +42145,7 @@ const pageHelpContent52 = {
       ['外观与资源', 'Appearance and resources', '选择浅色或深色主题及界面语言。学习与资源提供资源更新和学习偏好，新增题库与导入题包从练习中心的题库管理进入。', 'Choose Light or Dark and your interface language. Learning and resources provides updates and study preferences. Create question banks and import packs through Practice center.'],
       ['保存与恢复', 'Save and restore', '“保存进度”写入当前浏览器的本地数据库，不生成下载文件。设置中的“导入与导出”提供分项备份，并兼容旧版完整 JSON。', 'Save progress writes to this browser without generating a file. Settings > Import & export provides separate backups and accepts legacy complete JSON files.'],
       ['缓存与本地数据', 'Cache and local records', '“清除程序缓存”清理离线程序资源，与“清除本地数据”分开；清除前请先手动保存。清除本地数据会移除个人资料和学习记录，操作前请核对提示。', 'Clear application cache removes offline program resources and is separate from Clear local data. Save a file before clearing. Clearing local data removes personal and study records; read the confirmation first.'],
-      ['获取更新', 'Get updates', '点击“检查应用新版本”，发现更新后使用“保存并更新应用”。已安装的题库资源可单独通过“在线获取最新版资源”更新。', 'Choose Check for app updates, then Save & update app when an update is available. Installed bank resources can be updated separately with Get latest resources online.']
+      ['获取更新', 'Get updates', '联网时可检查新版。必需更新在校验资源并安全保存后自动应用。题库可通过“在线获取最新版资源”单独更新。', 'Check for updates while online. Required updates apply after verification and a safe save. Use Get latest resources online to update question banks separately.']
     ]
   }
 };
@@ -48833,7 +48912,7 @@ function bindSettingsNavigation53(){
  bindBrowserModeSettings(navigation);
  const learning=document.createElement('section');learning.className='settings-section';learning.innerHTML='<h2>默认练习偏好</h2><label class="field"><span>默认每组题数（1—200）</span><input id="defaultPractice53" type="number" min="1" max="200" step="1"></label><p class="hint">每组开始前仍可临时调整题数，不改变已开始的练习。</p><button data-go3="question-bank">打开题库管理</button>';panels.get('learning').prepend(learning);
  const about=document.createElement('section');about.className='settings-section';about.innerHTML='<h2>关于启程</h2><p>启程是一方陪伴你走向梦想的学习与成长工作台：在这里整理经历、打磨简历、记录阅读与练习，也把心仪的院校放在目光所及之处。资料保存在自己的设备上，离线时也能安心积累，让每一次认真都有迹可循，让每一分努力都有处安放。愿你不因路远而迟疑，不因步小而停歇，带着好奇与勇气，奔赴属于自己的辽阔。加油，下一程的风景，正等你亲自抵达。</p><button id="aboutOffline53">离线与数据说明</button>';panels.get('about').prepend(about);
- const updates=document.createElement('p');updates.className='hint';updates.textContent=tr('当前版本 '+VERSION+'。发现新版时可选择稍后。准备好后，可下载并保存进度后更新。','Version '+VERSION+'. Choose Later when a new version is offered. Download it and save your progress when you are ready to update.');panels.get('updates').append(updates);
+ const updates=document.createElement('p');updates.className='hint';updates.textContent=tr('当前版本 '+VERSION+'。必需更新会在资源校验完成、所有窗口安全保存后自动应用。','Version '+VERSION+'. Required updates apply automatically after verification and after all windows have saved.');panels.get('updates').append(updates);
  layout.append(nav,pane);root.append(layout);
  root.querySelectorAll('[data-settings-category53]').forEach(link=>link.onclick=event=>{if(!plainNavigationClick61(event))return;event.preventDefault();void selectSettingsCategory53(link.dataset.settingsCategory53);});
  const mode=root.querySelector('#runMode53'),start=root.querySelector('#startRoute53'),count=root.querySelector('#defaultPractice53'),cards=root.querySelector('#homeCards53');mode.value=deviceSettings53.mode;start.value=deviceSettings53.startRoute;count.value=deviceSettings53.practiceSize;cards.checked=deviceSettings53.homeCards;
@@ -48896,6 +48975,7 @@ function bindBrowserModeSettings(navigation) {
 
 let installationPrompt = null, registration = null, status = 'loading', message = '', applyingUpdate = false;
 let checkingUpdate = false, updateNotice = '';
+let mandatoryRetry = null;
 let updateDownloadError = '';
 let updateOffer = null, installedRevision = '', dismissedRevision = '', downloadingUpdate = false, lastUpdateCheck = 0;
 const workerURL = new URL('service-worker.js', APP_BASE);
@@ -48943,15 +49023,24 @@ function handleWorkerMessage521(event) {
   }
   const data=event.data||{};
   if(data.type==='UPDATE_CACHE_PROGRESS') {
-    if (!downloadingUpdate) return;
+    if (!downloadingUpdate && !updateOffer?.mandatory) return;
     if(!resourceTask521||resourceTask521.state.status!=='running')resourceTask521=tasks.start('PWA 程序资源准备');
     resourceTask521.stage('下载并校验必要程序资源',{done:data.done,total:data.total});
     updateNotice='正在准备新版程序资源 · '+data.done+'/'+data.total;pwaBind();
   } else if(data.type==='UPDATE_CACHE_READY') {
+    if (updateOffer?.mandatory) {
+      resourceTask521?.succeed(tr('更新资源已校验','Update verified'));
+      updateNotice=tr('必要更新已就绪，正在安全保存各窗口。','Required update ready. Saving open windows safely.');
+      pwaBind();return;
+    }
     if (!downloadingUpdate) return;
     resourceTask521?.succeed('全部 '+data.total+' 个资源已校验，等待用户选择更新');
     updateNotice='新版资源已准备完成，可稍后更新；编辑内容不会被强制打断。';pwaBind();
   } else if(data.type==='UPDATE_CACHE_FAILED') {
+    if(updateOffer?.mandatory) {
+      updateNotice=pwaUpdateError(new Error(data.detail));resourceTask521?.fail(new Error(updateNotice));
+      scheduleMandatoryRetry();pwaBind();return;
+    }
     if (!downloadingUpdate) {
       if (!registration?.active) {
         status = 'error';
@@ -48968,6 +49057,7 @@ function handleWorkerMessage521(event) {
     if(preparedUpdate521&&data.requestId&&preparedUpdate521.id!==data.requestId)return;
     releaseUpdateLock521();updateNotice=data.detail||'有窗口尚未准备好，当前版本继续可用。';
     switchTask521?.fail(new Error(updateNotice));switchTask521=null;pwaBind();toast(updateNotice);
+    if(updateOffer?.mandatory)scheduleMandatoryRetry();
   } else if(data.type==='UPDATE_ACTIVATING'&&preparedUpdate521?.id===data.requestId) {
     switchTask521?.stage('全部窗口已保存，正在安全切换程序版本');
     updateStorageMarker521({revision:data.revision});
@@ -49007,21 +49097,31 @@ function pwaBind () {
   });
   const downloaded = !!waitingUpdate();
   $$ ('[data-pwa-refresh]').forEach (button => {
-    button.hidden = !updateOffer;
+    button.hidden = !updateOffer || updateOffer.mandatory;
     button.disabled = downloadingUpdate || applyingUpdate;
     button.textContent = downloaded ? tr('保存并更新应用','Save & update app') : tr('下载更新','Download update');
     button.onclick = downloaded ? pwaApplyUpdate : pwaDownloadUpdate;
   });
   $$('[data-pwa-offer]').forEach(element=>{
-    element.hidden = !updateOffer || dismissedRevision === updateOffer.revision;
+    element.hidden = !updateOffer || (!updateOffer.mandatory && dismissedRevision === updateOffer.revision);
     if (element.hidden) return;
-    element.querySelector('[data-pwa-offer-title]').textContent = downloaded
+    const dismiss=element.querySelector('[data-pwa-dismiss]');
+    dismiss.hidden=updateOffer.mandatory;
+    element.querySelector('[data-pwa-offer-title]').textContent = updateOffer.mandatory
+      ? updateNotice : downloaded
       ? tr('新版已下载。是否保存并更新？','The update is downloaded. Save and update?')
       : tr('启程 '+updateOffer.appVersion+' 已可用。是否下载更新？','Qicheng '+updateOffer.appVersion+' is available. Download it?');
-    element.querySelector('[data-pwa-dismiss]').onclick = () => { dismissedRevision = updateOffer.revision; pwaBind(); };
+    dismiss.onclick = () => { if(!updateOffer?.mandatory)dismissedRevision = updateOffer.revision; pwaBind(); };
   });
   $$('[data-pwa-check]').forEach(button=>{button.disabled=checkingUpdate;button.textContent=checkingUpdate?tr('正在检查应用更新…','Checking app updates…'):tr('检查应用新版本','Check app updates');button.onclick=pwaCheckUpdate;});
   $$('[data-pwa-update-status]').forEach(element=>element.textContent=updateNotice);
+}
+function scheduleMandatoryRetry() {
+  clearTimeout(mandatoryRetry);
+  if(updateOffer?.mandatory && navigator.onLine)mandatoryRetry=setTimeout(()=>{
+    mandatoryRetry=null;
+    if(updateOffer?.mandatory && navigator.onLine)void pwaCheckUpdate();
+  },60000);
 }
 function waitingUpdate() {
   const waiting = registration?.waiting;
@@ -49050,16 +49150,24 @@ async function pwaCheckUpdate({silent=false}={}) {
     registration = await navigator.serviceWorker?.getRegistration(APP_BASE.href) || registration;
     const response = await fetch(new URL('data/static-resources.json',APP_BASE), {cache:'no-store',signal:controller.signal});
     if (!response.ok) throw new Error('HTTP '+response.status);
-    const {appVersion,revision} = await response.json();
+    const {appVersion,revision,mandatoryUpdate} = await response.json();
     if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(appVersion) || !/^[a-f0-9]{12}$/.test(revision)) throw new Error('Invalid app release');
-    updateOffer = (appVersion !== VERSION || (installedRevision && installedRevision !== revision)) ? {appVersion,revision} : null;
+    updateOffer = (appVersion !== VERSION || (installedRevision && installedRevision !== revision)) ? {appVersion,revision,mandatory:mandatoryUpdate===true} : null;
+    if(updateOffer?.mandatory) {
+      updateNotice=tr('正在准备必要更新。启程将在资料安全保存后重新启动。','Preparing a required update. Qicheng will restart after saving your work.');
+      pwaBind();
+      await registration.update();
+      scheduleMandatoryRetry();
+      return true;
+    }
     if (!silent) dismissedRevision = '';
     updateNotice = waitingUpdate() ? tr('新版已下载。保存进度后可切换版本。','The update is downloaded and can be applied after saving.')
       : updateOffer ? tr('发现新版，选择“下载更新”后才会下载。','An update is available. Choose Download update to start.')
       : silent ? '' : tr('当前已是最新版本。','The app is up to date.');
     return !!updateOffer;
   } catch (error) {
-    if (!silent) updateNotice = pwaUpdateError(error);
+    if (!silent || updateOffer?.mandatory) updateNotice = pwaUpdateError(error);
+    if(updateOffer?.mandatory)scheduleMandatoryRetry();
     return false;
   } finally { clearTimeout(timer); checkingUpdate = false; pwaBind(); }
 }
@@ -49588,6 +49696,7 @@ function bind () {
 
 
 
+
 // 启程 · js/app.js
 
 function confirmAction(title, message, label=tr('确认','Confirm'), {danger=true}={}) {
@@ -49718,7 +49827,8 @@ async function go3 (route,{historyMode='push',entry=null}={}) {
     task.succeed('页面资料已就绪');
   }catch(error){task.fail(error);toast(error.message);return;}
   if(sequence!==routeSequence521)return;
-  const previous = ctx.state.route === route ? null : document.querySelector('#workspaceContent');
+  // A direct startup route has no previous user-visible page to crossfade.
+  const previous = historyMode === 'replace' || ctx.state.route === route ? null : document.querySelector('#workspaceContent');
   await switchCelestialView(previous, () => {
     if(sequence!==routeSequence521)return false;
     ctx.modeHint53=blockedEditor53;
@@ -50168,7 +50278,9 @@ async function openStartupWorkspace(stored) {
   bindHistory61();
   if(requestedRoute61) await go3(requestedRoute61,{historyMode:'replace'});
   else if(deviceSettings53.startRoute!=='home')await go3(deviceSettings53.startRoute,{historyMode:'replace'});
-  if(!requestedRoute61||requestedRoute61==='home') showStartupChoice52();
+  showReleaseNotice(()=>{
+    if(!requestedRoute61||requestedRoute61==='home') showStartupChoice52();
+  });
   // First launch stays on Home; appearance is available on the regular Settings page.
   // Give the first interactive frame priority over background offline downloads.
   const startOfflineSupport = () => setTimeout(() => { void pwa.init(); }, 0);
@@ -50214,7 +50326,7 @@ let globalLifecycleBound53=false,overviewRefresh53=null;
 function searchButton53(){return '<div class="global-search-anchor53"><button class="global-search-button53" data-open-search53 aria-label="搜索（Ctrl K）" aria-expanded="false">'+icon3('search')+'</button></div>';}
 async function refreshHomeOverview53(){ctx.homeOverview53=await storage.get('settings:learning-overview53')||null;}
 function bindGlobalControls53(){document.querySelectorAll('[data-open-search53]').forEach(button=>button.onclick=async()=>{const module=await loadFeature53('search');module.openSearch53();});document.querySelectorAll('[data-mode-lite53]').forEach(button=>button.onclick=async()=>{try{await saveDeviceSettings53({mode:'lite'});render();}catch(error){toast(error.message);}});}
-function bindGlobalLifecycle53(){if(globalLifecycleBound53)return;globalLifecycleBound53=true;document.addEventListener('keydown',async event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();const module=await loadFeature53('search');module.openSearch53();}});const channel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('qicheng-home-overview53'):null;channel?.unref?.();const refresh=()=>{if(ctx.state?.route==='home'&&!overviewRefresh53)overviewRefresh53=setTimeout(async()=>{overviewRefresh53=null;try{await refreshHomeOverview53();if(ctx.state.route==='home')refreshHomeOverviewView53();}catch{}},250);};if(channel)channel.onmessage=refresh;window.addEventListener('qicheng-local-write',()=>{refresh();channel?.postMessage('local-write');});window.addEventListener('focus',refresh);}
+function bindGlobalLifecycle53(){if(globalLifecycleBound53)return;globalLifecycleBound53=true;document.addEventListener('keydown',async event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();if(document.querySelector('dialog[open]'))return;const module=await loadFeature53('search');module.openSearch53();}});const channel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('qicheng-home-overview53'):null;channel?.unref?.();const refresh=()=>{if(ctx.state?.route==='home'&&!overviewRefresh53)overviewRefresh53=setTimeout(async()=>{overviewRefresh53=null;try{await refreshHomeOverview53();if(ctx.state.route==='home')refreshHomeOverviewView53();}catch{}},250);};if(channel)channel.onmessage=refresh;window.addEventListener('qicheng-local-write',()=>{refresh();channel?.postMessage('local-write');});window.addEventListener('focus',refresh);}
 
 globalThis.QICHENG_PORTABLE_FEATURES53={"resume":{focusResumeSearch53,showResumeOrder53,prepareResume53,resumeManagerPage53,resumeEditorPage53,getResumeReadOnlyPage53,bindResume53,refreshResumeStatus53,mutateEditor53,restoreSelection53},"export":{prepareExport53,designPanel53,bindDesign53,exportCenterPage53,bindExport53,refreshDesignPreview53,resumeTemplates53},"learning":{bindNoteHost53,prepareLearning53,learningPage53,bindLearning53,flushLearning53,hasPendingLearning53,refreshLearningOverview53,searchLearning53,isQuestionProtected53,protectedIdentities53,calculateLearningStats53,setMastery53,saveFolder53,setFolderQuestion53,questionRoute53,renamePracticeBank53,practicePath53,openBankImport61,resetLearning53,getPendingLearningRecords53},"search":{resumeSearch53,globalSearch53,openSearch53,highlightSearch53,protectedSearchIds53,bindSearchShortcut53}};
 window.QichengRecoveryTools = recoveryTools;

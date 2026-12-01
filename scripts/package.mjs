@@ -99,8 +99,10 @@ for(const name of assets) {
   hash.update(name);hash.update(hashes[name]);
 }
 const revision = hash.digest('hex').slice(0,12);
-const {version:appVersion}=await json('package.json');
-const sw = createServiceWorker521({revision,assets,hashes,appVersion});
+const {version:appVersion,qichengRelease}=await json('package.json');
+const mandatoryUpdate=qichengRelease.mandatoryUpdate;
+if(typeof mandatoryUpdate!=='boolean') throw new Error('Release update policy must be true or false.');
+const sw = createServiceWorker521({revision,assets,hashes,appVersion,mandatoryUpdate});
 await writeFile(path.join(root,'service-worker.js'),sw);
-await writeFile(path.join(root,'data/static-resources.json'),JSON.stringify({revision,appVersion,assets,hashes},null,2));
+await writeFile(path.join(root,'data/static-resources.json'),JSON.stringify({revision,appVersion,mandatoryUpdate,assets,hashes},null,2));
 console.log('Portable HTML and versioned service worker updated: ' + assets.length + ' resources, revision ' + revision);

@@ -14,6 +14,7 @@ import { tasks } from './tasks.js';
 import { VERSION } from './constants.js';
 let installationPrompt = null, registration = null, status = 'loading', message = '', applyingUpdate = false;
 let checkingUpdate = false, updateNotice = '';
+let mandatoryRetry = null;
 let updateDownloadError = '';
 let updateOffer = null, installedRevision = '', dismissedRevision = '', downloadingUpdate = false, lastUpdateCheck = 0;
 const workerURL = new URL('service-worker.js', APP_BASE);
@@ -61,15 +62,24 @@ function handleWorkerMessage521(event) {
   }
   const data=event.data||{};
   if(data.type==='UPDATE_CACHE_PROGRESS') {
-    if (!downloadingUpdate) return;
+    if (!downloadingUpdate && !updateOffer?.mandatory) return;
     if(!resourceTask521||resourceTask521.state.status!=='running')resourceTask521=tasks.start('PWA 程序资源准备');
     resourceTask521.stage('下载并校验必要程序资源',{done:data.done,total:data.total});
     updateNotice='正在准备新版程序资源 · '+data.done+'/'+data.total;pwaBind();
   } else if(data.type==='UPDATE_CACHE_READY') {
+    if (updateOffer?.mandatory) {
+      resourceTask521?.succeed(tr('更新资源已校验','Update verified'));
+      updateNotice=tr('必要更新已就绪，正在安全保存各窗口。','Required update ready. Saving open windows safely.');
+      pwaBind();return;
+    }
     if (!downloadingUpdate) return;
     resourceTask521?.succeed('全部 '+data.total+' 个资源已校验，等待用户选择更新');
     updateNotice='新版资源已准备完成，可稍后更新；编辑内容不会被强制打断。';pwaBind();
   } else if(data.type==='UPDATE_CACHE_FAILED') {
+    if(updateOffer?.mandatory) {
+      updateNotice=pwaUpdateError(new Error(data.detail));resourceTask521?.fail(new Error(updateNotice));
+      scheduleMandatoryRetry();pwaBind();return;
+    }
     if (!downloadingUpdate) {
       if (!registration?.active) {
         status = 'error';
@@ -86,6 +96,7 @@ function handleWorkerMessage521(event) {
     if(preparedUpdate521&&data.requestId&&preparedUpdate521.id!==data.requestId)return;
     releaseUpdateLock521();updateNotice=data.detail||'有窗口尚未准备好，当前版本继续可用。';
     switchTask521?.fail(new Error(updateNotice));switchTask521=null;pwaBind();toast(updateNotice);
+    if(updateOffer?.mandatory)scheduleMandatoryRetry();
   } else if(data.type==='UPDATE_ACTIVATING'&&preparedUpdate521?.id===data.requestId) {
     switchTask521?.stage('全部窗口已保存，正在安全切换程序版本');
     updateStorageMarker521({revision:data.revision});
@@ -125,21 +136,31 @@ function pwaBind () {
   });
   const downloaded = !!waitingUpdate();
   $$ ('[data-pwa-refresh]').forEach (button => {
-    button.hidden = !updateOffer;
+    button.hidden = !updateOffer || updateOffer.mandatory;
     button.disabled = downloadingUpdate || applyingUpdate;
     button.textContent = downloaded ? tr('保存并更新应用','Save & update app') : tr('下载更新','Download update');
     button.onclick = downloaded ? pwaApplyUpdate : pwaDownloadUpdate;
   });
   $$('[data-pwa-offer]').forEach(element=>{
-    element.hidden = !updateOffer || dismissedRevision === updateOffer.revision;
+    element.hidden = !updateOffer || (!updateOffer.mandatory && dismissedRevision === updateOffer.revision);
     if (element.hidden) return;
-    element.querySelector('[data-pwa-offer-title]').textContent = downloaded
+    const dismiss=element.querySelector('[data-pwa-dismiss]');
+    dismiss.hidden=updateOffer.mandatory;
+    element.querySelector('[data-pwa-offer-title]').textContent = updateOffer.mandatory
+      ? updateNotice : downloaded
       ? tr('新版已下载。是否保存并更新？','The update is downloaded. Save and update?')
       : tr('启程 '+updateOffer.appVersion+' 已可用。是否下载更新？','Qicheng '+updateOffer.appVersion+' is available. Download it?');
-    element.querySelector('[data-pwa-dismiss]').onclick = () => { dismissedRevision = updateOffer.revision; pwaBind(); };
+    dismiss.onclick = () => { if(!updateOffer?.mandatory)dismissedRevision = updateOffer.revision; pwaBind(); };
   });
   $$('[data-pwa-check]').forEach(button=>{button.disabled=checkingUpdate;button.textContent=checkingUpdate?tr('正在检查应用更新…','Checking app updates…'):tr('检查应用新版本','Check app updates');button.onclick=pwaCheckUpdate;});
   $$('[data-pwa-update-status]').forEach(element=>element.textContent=updateNotice);
+}
+function scheduleMandatoryRetry() {
+  clearTimeout(mandatoryRetry);
+  if(updateOffer?.mandatory && navigator.onLine)mandatoryRetry=setTimeout(()=>{
+    mandatoryRetry=null;
+    if(updateOffer?.mandatory && navigator.onLine)void pwaCheckUpdate();
+  },60000);
 }
 function waitingUpdate() {
   const waiting = registration?.waiting;
@@ -168,16 +189,24 @@ async function pwaCheckUpdate({silent=false}={}) {
     registration = await navigator.serviceWorker?.getRegistration(APP_BASE.href) || registration;
     const response = await fetch(new URL('data/static-resources.json',APP_BASE), {cache:'no-store',signal:controller.signal});
     if (!response.ok) throw new Error('HTTP '+response.status);
-    const {appVersion,revision} = await response.json();
+    const {appVersion,revision,mandatoryUpdate} = await response.json();
     if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(appVersion) || !/^[a-f0-9]{12}$/.test(revision)) throw new Error('Invalid app release');
-    updateOffer = (appVersion !== VERSION || (installedRevision && installedRevision !== revision)) ? {appVersion,revision} : null;
+    updateOffer = (appVersion !== VERSION || (installedRevision && installedRevision !== revision)) ? {appVersion,revision,mandatory:mandatoryUpdate===true} : null;
+    if(updateOffer?.mandatory) {
+      updateNotice=tr('正在准备必要更新。启程将在资料安全保存后重新启动。','Preparing a required update. Qicheng will restart after saving your work.');
+      pwaBind();
+      await registration.update();
+      scheduleMandatoryRetry();
+      return true;
+    }
     if (!silent) dismissedRevision = '';
     updateNotice = waitingUpdate() ? tr('新版已下载。保存进度后可切换版本。','The update is downloaded and can be applied after saving.')
       : updateOffer ? tr('发现新版，选择“下载更新”后才会下载。','An update is available. Choose Download update to start.')
       : silent ? '' : tr('当前已是最新版本。','The app is up to date.');
     return !!updateOffer;
   } catch (error) {
-    if (!silent) updateNotice = pwaUpdateError(error);
+    if (!silent || updateOffer?.mandatory) updateNotice = pwaUpdateError(error);
+    if(updateOffer?.mandatory)scheduleMandatoryRetry();
     return false;
   } finally { clearTimeout(timer); checkingUpdate = false; pwaBind(); }
 }

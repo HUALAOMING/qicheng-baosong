@@ -85,6 +85,8 @@ a.qc-row:hover,.qc-row--setting:hover:not([aria-disabled=true]) {background:var(
 .qc-dialog::backdrop {background:var(--qc-scrim);}
 .qc-dialog h2 {margin:0 0 var(--qc-space-3);font-size:var(--qc-text-xl);}
 .qc-dialog p {margin:0 0 var(--qc-space-5);color:var(--qc-text-secondary);overflow-wrap:anywhere;}
+.qc-dialog ul {margin:0 0 var(--qc-space-5);padding-inline-start:1.3em;color:var(--qc-text-secondary);line-height:1.6;}
+.qc-dialog li + li {margin-top:var(--qc-space-2);}
 .qc-dialog-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:var(--qc-space-2);}
 .qc-dialog-scrim {position:fixed;inset:0;z-index:calc(var(--qc-z-dialog) - 1);background:var(--qc-scrim);}
 .qc-empty {text-align:center;padding:var(--qc-space-6);color:var(--qc-text-secondary);}

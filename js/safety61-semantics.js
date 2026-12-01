@@ -176,7 +176,10 @@ function recoveryIdentity61(row, index, language) {
     try {identity = identity.split('/').map(decodeURIComponent).join('/');} catch {}
     return index.questions.get(identity) || value?.question || value?.base?.question || display('未找到原题的学习记录','Study record without the source question');
   }
-  if (type.kind === 'library') return name || display('题库目录','Question library');
+  if (type.kind === 'library') {
+    if (section === 'assignments' && field) return index.names.get(field) || display('题包','Question pack');
+    return name || display('题库目录','Question library');
+  }
   if (type.kind === 'quizDraft') return display('未交卷练习','Unsubmitted practice');
   if (type.kind === 'quizRecord') return [value?.bankTitle || index.names.get(value?.bankId) || display('答题记录','Practice history'), value?.submittedAt ? recoveryDateLabel61(value.submittedAt,language) : ''].filter(Boolean).join(' · ');
   const labels = {
@@ -195,6 +198,8 @@ function recoveryFieldRows61(row, language) {
   const a = row.local, b = row.incoming;
   if (row.order) return [{name:label('order'),key:'order',local:a,incoming:b}];
   if (type.category !== 'business') return [];
+  if (type.kind === 'library' && row.path[1] === 'assignments' && row.path.length === 3)
+    return [{key:'assignments',name:label('assignments'),local:a,incoming:b}];
   if (recoveryObject61(a) || recoveryObject61(b)) {
     const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
     return [...keys].filter(key => !recoveryOmitFields61.has(key) && label(key) &&
@@ -239,6 +244,8 @@ function recoveryFormat61(value, key, language = 'zh') {
 }
 function recoveryDisplayReference61(key,value,index,language){
   if(!value)return value;
+  if(key==='assignments' && typeof value==='string')return index.names.get(value) ||
+    (language==='en'?'Referenced question bank unavailable':'引用的题库不可用');
   const collections={planId:'plans',stageId:'stages',goalId:'goals',taskId:'tasks'};
   if(collections[key])return index.records['v60:'+collections[key]+':'+value]?.title ||
     (language==='en'?'Related record unavailable':'关联记录不可用');

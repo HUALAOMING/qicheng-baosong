@@ -32,6 +32,11 @@ try {
   await page.fill(setup+' [name="school"]','合成学校');
   await page.click(setup+' [type="submit"]');
   await page.waitForFunction(()=>window.ResumeStudio?.getState().route==='explore');
+  await page.waitForSelector('#releaseNotice61[open]');
+  assert.equal(await page.$$eval('#releaseNotice61 button',buttons=>buttons.length),1);
+  await page.click('#releaseNotice61 button');
+  await page.waitForFunction(()=>!document.querySelector('#releaseNotice61[open]'));
+  assert.equal(await page.evaluate(()=>localStorage.getItem('qicheng-release-notice:qicheng-v4:6.1.0')),'seen');
   assert.equal(await page.$(setup),null);
   const profile = await page.evaluate(()=>JSON.parse(localStorage.getItem('qicheng-access-profile:qicheng-v4')));
   assert.equal(profile.initialized,true);
@@ -40,7 +45,7 @@ try {
   await mkdir('tests/generated/access61',{recursive:true});
   const result = {version:await browser.version(),mode:'compat',result:'PASS'};
   await writeFile('tests/generated/access61/webkit.json',JSON.stringify(result,null,2));
-  console.log('PASS '+result.version+' compatibility startup, static atlas, saved initialization and deep link');
+  console.log('PASS '+result.version+' compatibility startup, static atlas, saved initialization, version notice and deep link');
 } finally {
   await browser?.close();
   server.kill();

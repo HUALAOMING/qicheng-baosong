@@ -33,6 +33,23 @@ test('new-device batch import restores profile, learning and attachments; indepe
  ctx.state.profile.name='本机改名';await saveAllLocal();const next=structuredClone(learning);next.data.learning.notes='只导入学习';next.integrity.digest=await backup.partDigest54(next);
  await backup.commitParts54([next]);assert.equal(ctx.state.profile.name,'本机改名');assert.equal(ctx.state.learning.notes,'只导入学习');assert.equal(await storage.assetData(ctx.state.assets[0]),bytes);
 });
+test('selective modular comparison on a populated device preserves its attachment bytes and links',async()=>{
+ await workspace54();
+ ctx.state.assets.push({...makeAsset('photo54'),mime:'image/png',kind:'image',data:'data:image/png;base64,AAECAwQF/v8='});
+ ctx.state.media.push({id:'media54',name:'Synthetic evidence',assetId:'photo54',data:'data:image/png;base64,AAECAwQF/v8='});
+ await saveAllLocal();
+ const incoming=await backup.createPart54('learning',{...ctx.state,learning:{...ctx.state.learning,notes:'Imported notes'}});
+ const preview=await backup.planPartsPreview61([incoming],[]);
+ const selection={defaultMode:'incoming'};
+ const impact=preview.diff.impact(selection);
+ assert.deepEqual([impact.added,impact.overwritten,impact.removed],[0,1,0]);
+ await backup.commitParts54([incoming],[],{clock:preview.clock,selection,confirmedDestructive:true});
+ const stored=await storage.getCurrent();
+ assert.equal(stored.assets[0].data,bytes);
+ assert.deepEqual(stored.education[0].attachments,['file54']);
+ assert.equal(stored.media[0].assetId,'photo54');
+ assert.equal(stored.learning.notes,'Imported notes');
+});
 test('profile import with missing attachments rejects without changing receiving data',async()=>{
  await storage.clear();ctx.state=fresh();ctx.state.profile.name='需要保留';initializeSaving301();ctx.savedFingerprint301=null;await saveAllLocal();const before=await storage.getAll();
  await assert.rejects(()=>backup.commitParts54([profile]),/附件尚未导入/);assert.deepEqual(await storage.getAll(),before);assert.equal(ctx.state.profile.name,'需要保留');

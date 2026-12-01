@@ -10,7 +10,7 @@
 | `css/celestial-atlas.css`、`celestial-motion.css` | 原有程序化 SVG／CSS 星图，原样保留 | 第一阶段不制作新星图，不更换艺术蓝灰；新控件的主操作色仍暖金／琥珀 |
 | `assets/images/university-*` | 原有49所院校图像，原样保留 | Gallery 不使用；品牌／机构图像不是新组件图标，不以本次核对宣称已获得所有机构再分发授权 |
 | `assets/fonts/latin.ttf` | 原有 DejaVu Sans，原样保留 | 直接解析 TTF name table 确认家族与内嵌 Bitstream／Arev 许可文本、版权与许可地址；未增加外部请求 |
-| `assets/fonts/cjk.ttf` | 原有 Droid Sans Fallback，原样保留 | name table 可识别家族，未发现 nameID 0/13/14 版权／许可记录；仓库无字体独立许可旁文件。第四阶段分发前应补查准确来源与许可，不把已存在等同于授权证据 |
+| `assets/fonts/cjk.ttf` | 原有 Droid Sans Fallback，原样保留 | 第四阶段核对与 MuPDF 1.26.0 同名字体的 SHA-256 完全一致。发行附带 Android Open Source Project 的 [Apache 2.0 许可及声明](licenses/DroidSansFallback-NOTICE.txt)。[上游字体](https://github.com/ArtifexSoftware/mupdf/blob/1.26.0/resources/fonts/droid/DroidSansFallback.ttf) |
 | `docs/design/phase-1/*.png` | 本机 Edge 对合成 Gallery／空工作区截图 | 本次开发证据，可随工程保存；无真实个人资料 |
 
 Gallery 使用本机系统字体；新增图标全部是项目内联 SVG，不需要网络。组件、tokens 与注册表列入正式静态资源清单并通过 SW 哈希及离线加载检查；`dev/` 和设计报告不加入 PWA 缓存，也不进入产品导航。
