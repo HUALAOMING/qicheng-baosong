@@ -1,0 +1,234 @@
+{
+  "schemaVersion": 1,
+  "version": "1.1.0",
+  "admissionYear": 2027,
+  "checkedAt": "2026-12-18",
+  "examSchedule": [
+    {
+      "id": "bfsu-2027-01-02-written",
+      "schoolId": "bfsu",
+      "schoolName": "北京外国语大学",
+      "date": "2027-01-02",
+      "stage": "written",
+      "location": "北京外国语大学东校区逸夫楼",
+      "note": "1 月 2–3 日为校考窗口，含语文、外语笔试及口试面试。当天的具体科目和时段以准考证为准。",
+      "sourceUrl": "https://joinus.bfsu.edu.cn/info/1033/17344.htm",
+      "status": "window"
+    },
+    {
+      "id": "bfsu-2027-01-02-interview",
+      "schoolId": "bfsu",
+      "schoolName": "北京外国语大学",
+      "date": "2027-01-02",
+      "stage": "interview",
+      "location": "北京外国语大学东校区逸夫楼",
+      "note": "1 月 2–3 日为校考窗口，含语文、外语笔试及口试面试。当天的具体科目和时段以准考证为准。",
+      "sourceUrl": "https://joinus.bfsu.edu.cn/info/1033/17344.htm",
+      "status": "window"
+    },
+    {
+      "id": "sisu-2027-01-02-written",
+      "schoolId": "sisu",
+      "schoolName": "上海外国语大学",
+      "date": "2027-01-02",
+      "stage": "written",
+      "location": "上海外国语大学松江校区（文翔路 1550 号）",
+      "note": "1 月 2–3 日为校考窗口，含语文、外语笔试及外语口试。当天的具体科目和时段以准考证为准。",
+      "sourceUrl": "https://admissions.shisu.edu.cn/46/b2/c632a214706/pagem.htm",
+      "status": "window"
+    },
+    {
+      "id": "sisu-2027-01-02-interview",
+      "schoolId": "sisu",
+      "schoolName": "上海外国语大学",
+      "date": "2027-01-02",
+      "stage": "interview",
+      "location": "上海外国语大学松江校区（文翔路 1550 号）",
+      "note": "1 月 2–3 日为校考窗口，含语文、外语笔试及外语口试。当天的具体科目和时段以准考证为准。",
+      "sourceUrl": "https://admissions.shisu.edu.cn/46/b2/c632a214706/pagem.htm",
+      "status": "window"
+    },
+    {
+      "id": "bfsu-2027-01-03-written",
+      "schoolId": "bfsu",
+      "schoolName": "北京外国语大学",
+      "date": "2027-01-03",
+      "stage": "written",
+      "location": "北京外国语大学东校区逸夫楼",
+      "note": "1 月 2–3 日为校考窗口，含语文、外语笔试及口试面试。当天的具体科目和时段以准考证为准。",
+      "sourceUrl": "https://joinus.bfsu.edu.cn/info/1033/17344.htm",
+      "status": "window"
+    },
+    {
+      "id": "bfsu-2027-01-03-interview",
+      "schoolId": "bfsu",
+      "schoolName": "北京外国语大学",
+      "date": "2027-01-03",
+      "stage": "interview",
+      "location": "北京外国语大学东校区逸夫楼",
+      "note": "1 月 2–3 日为校考窗口，含语文、外语笔试及口试面试。当天的具体科目和时段以准考证为准。",
+      "sourceUrl": "https://joinus.bfsu.edu.cn/info/1033/17344.htm",
+      "status": "window"
+    },
+    {
+      "id": "pku-2027-01-03-written",
+      "schoolId": "pku",
+      "schoolName": "北京大学",
+      "date": "2027-01-03",
+      "stage": "written",
+      "location": "北京大学",
+      "note": "语文、数学、英语笔试，具体场次以网上打印通知为准。",
+      "sourceUrl": "https://bkzs.pku.edu.cn/tzgg/50ca2302318641ca945e9852e98e04a4.htm"
+    },
+    {
+      "id": "pku-2027-01-03-english",
+      "schoolId": "pku",
+      "schoolName": "北京大学",
+      "date": "2027-01-03",
+      "stage": "interview",
+      "location": "北京大学",
+      "note": "上午进行英语能力测试。",
+      "sourceUrl": "https://bkzs.pku.edu.cn/tzgg/50ca2302318641ca945e9852e98e04a4.htm"
+    },
+    {
+      "id": "sisu-2027-01-03-written",
+      "schoolId": "sisu",
+      "schoolName": "上海外国语大学",
+      "date": "2027-01-03",
+      "stage": "written",
+      "location": "上海外国语大学松江校区（文翔路 1550 号）",
+      "note": "1 月 2–3 日为校考窗口，含语文、外语笔试及外语口试。当天的具体科目和时段以准考证为准。",
+      "sourceUrl": "https://admissions.shisu.edu.cn/46/b2/c632a214706/pagem.htm",
+      "status": "window"
+    },
+    {
+      "id": "sisu-2027-01-03-interview",
+      "schoolId": "sisu",
+      "schoolName": "上海外国语大学",
+      "date": "2027-01-03",
+      "stage": "interview",
+      "location": "上海外国语大学松江校区（文翔路 1550 号）",
+      "note": "1 月 2–3 日为校考窗口，含语文、外语笔试及外语口试。当天的具体科目和时段以准考证为准。",
+      "sourceUrl": "https://admissions.shisu.edu.cn/46/b2/c632a214706/pagem.htm",
+      "status": "window"
+    },
+    {
+      "id": "pku-2027-01-04-major",
+      "schoolId": "pku",
+      "schoolName": "北京大学",
+      "date": "2027-01-04",
+      "stage": "interview",
+      "location": "北京大学",
+      "note": "1 月 4–5 日为各专业综合能力测试窗口，个人场次以网上打印通知为准。",
+      "sourceUrl": "https://bkzs.pku.edu.cn/tzgg/50ca2302318641ca945e9852e98e04a4.htm",
+      "status": "window"
+    },
+    {
+      "id": "sufe-2027-01-04-written",
+      "schoolId": "sufe",
+      "schoolName": "上海财经大学",
+      "date": "2027-01-04",
+      "stage": "written",
+      "location": "上海财经大学国定路校区（国定路 777 号）",
+      "note": "具体时段与考场见准考证。",
+      "sourceUrl": "https://zs.sufe.edu.cn/33/ca/c3336a275402/page.htm"
+    },
+    {
+      "id": "pku-2027-01-05-major",
+      "schoolId": "pku",
+      "schoolName": "北京大学",
+      "date": "2027-01-05",
+      "stage": "interview",
+      "location": "北京大学",
+      "note": "1 月 4–5 日为各专业综合能力测试窗口，个人场次以网上打印通知为准。",
+      "sourceUrl": "https://bkzs.pku.edu.cn/tzgg/50ca2302318641ca945e9852e98e04a4.htm",
+      "status": "window"
+    },
+    {
+      "id": "ruc-2027-01-05-written",
+      "schoolId": "ruc",
+      "schoolName": "中国人民大学",
+      "date": "2027-01-05",
+      "stage": "written",
+      "note": "暂定：1 月 5 日左右。以报名系统的准考证和测试指南为准。",
+      "sourceUrl": "https://www.eol.cn/kaoshi/gaokao/gxzx/202612/t20261214_2807122.shtml",
+      "status": "tentative"
+    },
+    {
+      "id": "sjtu-2027-01-05-written",
+      "schoolId": "sjtu",
+      "schoolName": "上海交通大学",
+      "date": "2027-01-05",
+      "stage": "written",
+      "note": "预计 1 月 5 日，具体安排以招生网通知为准。",
+      "sourceUrl": "https://admissions.sjtu.edu.cn/newDetails?contentsID=3810000004324&name=%E9%87%8D%E8%A6%81%E8%B5%84%E8%AE%AF&pName=%E6%8A%A5%E8%80%83%E6%8C%87%E5%8D%97&sid=3810000004325&xid=3810000004323",
+      "status": "tentative"
+    },
+    {
+      "id": "sufe-2027-01-05-interview",
+      "schoolId": "sufe",
+      "schoolName": "上海财经大学",
+      "date": "2027-01-05",
+      "stage": "interview",
+      "location": "上海财经大学国定路校区（国定路 777 号）",
+      "note": "具体时段与考场见准考证。",
+      "sourceUrl": "https://zs.sufe.edu.cn/33/ca/c3336a275402/page.htm"
+    },
+    {
+      "id": "zju-2027-01-05-written",
+      "schoolId": "zju",
+      "schoolName": "浙江大学",
+      "date": "2027-01-05",
+      "stage": "written",
+      "startTime": "14:00",
+      "endTime": "16:00",
+      "location": "浙江大学紫金港校区段永平教学楼（北教）",
+      "note": "数学和英语笔试。",
+      "sourceUrl": "https://zdzsc.zju.edu.cn/2026/1211/c87249a3237755/page.htm"
+    },
+    {
+      "id": "ruc-2027-01-12-interview",
+      "schoolId": "ruc",
+      "schoolName": "中国人民大学",
+      "date": "2027-01-12",
+      "stage": "interview",
+      "note": "暂定：1 月 12 日左右。以报名系统的准考证和测试指南为准。",
+      "sourceUrl": "https://www.eol.cn/kaoshi/gaokao/gxzx/202612/t20261214_2807122.shtml",
+      "status": "tentative"
+    },
+    {
+      "id": "zju-2027-01-12-interview",
+      "schoolId": "zju",
+      "schoolName": "浙江大学",
+      "date": "2027-01-12",
+      "stage": "interview",
+      "location": "浙江大学紫金港校区段永平教学楼（北教）",
+      "note": "考查外语能力与综合能力。场次以准考证及招生网通知为准。",
+      "sourceUrl": "https://zdzsc.zju.edu.cn/2026/1211/c87249a3237755/page.htm"
+    },
+    {
+      "id": "sjtu-2027-01-16-interview",
+      "schoolId": "sjtu",
+      "schoolName": "上海交通大学",
+      "date": "2027-01-16",
+      "stage": "interview",
+      "note": "预计 1 月 16 日，具体安排以招生网通知为准。",
+      "sourceUrl": "https://admissions.sjtu.edu.cn/newDetails?contentsID=3810000004324&name=%E9%87%8D%E8%A6%81%E8%B5%84%E8%AE%AF&pName=%E6%8A%A5%E8%80%83%E6%8C%87%E5%8D%97&sid=3810000004325&xid=3810000004323",
+      "status": "tentative"
+    }
+  ],
+  "pendingSchools": [
+    {
+      "schoolId": "tsinghua",
+      "schoolName": "清华大学",
+      "timing": "2027 年 1 月上旬综合考核，具体时间以报名系统通知为准。",
+      "sourceUrl": "https://www.admissions.tsinghua.edu.cn/info/1006/2291.htm"
+    },
+    {
+      "schoolId": "uibe",
+      "schoolName": "对外经济贸易大学",
+      "timing": "2027 年 1 月初综合测试，具体时间以招生就业处的测试通知为准。",
+      "sourceUrl": "https://gkzxw.com/gxzs/202612/75358.html"
+    }
+  ]
+}
