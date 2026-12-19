@@ -46,9 +46,9 @@
     {
       "id": "exam-schedule",
       "type": "exam-schedule",
-      "version": "1.1.0",
-      "url": "exam-schedule-2027-01.json",
-      "sha256": "4280193ce9f48a4a908687bde2ea83599cd7e4f9f4ab270b1ef45568c5dd6c47"
+      "version": "1.2.0",
+      "url": "exam-schedule-2027-01-v1.2.0.json",
+      "sha256": "ee6b1978c76dfcf62b66ae0f1b0d7ccc3302349785f2f5e76674bd94dace4e96"
     },
     {
       "id": "zhuangzi",
